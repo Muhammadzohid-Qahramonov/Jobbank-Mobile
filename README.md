@@ -4,7 +4,7 @@
 Mijoz santexnika, elektrika, maishiy texnika ta'miri, tozalash, dezinfeksiya va uy ta'mirlash
 bo'yicha tekshirilgan mutaxassisni topadi, xizmatni band qiladi va buyurtmani kuzatib boradi.
 
-> 🌿 **Branchlar:** `master` — faqat shu README. Ilova kodi — **`flutter-build`** branchida.
+> 🌿 **Branchlar:** `main` — faqat shu README. Ilova kodi — **`flutter-build`** branchida.
 >
 > ```sh
 > git clone -b flutter-build https://github.com/Muhammadzohid-Qahramonov/Jobbank-Mobile.git
@@ -138,7 +138,7 @@ ma'lumot bilan ishlaydi — serverga ulanadigan joylar kodda `// API:` izohi bil
 ./scripts/publish_github.sh "o'zgarishlar tavsifi"     # yoki: make publish MSG="..."
 ```
 
-Skript `master` ga faqat `README.md` ni, `flutter-build` ga esa butun kodni yuboradi.
+Skript `main` ga faqat `README.md` ni, `flutter-build` ga esa butun kodni yuboradi.
 Yuborishdan oldin `.env` va maxfiy kalitlar commit'ga tushmaganini tekshiradi.
 
 ## Aloqa

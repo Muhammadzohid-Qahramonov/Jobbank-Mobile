@@ -2,7 +2,7 @@
 # ============================================================
 #  Jobbank — GitHub'ga yuborish
 #
-#   master         → faqat README.md (loyiha haqida)
+#   main           → faqat README.md (loyiha haqida)
 #   flutter-build  → butun Flutter kodi (README.md bilan)
 #
 #  Ishlatish (loyiha ildizidan):
@@ -11,7 +11,7 @@
 #    make publish MSG="feat: auth ulandi"
 #
 #  Birinchi marta ishga tushirilganda papkada git repo yaratadi, origin'ni
-#  ulaydi va flutter-build ni master tarixidan davom ettiradi. Keyingi
+#  ulaydi va flutter-build ni main tarixidan davom ettiradi. Keyingi
 #  safarlarda faqat o'zgarishlarni commit qilib, push qiladi.
 #
 #  Xavfsizlik: .env, Env.xcconfig, keystore va .env dagi maxfiy qiymatlar
@@ -23,7 +23,7 @@ set -euo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/Muhammadzohid-Qahramonov/Jobbank-Mobile.git}"
 CODE_BRANCH="${CODE_BRANCH:-flutter-build}"
-DOCS_BRANCH="${DOCS_BRANCH:-master}"
+DOCS_BRANCH="${DOCS_BRANCH:-main}"
 MAX_FILE_MB=50
 MSG="${1:-}"
 
@@ -87,7 +87,7 @@ if [[ -f .env ]]; then
     | awk 'length($0) >= 6 && $0 !~ /^your-/' || true)"
 fi
 
-# ---------- 3. master: faqat README.md ----------
+# ---------- 3. main: faqat README.md ----------
 remote_docs="$(git rev-parse -q --verify "refs/remotes/origin/$DOCS_BRANCH" || true)"
 readme_blob="$(git hash-object -w README.md)"
 readme_tree="$(printf '100644 blob %s\tREADME.md\n' "$readme_blob" | git mktree)"
@@ -109,7 +109,7 @@ fi
 # ---------- 4. flutter-build: asos ----------
 remote_code="$(git rev-parse -q --verify "refs/remotes/origin/$CODE_BRANCH" || true)"
 if ! git rev-parse -q --verify HEAD >/dev/null; then
-  # Birinchi commit: masofadagi flutter-build yoki master tarixidan davom
+  # Birinchi commit: masofadagi flutter-build yoki main tarixidan davom
   # etamiz (mixed reset — ishchi papkadagi fayllarga tegmaydi).
   git reset -q "${remote_code:-$docs_commit}"
 fi

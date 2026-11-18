@@ -129,6 +129,6 @@ pod-clean: ## Pods, Podfile.lock ni o'chirib qayta o'rnatish
 reset: clean gen ## clean + pub get + generatsiya
 
 ## —— GitHub ————————————————————————————————————————————————
-publish: ## Kodni flutter-build ga, README ni master ga push (MSG="xabar")
+publish: ## Kodni flutter-build ga, README ni main ga push (MSG="xabar")
 	bash ./scripts/publish_github.sh "$(MSG)"
 
