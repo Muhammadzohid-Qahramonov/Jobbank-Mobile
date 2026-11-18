@@ -1,0 +1,10 @@
+import '../../../../src2.dart';
+import '../../../../src.dart';
+
+abstract interface class ProvidersRepository {
+  /// Ustaning to'liq profili.
+  Future<Either<Failure, ProviderProfileEntity>> getProfile(int providerId);
+
+  /// Ism, yo'nalish yoki xizmat nomi bo'yicha ustalarni qidirish.
+  Future<Either<Failure, List<ProviderPreviewEntity>>> search(String keywords);
+}

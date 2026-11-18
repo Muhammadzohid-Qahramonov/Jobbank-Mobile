@@ -1,0 +1,59 @@
+import '../../../../../src.dart';
+
+part 'service_detail_event.dart';
+part 'service_detail_state.dart';
+
+/// Xizmat tafsiloti (dizayn 2.3): "Ustaning boshqa xizmatlari" va
+/// "O'xshash xizmatlar" (shu kategoriyadagi boshqa ustalar xizmatlari).
+@injectable
+class ServiceDetailBloc extends Bloc<ServiceDetailEvent, ServiceDetailState> {
+  static const int _limit = 10;
+
+  final GetServicesUseCase _getServices;
+  final GetProviderProfileUseCase _getProfile;
+
+  ServiceDetailBloc(this._getServices, this._getProfile)
+      : super(const ServiceDetailState()) {
+    on<ServiceDetailStarted>(_onStarted);
+  }
+
+  Future<void> _onStarted(
+    ServiceDetailStarted event,
+    Emitter<ServiceDetailState> emit,
+  ) async {
+    final service = event.service;
+    emit(state.copyWith(status: ServiceDetailStatus.loading));
+
+    final providerId = service.provider?.id;
+    final similarResult =
+        await _getServices(GetServicesParams(categoryId: service.categoryId));
+    final profileResult = providerId == null ? null : await _getProfile(providerId);
+
+    final similar = similarResult.fold(
+      (_) => <ServiceEntity>[],
+      (data) => data.services
+          .where((s) => s.id != service.id)
+          .where((s) => providerId == null || s.provider?.id != providerId)
+          .take(_limit)
+          .toList(),
+    );
+    final others = profileResult == null
+        ? const <ServiceEntity>[]
+        : profileResult.fold(
+            (_) => <ServiceEntity>[],
+            (profile) => profile.services
+                .where((s) => s.id != service.id)
+                .take(_limit)
+                .toList(),
+          );
+
+    emit(state.copyWith(
+      status: similarResult.isLeft() && (profileResult?.isLeft() ?? true)
+          ? ServiceDetailStatus.failure
+          : ServiceDetailStatus.success,
+      similar: similar,
+      providerServices: others,
+      profile: profileResult?.fold((_) => null, (profile) => profile),
+    ));
+  }
+}

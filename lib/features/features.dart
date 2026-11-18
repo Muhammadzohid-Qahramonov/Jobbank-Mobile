@@ -1,0 +1,15 @@
+export 'address/address.dart';
+export 'app/app.dart';
+export 'assistant/assistant.dart';
+export 'auth/auth.dart';
+export 'catalog/catalog.dart';
+export 'chat/chat.dart';
+export 'favorites/favorites.dart';
+export 'info/info.dart';
+export 'my_orders/my_orders.dart';
+export 'notifications/notifications.dart';
+export 'order/order.dart';
+export 'providers/providers.dart';
+export 'quick_order/quick_order.dart';
+export 'settings/settings.dart';
+export 'shell/shell.dart';

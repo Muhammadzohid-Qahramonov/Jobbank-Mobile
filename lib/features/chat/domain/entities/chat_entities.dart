@@ -1,0 +1,144 @@
+import '../../../../src.dart';
+
+/// Xabar turi: mijoz (men), usta yoki tizim xabari ("Ish boshlandi · 15:35").
+enum ChatMessageKind { me, master, system }
+
+/// Chatga biriktirilgan rasm yoki video (dizayn 5.9b / 5.9c).
+class ChatAttachment extends Equatable {
+  /// Fayl yo'li (qurilmada), `assets/...` (statik) yoki URL.
+  final String path;
+  final bool isVideo;
+
+  /// Video davomiyligi (ma'lum bo'lsa).
+  final Duration? duration;
+
+  const ChatAttachment({required this.path, this.isVideo = false, this.duration});
+
+  bool get isAsset => path.startsWith('assets/');
+  bool get isNetwork => path.startsWith('http');
+
+  /// "0:24".
+  String? get durationLabel {
+    final d = duration;
+    if (d == null) return null;
+    return '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  List<Object?> get props => [path, isVideo, duration];
+}
+
+/// Chatdagi bitta xabar (dizayn 5.9).
+class ChatMessageEntity extends Equatable {
+  final String id;
+  final ChatMessageKind kind;
+  final String text;
+  final DateTime sentAt;
+
+  /// Rasm/video (ko'pi bilan 3 ta).
+  final List<ChatAttachment> attachments;
+
+  const ChatMessageEntity({
+    required this.id,
+    required this.kind,
+    required this.text,
+    required this.sentAt,
+    this.attachments = const [],
+  });
+
+  @override
+  List<Object?> get props => [id, kind, text, sentAt, attachments];
+}
+
+/// "Xabarlar" ro'yxatidagi suhbat (dizayn 5.8) — har bir buyurtma bo'yicha
+/// biriktirilgan usta bilan alohida chat.
+class ChatThreadEntity extends Equatable {
+  /// Buyurtma raqami — chat identifikatori, masalan `JB-20482`.
+  final String orderNumber;
+  final String serviceTitle;
+  final MyOrderStatus status;
+  final String masterName;
+
+  /// Usta profili uchun (chat sarlavhasi bosilganda).
+  final int? masterId;
+  final String masterPhone;
+  final String specialty;
+  final bool verified;
+  final String lastMessage;
+  final bool lastFromMe;
+
+  /// So'nggi xabardagi rasm va videolar soni (ro'yxatda "2 ta rasm, 1 ta video").
+  final int lastPhotos;
+  final int lastVideos;
+  final DateTime lastAt;
+  final int unread;
+
+  const ChatThreadEntity({
+    required this.orderNumber,
+    required this.serviceTitle,
+    required this.status,
+    required this.masterName,
+    this.masterId,
+    this.masterPhone = '',
+    this.specialty = '',
+    this.verified = true,
+    this.lastMessage = '',
+    this.lastFromMe = false,
+    this.lastPhotos = 0,
+    this.lastVideos = 0,
+    required this.lastAt,
+    this.unread = 0,
+  });
+
+  bool get lastHasMedia => lastPhotos + lastVideos > 0;
+
+  /// "Akmal Karimov" → "AK".
+  String get initials {
+    final parts = masterName.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty);
+    return parts.take(2).map((e) => e[0].toUpperCase()).join();
+  }
+
+  ChatThreadEntity copyWith({
+    String? lastMessage,
+    bool? lastFromMe,
+    int? lastPhotos,
+    int? lastVideos,
+    DateTime? lastAt,
+    int? unread,
+  }) {
+    return ChatThreadEntity(
+      orderNumber: orderNumber,
+      serviceTitle: serviceTitle,
+      status: status,
+      masterName: masterName,
+      masterId: masterId,
+      masterPhone: masterPhone,
+      specialty: specialty,
+      verified: verified,
+      lastMessage: lastMessage ?? this.lastMessage,
+      lastFromMe: lastFromMe ?? this.lastFromMe,
+      lastPhotos: lastPhotos ?? this.lastPhotos,
+      lastVideos: lastVideos ?? this.lastVideos,
+      lastAt: lastAt ?? this.lastAt,
+      unread: unread ?? this.unread,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        orderNumber,
+        serviceTitle,
+        status,
+        masterName,
+        masterId,
+        masterPhone,
+        specialty,
+        verified,
+        lastMessage,
+        lastFromMe,
+        lastPhotos,
+        lastVideos,
+        lastAt,
+        unread,
+      ];
+}

@@ -1,0 +1,27 @@
+part of 'auth_bloc.dart';
+
+sealed class AuthEvent extends Equatable {
+  const AuthEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+/// Ilova ochilganda / ro'yxatdan o'tgandan keyin sessiyani tekshirish.
+class AuthCheckRequested extends AuthEvent {
+  const AuthCheckRequested();
+}
+
+/// Login muvaffaqiyatli bo'ldi.
+class AuthUserChanged extends AuthEvent {
+  final UserEntity user;
+
+  const AuthUserChanged(this.user);
+
+  @override
+  List<Object?> get props => [user];
+}
+
+class AuthLogoutRequested extends AuthEvent {
+  const AuthLogoutRequested();
+}

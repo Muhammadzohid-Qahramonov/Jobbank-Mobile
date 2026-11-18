@@ -1,0 +1,21 @@
+import '../../../../src2.dart';
+import '../../../../src.dart';
+
+abstract interface class MyOrdersRepository {
+  /// Foydalanuvchining barcha buyurtmalari (faol, yakunlangan, bekor qilingan).
+  Future<Either<Failure, List<MyOrderEntity>>> getOrders();
+
+  /// Buyurtmani bekor qilish (mijoz tomonidan, sabab va izoh bilan).
+  Future<Either<Failure, MyOrderEntity>> cancel(CancelMyOrderParams params);
+
+  /// Bajarilgan buyurtmani baholash (1..5).
+  Future<Either<Failure, MyOrderEntity>> rate(
+    String number,
+    int rating, {
+    List<String> photos = const [],
+  });
+
+  /// Yangi berilgan buyurtmani ro'yxatga qo'shish (statik rejim; API'da
+  /// buyurtma backendda yaratiladi va ro'yxat qayta yuklanadi).
+  Future<Either<Failure, MyOrderEntity>> add(MyOrderEntity order);
+}
