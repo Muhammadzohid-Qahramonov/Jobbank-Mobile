@@ -8,8 +8,8 @@ abstract interface class FavoritesLocalDataSource {
   Future<void> saveFavorites(List<ServiceModel> items);
 }
 
-/// Sevimlilar qurilmada saqlanadi (saytda ham ular brauzer sessiyasiga
-/// bog'langan, akkauntga emas).
+/// Serverdagi sevimlilarning lokal nusxasi (xizmatlarning to'liq
+/// ma'lumoti bilan) — `FavoritesRepositoryImpl` ishlatadi.
 @LazySingleton(as: FavoritesLocalDataSource)
 class FavoritesLocalDataSourceImpl implements FavoritesLocalDataSource {
   static const String _key = 'favorite_services';
@@ -21,10 +21,7 @@ class FavoritesLocalDataSourceImpl implements FavoritesLocalDataSource {
   @override
   List<ServiceModel> getFavorites() {
     final stored = _prefs.getStringList(key: _key);
-    // STATIK: hali hech narsa saqlanmagan bo'lsa — namuna sevimlilar (dizayn 6.7).
-    if (stored == null) {
-      return CatalogStaticData.servicesByIds(const [1184, 2788, 526, 1961]);
-    }
+    if (stored == null) return [];
     final raw = stored;
     final result = <ServiceModel>[];
     for (final item in raw) {

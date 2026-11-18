@@ -12,8 +12,7 @@ AppException mapDioError(DioException e) {
     default:
       return ServerException(
         _extractMessage(e.response?.data) ??
-            e.message ??
-            "Server bilan bog'lanishda xatolik",
+            AppErrors.server,
         statusCode: e.response?.statusCode,
       );
   }

@@ -151,11 +151,11 @@ class _Option extends StatelessWidget {
 }
 
 /// Tanlangan manbadan rasm olish (kamera yoki galereya).
-Future<XFile?> pickImageFrom(ImageSourceChoice choice) {
+Future<XFile?> pickImageFrom(ImageSourceChoice choice, {double? maxSize, int? quality}) {
   final picker = sl<ImagePickerService>();
   return switch (choice) {
-    ImageSourceChoice.camera => picker.pickImageFromCamera(),
-    ImageSourceChoice.gallery => picker.pickImageFromGallery(),
+    ImageSourceChoice.camera => picker.pickImageFromCamera(maxSize: maxSize, quality: quality),
+    ImageSourceChoice.gallery => picker.pickImageFromGallery(maxSize: maxSize, quality: quality),
     ImageSourceChoice.delete => Future.value(null),
   };
 }

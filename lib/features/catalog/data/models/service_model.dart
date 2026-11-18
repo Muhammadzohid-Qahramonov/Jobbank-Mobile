@@ -34,10 +34,12 @@ class ServiceModel extends ServiceEntity {
     final provider = json['provider'];
     return ServiceModel(
       id: jsonInt(json['id']),
-      categoryId: jsonInt(json['category_id']),
-      subCategoryId: jsonIntOrNull(json['sub_category_id']),
-      providerId: jsonIntOrNull(json['provider_id']),
-      titleUz: jsonString(json['title_uz']),
+      // Mobil API ID larni ichki obyektlarda beradi (`category.id` va h.k.).
+      categoryId: jsonInt(json['category_id'] ?? jsonMap(category)['id']),
+      subCategoryId: jsonIntOrNull(json['sub_category_id'] ?? jsonMap(subCategory)['id']),
+      providerId: jsonIntOrNull(json['provider_id'] ?? jsonMap(provider)['id']),
+      // Mobil API ba'zi javoblarda bitta `title` qaytaradi.
+      titleUz: jsonString(json['title_uz'] ?? json['title']),
       titleRu: jsonString(json['title_ru']),
       titleEn: jsonString(json['title_en']),
       slug: jsonString(json['slug']),
@@ -54,8 +56,8 @@ class ServiceModel extends ServiceEntity {
       isActive: jsonBool(json['is_active'], true),
       views: jsonInt(json['views']),
       // API: xizmat necha marta buyurtma qilingani — `orders_count`.
-      ordersCount: jsonInt(json['orders_count']),
-      rating: jsonDoubleOrNull(json['rating']),
+      ordersCount: jsonInt(json['orders_count'] ?? jsonMap(jsonMap(json['provider'])['statistics'])['orders_count']),
+      rating: jsonDoubleOrNull(json['rating'] ?? json['average_rating']),
       category: category is Map
           ? CategoryModel.fromJson(Map<String, dynamic>.from(category))
           : null,

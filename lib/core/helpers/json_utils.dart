@@ -76,3 +76,6 @@ List<String> jsonStringList(dynamic value, {String key = 'path'}) {
   }
   return out;
 }
+
+/// Ro'yxat bo'lmasa — bo'sh ro'yxat.
+List<dynamic> jsonList(dynamic value) => value is List ? value : const [];

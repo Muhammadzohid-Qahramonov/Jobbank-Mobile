@@ -284,7 +284,7 @@ class _OrderViewState extends State<_OrderView> {
           AppTextField(
             controller: _name,
             label: guest ? s.yourNameLabel : s.customerName,
-            hint: guest ? s.yourNameHint : null,
+            hint: s.yourNameHint,
             requiredMark: true,
             textInputAction: TextInputAction.next,
             prefix: AppSvgIcon(context.appSvgs.profile, color: c.textSecondary),

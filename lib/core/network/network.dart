@@ -6,3 +6,5 @@ export 'dio_error_mapper.dart';
 export 'dio_interceptor.dart';
 export 'safe_call.dart';
 export 'web_options.dart';
+export 'region_resolver.dart';
+export 'profile_cache.dart';

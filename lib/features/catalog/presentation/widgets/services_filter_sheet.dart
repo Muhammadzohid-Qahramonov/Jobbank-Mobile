@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import '../../../../src.dart';
@@ -7,6 +9,9 @@ import '../../../../src.dart';
 class ServicesFilterSheet extends StatefulWidget {
   /// Bo'sh bo'lsa — kategoriya bo'limi ko'rsatilmaydi.
   final List<CategoryEntity> categories;
+
+  /// Kategoriyalar hali yuklanmoqda — bo'lim o'rnida skeleton.
+  final bool categoriesLoading;
   final ServiceFilter initial;
   final String? keywords;
 
@@ -19,38 +24,62 @@ class ServicesFilterSheet extends StatefulWidget {
   /// Natijalar sonini hisoblash (berilmasa — `GetServicesUseCase` orqali).
   final int Function(ServiceFilter filter)? localCount;
 
+  /// [initial] filtr bo'yicha natijalar soni (ro'yxat sahifasida ma'lum).
+  /// Oyna ochilganda so'rov yuborilmaydi; son faqat filtr o'zgarganda
+  /// (debounce bilan) serverdan qayta hisoblanadi.
+  final int? initialCount;
+
   const ServicesFilterSheet({
     super.key,
     required this.categories,
+    this.categoriesLoading = false,
     this.initial = ServiceFilter.empty,
     this.keywords,
     this.title,
     this.showSearch = false,
     this.localCount,
+    this.initialCount,
   });
 
+  /// [categoriesBloc] berilsa, oyna kategoriyalarni kuzatadi: ular hali
+  /// yuklanmagan bo'lsa skeleton chiqadi va kelishi bilan ko'rinadi.
   static Future<ServiceFilter?> show(
     BuildContext context, {
-    required List<CategoryEntity> categories,
+    List<CategoryEntity> categories = const [],
+    CategoriesBloc? categoriesBloc,
     ServiceFilter initial = ServiceFilter.empty,
     String? keywords,
     String? title,
     bool showSearch = false,
     int Function(ServiceFilter filter)? localCount,
+    int? initialCount,
   }) {
     return showModalBottomSheet<ServiceFilter>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => ServicesFilterSheet(
-        categories: categories,
-        initial: initial,
-        keywords: keywords,
-        title: title,
-        showSearch: showSearch,
-        localCount: localCount,
-      ),
+      builder: (_) {
+        Widget sheet(List<CategoryEntity> items, {bool loading = false}) => ServicesFilterSheet(
+              categories: items,
+              categoriesLoading: loading,
+              initial: initial,
+              keywords: keywords,
+              title: title,
+              showSearch: showSearch,
+              localCount: localCount,
+              initialCount: initialCount,
+            );
+        final bloc = categoriesBloc;
+        if (bloc == null) return sheet(categories);
+        return BlocBuilder<CategoriesBloc, CategoriesState>(
+          bloc: bloc,
+          builder: (_, state) => sheet(
+            state.categories,
+            loading: state.categories.isEmpty && state.status != CategoriesStatus.failure,
+          ),
+        );
+      },
     );
   }
 
@@ -66,8 +95,6 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
   /// Yo'nalishlar ro'yxati ochiqmi (dizayn 2.2c).
   bool _subOpen = false;
 
-  /// Yo'nalish → xizmatlar soni ("14 ta").
-  Map<int, int> _subCounts = const {};
   late RangeValues _price = RangeValues(
     (widget.initial.minPrice ?? 50000).toDouble(),
     (widget.initial.maxPrice ?? 500000).toDouble(),
@@ -82,15 +109,12 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
   late final TextEditingController _query =
       TextEditingController(text: widget.initial.query ?? '');
 
-  int? _count;
+  late int? _count = widget.localCount?.call(widget.initial) ?? widget.initialCount;
   int _request = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadCount();
-    _loadSubCounts();
-  }
+  /// Filtr o'zgarishlari to'xtagach bitta so'rov (har bosishda emas).
+  static const Duration _countDebounce = Duration(milliseconds: 400);
+  Timer? _countTimer;
 
   CategoryEntity? get _selectedCategory {
     for (final c in widget.categories) {
@@ -99,39 +123,17 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
     return null;
   }
 
-  /// Tanlangan kategoriya yo'nalishlaridagi xizmatlar soni.
-  Future<void> _loadSubCounts() async {
-    final category = _selectedCategory;
-    if (category == null || category.children.isEmpty) {
-      setState(() => _subCounts = const {});
-      return;
-    }
-    final counts = <int, int>{};
-    for (final sub in category.children) {
-      final result = await sl<GetServicesUseCase>()(
-        GetServicesParams(
-          filter: ServiceFilter(categoryIds: {category.id}, subCategoryId: sub.id),
-        ),
-      );
-      result.fold((_) {}, (r) => counts[sub.id] = r.totalCount);
-    }
-    if (mounted && _selectedCategory?.id == category.id) {
-      setState(() => _subCounts = counts);
-    }
-  }
-
   void _selectCategory(int id) {
     _changed(() {
       _category = _category == id ? null : id;
       _subCategory = null;
       _subOpen = false;
-      _subCounts = const {};
     });
-    _loadSubCounts();
   }
 
   @override
   void dispose() {
+    _countTimer?.cancel();
     _query.dispose();
     _minCtrl.dispose();
     _maxCtrl.dispose();
@@ -156,15 +158,16 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
 
   void _changed(VoidCallback change) {
     setState(change);
-    _loadCount();
-  }
-
-  Future<void> _loadCount() async {
     final local = widget.localCount;
     if (local != null) {
       setState(() => _count = local(_filter));
       return;
     }
+    _countTimer?.cancel();
+    _countTimer = Timer(_countDebounce, _loadCount);
+  }
+
+  Future<void> _loadCount() async {
     final request = ++_request;
     final result = await sl<GetServicesUseCase>()(
       GetServicesParams(keywords: widget.keywords, filter: _filter),
@@ -177,7 +180,6 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
         _category = null;
         _subCategory = null;
         _subOpen = false;
-        _subCounts = const {};
         _price = const RangeValues(50000, 500000);
         _priceTouched = false;
         _minCtrl.text = formatNumber(_price.start);
@@ -236,6 +238,9 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                     if (widget.categories.isNotEmpty) ...[
                       _categorySection(context),
                       const SizedBox(height: 18),
+                    ] else if (widget.categoriesLoading) ...[
+                      const _CategorySkeleton(),
+                      const SizedBox(height: 18),
                     ],
                     _head(
                       context,
@@ -248,6 +253,7 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                         Expanded(
                           child: _PriceBox(
                             label: s.priceFrom,
+                            hint: '0',
                             controller: _minCtrl,
                             onChanged: (v) => _setPrice(start: v),
                           ),
@@ -256,6 +262,7 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                         Expanded(
                           child: _PriceBox(
                             label: s.priceTo,
+                            hint: s.priceNoLimit,
                             controller: _maxCtrl,
                             onChanged: (v) => _setPrice(end: v),
                           ),
@@ -486,7 +493,6 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                         for (final e in category.children)
                           _SubOption(
                             label: e.titleOf(lang),
-                            count: _subCounts[e.id],
                             selected: _subCategory == e.id,
                             onTap: () => _changed(() {
                               _subCategory = e.id;
@@ -690,29 +696,42 @@ class _SubOption extends StatelessWidget {
 
 class _PriceBox extends StatelessWidget {
   final String label;
+  final String hint;
   final TextEditingController controller;
   final ValueChanged<double> onChanged;
 
-  const _PriceBox({required this.label, required this.controller, required this.onChanged});
+  const _PriceBox({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = context.color;
+    // Ixcham (≈44 px): ichki TextField'ga mavzudagi 14 px padding tushmasin.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: c.border),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.textSecondary),
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 13 / 10.5,
+              fontWeight: FontWeight.w500,
+              color: c.textSecondary,
+            ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -726,10 +745,25 @@ class _PriceBox extends StatelessWidget {
                     final digits = text.replaceAll(RegExp(r'\D'), '');
                     onChanged(double.tryParse(digits) ?? 0);
                   },
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary),
-                  decoration: const InputDecoration(
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 18 / 14,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                  decoration: InputDecoration(
                     isCollapsed: true,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                     filled: false,
+                    hintText: hint,
+                    hintStyle: TextStyle(
+                      fontSize: 14,
+                      height: 18 / 14,
+                      fontWeight: FontWeight.w600,
+                      color: c.hint,
+                    ),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -739,7 +773,7 @@ class _PriceBox extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 context.s.sum,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c.hint),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.hint),
               ),
             ],
           ),
@@ -834,6 +868,40 @@ class _OutlineButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Kategoriyalar yuklanayotganda (filtr oynasi birinchi ochilganda).
+class _CategorySkeleton extends StatelessWidget {
+  const _CategorySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.color;
+    Widget box(double width, double height) => Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: c.surfaceSecondary,
+            borderRadius: BorderRadius.circular(12),
+          ),
+        );
+    return AppSkeleton.zone(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          box(110, 16),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final w in const [118.0, 96.0, 132.0, 104.0, 120.0, 90.0]) box(w, 40),
+            ],
+          ),
+        ],
       ),
     );
   }

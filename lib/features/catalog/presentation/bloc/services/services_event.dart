@@ -21,7 +21,13 @@ class ServicesStarted extends ServicesEvent {
 
 /// Pastga scroll qilinganda keyingi sahifa.
 class ServicesNextPageRequested extends ServicesEvent {
-  const ServicesNextPageRequested();
+  /// Oldingi urinish xato bo'lgan bo'lsa ham qayta so'rash ("Qayta urinish").
+  final bool retry;
+
+  const ServicesNextPageRequested({this.retry = false});
+
+  @override
+  List<Object?> get props => [retry];
 }
 
 /// Pull-to-refresh: joriy filtr bilan birinchi sahifadan qayta yuklash.

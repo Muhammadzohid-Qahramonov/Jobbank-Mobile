@@ -17,17 +17,30 @@ class FavoritesBloc extends Bloc<FavoritesEvent, FavoritesState> {
     on<FavoritesCleared>(_onCleared);
   }
 
-  /// "Tozalash" — barcha sevimlilarni olib tashlash.
+  /// "Tozalash" — barcha sevimlilarni olib tashlash. Ro'yxat darhol
+  /// tozalanadi; o'chmay qolganlari xato bilan qaytariladi.
   Future<void> _onCleared(
     FavoritesCleared event,
     Emitter<FavoritesState> emit,
   ) async {
-    var items = state.items;
-    for (final service in List.of(state.items)) {
-      final result = await _toggleFavorite(service);
-      result.fold((_) {}, (next) => items = next);
+    final removed = List.of(state.items);
+    emit(state.copyWith(items: const [], loaded: true));
+    final failed = <ServiceEntity>[];
+    String? error;
+    for (final service in removed) {
+      final result = await _toggleFavorite(SetFavoriteParams(service: service, favorite: false));
+      result.fold((failure) {
+        failed.add(service);
+        error = failure.message;
+      }, (_) {});
     }
-    emit(state.copyWith(items: items, loaded: true));
+    if (failed.isNotEmpty) {
+      emit(state.copyWith(
+        items: [...failed, ...state.items],
+        error: error,
+        errorSeq: state.errorSeq + 1,
+      ));
+    }
   }
 
   Future<void> _onStarted(
@@ -41,14 +54,43 @@ class FavoritesBloc extends Bloc<FavoritesEvent, FavoritesState> {
     );
   }
 
+  /// ♡ bosildi: avval holat darhol o'zgaradi (optimistik), so'ng so'rov
+  /// yuboriladi. Muvaffaqiyatda ekran o'zgarmaydi; xatoda ♡ avvalgi holatiga
+  /// qaytadi va xato ko'rsatiladi.
   Future<void> _onToggled(
     FavoriteToggled event,
     Emitter<FavoritesState> emit,
   ) async {
-    final result = await _toggleFavorite(event.service);
+    final service = event.service;
+    final id = service.id;
+    if (state.pending.contains(id)) return;
+
+    final favorite = !state.contains(id);
+    final before = state.items;
+    final originalIndex = before.indexWhere((e) => e.id == id);
+    emit(state.copyWith(
+      items: favorite ? [service, ...before] : before.where((e) => e.id != id).toList(),
+      pending: {...state.pending, id},
+    ));
+
+    final result = await _toggleFavorite(SetFavoriteParams(service: service, favorite: favorite));
+    final pending = {...state.pending}..remove(id);
+
     result.fold(
-      (_) {},
-      (items) => emit(state.copyWith(items: items, loaded: true)),
+      (failure) {
+        final current = state.items.where((e) => e.id != id).toList();
+        if (!favorite) {
+          final index = originalIndex < 0 ? 0 : originalIndex.clamp(0, current.length);
+          current.insert(index, service);
+        }
+        emit(state.copyWith(
+          items: current,
+          pending: pending,
+          error: failure.message,
+          errorSeq: state.errorSeq + 1,
+        ));
+      },
+      (_) => emit(state.copyWith(pending: pending)),
     );
   }
 }

@@ -7,6 +7,10 @@ part 'services_state.dart';
 class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
   final GetServicesUseCase _getServices;
 
+  /// Har yangi ro'yxat (qidiruv / filtr) uchun oshadi: eski so'rov javobi
+  /// yangi ro'yxat ustiga yozilmasligi uchun.
+  int _generation = 0;
+
   ServicesBloc(this._getServices) : super(const ServicesState()) {
     on<ServicesStarted>(_onStarted);
     on<ServicesNextPageRequested>(_onNextPage);
@@ -17,6 +21,14 @@ class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
     ServicesStarted event,
     Emitter<ServicesState> emit,
   ) async {
+    // Xuddi shu ro'yxat allaqachon yuklanayotgan bo'lsa — takroriy so'rov yo'q.
+    if (state.status == ServicesStatus.loading &&
+        state.categoryId == event.categoryId &&
+        state.keywords == event.keywords &&
+        state.filter == event.filter) {
+      return;
+    }
+    _generation++;
     emit(
       ServicesState(
         status: ServicesStatus.loading,
@@ -32,6 +44,7 @@ class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
     ServicesRefreshed event,
     Emitter<ServicesState> emit,
   ) async {
+    _generation++;
     await _fetch(emit, page: 1, replace: true);
   }
 
@@ -39,12 +52,15 @@ class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
     ServicesNextPageRequested event,
     Emitter<ServicesState> emit,
   ) async {
+    // Keyingi sahifa xato bo'lgan bo'lsa — avtomatik qayta so'ralmaydi,
+    // faqat "Qayta urinish" (retry) bilan.
     if (!state.hasMore ||
         state.loadingMore ||
-        state.status == ServicesStatus.loading) {
+        state.status == ServicesStatus.loading ||
+        (state.loadMoreFailed && !event.retry)) {
       return;
     }
-    emit(state.copyWith(loadingMore: true));
+    emit(state.copyWith(loadingMore: true, loadMoreFailed: false));
     await _fetch(emit, page: state.page + 1, replace: false);
   }
 
@@ -53,6 +69,7 @@ class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
     required int page,
     required bool replace,
   }) async {
+    final generation = _generation;
     final result = await _getServices(
       GetServicesParams(
         categoryId: state.categoryId,
@@ -62,13 +79,18 @@ class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
       ),
     );
 
+    if (generation != _generation) return; // eskirgan javob
+
     result.fold(
       (failure) => emit(
-        state.copyWith(
-          status: ServicesStatus.failure,
-          loadingMore: false,
-          error: failure.message,
-        ),
+        replace
+            ? state.copyWith(
+                status: ServicesStatus.failure,
+                loadingMore: false,
+                error: failure.message,
+              )
+            // Keyingi sahifa xatosi: ro'yxat joyida qoladi, pastda "Qayta urinish".
+            : state.copyWith(loadingMore: false, loadMoreFailed: true, error: failure.message),
       ),
       (data) => emit(
         state.copyWith(
@@ -80,6 +102,7 @@ class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
           totalCount: data.totalCount,
           page: page,
           loadingMore: false,
+          loadMoreFailed: false,
         ),
       ),
     );

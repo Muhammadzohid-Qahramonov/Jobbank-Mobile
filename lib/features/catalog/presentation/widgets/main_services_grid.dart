@@ -5,25 +5,34 @@ import '../../../../src.dart';
 /// kategoriya xizmatlari ochiladi — kategoriya [categories] ichidan slug
 /// bo'yicha topiladi, topilmasa "Xizmatlar" sahifasi ochiladi.
 class MainServicesGrid extends StatelessWidget {
+  /// Ma'lum kategoriyalar (bo'lsa). Bosilgan kartaning kategoriyasi bu
+  /// yerda bo'lmasa — keshdan ([GetCategoriesUseCase]) olinadi, shuning uchun
+  /// sahifa ochilishida kategoriyalarni so'rash shart emas.
   final List<CategoryEntity> categories;
   final double spacing;
   final double runSpacing;
 
   const MainServicesGrid({
     super.key,
-    required this.categories,
+    this.categories = const [],
     this.spacing = 12,
     this.runSpacing = 10,
   });
 
-  void _open(BuildContext context, String key) {
-    CategoryEntity? category;
-    for (final c in categories) {
-      if (c.slug.contains(key)) {
-        category = c;
-        break;
-      }
+  static CategoryEntity? _find(Iterable<CategoryEntity> items, String key) {
+    for (final c in items) {
+      if (c.slug.contains(key)) return c;
     }
+    return null;
+  }
+
+  Future<void> _open(BuildContext context, String key) async {
+    var category = _find(categories, key);
+    if (category == null) {
+      final result = await sl<GetCategoriesUseCase>()(const NoParams());
+      category = result.fold((_) => null, (items) => _find(items, key));
+    }
+    if (!context.mounted) return;
     if (category == null) {
       context.go(AppRoutes.services);
     } else {

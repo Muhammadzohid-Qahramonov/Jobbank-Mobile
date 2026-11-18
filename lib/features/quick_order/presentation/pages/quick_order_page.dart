@@ -329,6 +329,7 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
           AppTextField(
             controller: _notes,
             label: s.comment,
+            hint: s.bookingCommentHint,
             maxLines: 3,
             textInputAction: TextInputAction.newline,
             keyboardType: TextInputType.multiline,

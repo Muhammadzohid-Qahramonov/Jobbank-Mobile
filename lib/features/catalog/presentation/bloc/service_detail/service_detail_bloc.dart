@@ -25,9 +25,11 @@ class ServiceDetailBloc extends Bloc<ServiceDetailEvent, ServiceDetailState> {
     emit(state.copyWith(status: ServiceDetailStatus.loading));
 
     final providerId = service.provider?.id;
-    final similarResult =
-        await _getServices(GetServicesParams(categoryId: service.categoryId));
-    final profileResult = providerId == null ? null : await _getProfile(providerId);
+    // Ikkala so'rov parallel (ketma-ket kutilmaydi).
+    final similarFuture = _getServices(GetServicesParams(categoryId: service.categoryId));
+    final profileFuture = providerId == null ? null : _getProfile(providerId);
+    final similarResult = await similarFuture;
+    final profileResult = profileFuture == null ? null : await profileFuture;
 
     final similar = similarResult.fold(
       (_) => <ServiceEntity>[],

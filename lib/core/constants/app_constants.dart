@@ -33,6 +33,11 @@ abstract class AppConstants {
   /// SMS kod uzunligi.
   static const int otpLength = 6;
 
+  /// Mijoz buyurtmani bekor qila oladimi. Mobil API'da mijoz uchun bekor
+  /// qilish endpointi yo'q — qo'shilganda `true` qiling
+  /// (`MyOrdersRemoteDataSourceImpl.cancel`).
+  static const bool clientCanCancelOrders = false;
+
   /// Kirish / ro'yxatdan o'tish SMS kodi (mobil API: 4 xona).
   static const int authOtpLength = 4;
 }

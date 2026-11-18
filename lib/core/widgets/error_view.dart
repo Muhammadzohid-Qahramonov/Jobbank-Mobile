@@ -14,6 +14,7 @@ class ErrorView extends StatelessWidget {
   const ErrorView({super.key, required this.message, this.title, this.onRetry});
 
   bool get _isNetwork =>
+      message == AppErrors.noInternet ||
       message == const NetworkFailure().message ||
       message.toLowerCase().contains('internet');
 

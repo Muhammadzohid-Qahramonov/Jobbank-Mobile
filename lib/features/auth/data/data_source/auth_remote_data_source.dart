@@ -13,6 +13,10 @@ abstract interface class AuthRemoteDataSource {
   Future<UserModel?> getCurrentUser();
 
   Future<void> logout();
+
+  Future<UserModel> updateProfile(UpdateProfileParams params);
+
+  Future<void> deleteAccount();
 }
 
 /// Mobil API (`/api/mobile/v1/auth/*`, Laravel Sanctum Bearer token).
@@ -24,6 +28,10 @@ abstract interface class AuthRemoteDataSource {
 /// * Sessiya: token [AuthTokenStore] da saqlanadi; joriy foydalanuvchi
 ///   `GET /user/profile` orqali olinadi (401 — token yaroqsiz).
 /// * Chiqish: serverda logout endpointi yo'q — token lokal o'chiriladi.
+/// * Profil (6.8, 6.9): `PUT /user/profile` (ism), `POST|DELETE
+///   /user/profile/avatar` (rasm, ≤ 2 MB).
+/// * Hisobni o'chirish (6.11): `DELETE /user/security/account` — server
+///   akkauntni bloklaydi va tokenlarni bekor qiladi.
 ///
 /// Javob formati: `{success, message, data}`; xatoda
 /// `{success: false, message, errors}` (400 / 403 / 404 / 422 / 429).
@@ -90,11 +98,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserModel?> getCurrentUser() async {
+  Future<UserModel?> getCurrentUser() => _loadUser();
+
+  /// Profil [ProfileCache] orqali: splash, kirish va manzillar bir vaqtda
+  /// so'rasa ham server'ga bitta so'rov ketadi. [force] — keshsiz (profil
+  /// o'zgartirilgandan keyin).
+  Future<UserModel?> _loadUser({bool force = false}) async {
     if (!await _tokens.hasToken()) return null;
     try {
-      final response = await _dio.get(ApiConst.userProfile);
-      final user = jsonMap(_data(response.data)['user']);
+      final user = await ProfileCache.user(_dio, force: force);
       if (user.isEmpty) return null;
       return UserModel.fromJson(user);
     } on DioException catch (e) {
@@ -114,6 +126,58 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     await _cookies.clear();
   }
 
+  @override
+  Future<UserModel> updateProfile(UpdateProfileParams params) {
+    return dioGuard(() async {
+      if (params.removeAvatar) {
+        final response = await _dio.delete(ApiConst.userAvatar);
+        _ensureSuccess(response.data);
+      }
+
+      final avatarPath = params.avatarPath;
+      if (avatarPath != null) {
+        final form = FormData.fromMap({
+          'avatar': await MultipartFile.fromFile(
+            avatarPath,
+            filename: avatarPath.split(Platform.pathSeparator).last,
+          ),
+        });
+        final response = await _dio.post(
+          ApiConst.userAvatar,
+          data: form,
+          options: Options(contentType: Headers.multipartFormDataContentType),
+        );
+        _ensureSuccess(response.data);
+      }
+
+      final response = await _dio.put(
+        ApiConst.userProfile,
+        data: {'full_name': params.fullName.trim()},
+      );
+      final updated = UserModel.fromJson(jsonMap(_data(response.data)['user']));
+
+      // PUT javobida status / is_verified bo'lmaydi — to'liq profilni olamiz.
+      try {
+        return await _loadUser(force: true) ?? updated;
+      } catch (_) {
+        return updated;
+      }
+    });
+  }
+
+  @override
+  Future<void> deleteAccount() {
+    return dioGuard(() async {
+      // Swagger hozircha `password` ni so'raydi; mijozlar parolsiz
+      // (SMS) ro'yxatdan o'tgani uchun backend parolsiz o'chirishga
+      // o'tkazilishi kerak — so'rov tanasisiz yuboriladi.
+      final response = await _dio.delete(ApiConst.deleteAccount);
+      _ensureSuccess(response.data);
+      await _tokens.clear();
+      await _cookies.clear();
+    });
+  }
+
   // ==================== HELPERS ====================
 
   /// `data.token` ni saqlaydi va `data.user` ni qaytaradi. Profil
@@ -123,7 +187,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final data = _data(body);
     final token = jsonStringOrNull(data['token']);
     if (token == null || token.isEmpty) {
-      throw ServerException(_message(body) ?? "Server bilan bog'lanishda xatolik");
+      throw ServerException(_message(body) ?? AppErrors.server);
     }
     await _tokens.save(token);
 
@@ -143,7 +207,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   void _ensureSuccess(dynamic body) {
     final map = jsonMap(body);
     if (map['success'] == false) {
-      throw ServerException(_message(body) ?? "Server bilan bog'lanishda xatolik");
+      throw ServerException(_message(body) ?? AppErrors.server);
     }
   }
 

@@ -8,7 +8,9 @@ abstract interface class AddressLocalDataSource {
   Future<void> saveAddresses(List<AddressModel> items);
 }
 
-/// Manzillar qurilmada saqlanadi (backendda manzil API'si yo'q).
+/// Manzillar qurilmada saqlanadi. Mobil API'da manzillar ro'yxati yo'q —
+/// faqat asosiy manzil profilda (`my_address`) sinxronlanadi
+/// (`AddressRepositoryImpl`).
 @LazySingleton(as: AddressLocalDataSource)
 class AddressLocalDataSourceImpl implements AddressLocalDataSource {
   static const String _key = 'saved_addresses';
@@ -20,8 +22,7 @@ class AddressLocalDataSourceImpl implements AddressLocalDataSource {
   @override
   List<AddressModel> getAddresses() {
     final stored = _prefs.getStringList(key: _key);
-    // STATIK: hali hech narsa saqlanmagan bo'lsa — namuna manzillar (dizayn 7.1).
-    if (stored == null) return _demo;
+    if (stored == null) return [];
     final raw = stored;
     final result = <AddressModel>[];
     for (final item in raw) {
@@ -36,36 +37,6 @@ class AddressLocalDataSourceImpl implements AddressLocalDataSource {
     }
     return result;
   }
-
-  static const List<AddressModel> _demo = [
-    AddressModel(
-      id: 'demo-home',
-      title: 'Uy',
-      address: "Chilonzor tumani, Bunyodkor ko'chasi, 12-uy",
-      point: GeoPoint(41.2856, 69.2034),
-      apartment: '45',
-      entrance: '2',
-      floor: '5',
-      isDefault: true,
-    ),
-    AddressModel(
-      id: 'demo-work',
-      title: 'Ish',
-      address: "Mirobod tumani, Amir Temur ko'chasi, 108-uy",
-      point: GeoPoint(41.3111, 69.2797),
-      floor: '3',
-      comment: "Mo'ljal: Hilton mehmonxonasi",
-    ),
-    AddressModel(
-      id: 'demo-mother',
-      title: 'Onamning uyi',
-      address: 'Yunusobod tumani, 4-kvartal, 17-uy',
-      point: GeoPoint(41.3650, 69.2870),
-      apartment: '12',
-      entrance: '2',
-      comment: 'Domofon: 12K',
-    ),
-  ];
 
   @override
   Future<void> saveAddresses(List<AddressModel> items) async {

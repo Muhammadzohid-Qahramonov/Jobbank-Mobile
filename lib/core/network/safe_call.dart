@@ -7,19 +7,19 @@ Future<Either<Failure, T>> safeCall<T>(Future<T> Function() request) async {
   try {
     final result = await request();
     return Right(result);
-  } on NetworkException catch (e) {
-    return Left(NetworkFailure(e.message));
+  } on NetworkException {
+    return Left(NetworkFailure(AppErrors.noInternet));
   } on ServerException catch (e) {
     return Left(ServerFailure(e.message, statusCode: e.statusCode));
   } on LocationException catch (e) {
     return Left(LocationFailure(e.reason, e.message));
-  } on CacheException catch (e) {
-    return Left(CacheFailure(e.message));
+  } on CacheException {
+    return Left(CacheFailure(AppErrors.cache));
   } on DioException catch (e) {
     final mapped = mapDioError(e);
-    if (mapped is NetworkException) return Left(NetworkFailure(mapped.message));
+    if (mapped is NetworkException) return Left(NetworkFailure(AppErrors.noInternet));
     return Left(ServerFailure(mapped.message));
-  } catch (e) {
-    return Left(UnknownFailure(e.toString()));
+  } catch (_) {
+    return Left(UnknownFailure(AppErrors.unknown));
   }
 }

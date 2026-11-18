@@ -41,14 +41,27 @@ class _RateOrderPageState extends State<RateOrderPage> {
       return;
     }
     setState(() => _sending = true);
-    // API: baho + teglar + izoh yuboriladi.
-    context.read<MyOrdersBloc>().add(MyOrderRated(order.number, _stars, photos: List.of(_photos)));
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    // Baho va izoh serverga yuboriladi (POST /user/reviews).
+    final result = await sl<RateMyOrderUseCase>()(RateMyOrderParams(
+      number: order.number,
+      rating: _stars,
+      comment: _comment.text.trim(),
+      photos: List.of(_photos),
+    ));
     if (!mounted) return;
-    setState(() {
-      _sending = false;
-      _done = true;
-    });
+    result.fold(
+      (failure) {
+        setState(() => _sending = false);
+        AppToast.error(context, failure.message);
+      },
+      (updated) {
+        context.read<MyOrdersBloc>().add(MyOrderReplaced(updated));
+        setState(() {
+          _sending = false;
+          _done = true;
+        });
+      },
+    );
   }
 
   @override
@@ -220,7 +233,7 @@ class _RateOrderPageState extends State<RateOrderPage> {
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   counterText: '',
-                  hintText: s.bookingCommentHint,
+                  hintText: s.reviewCommentHint,
                   hintStyle: TextStyle(fontSize: 14, color: c.hint),
                 ),
               ),

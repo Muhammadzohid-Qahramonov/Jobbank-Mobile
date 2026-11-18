@@ -30,9 +30,6 @@ class SearchPage extends StatelessWidget {
             return bloc;
           },
         ),
-        BlocProvider(
-          create: (_) => sl<CategoriesBloc>()..add(const CategoriesRequested()),
-        ),
       ],
       child: _SearchView(initialQuery: query),
     );
@@ -312,14 +309,8 @@ class _Suggestions extends StatelessWidget {
         Text(s.byCategories, style: sectionTitle),
         const SizedBox(height: 12),
         // Figma 1.3: bosh sahifadagi kabi 3×2 fotosuratli kategoriyalar.
-        BlocBuilder<CategoriesBloc, CategoriesState>(
-          buildWhen: (a, b) => a.categories != b.categories,
-          builder: (context, state) => MainServicesGrid(
-            categories: state.categories,
-            spacing: 8,
-            runSpacing: 10,
-          ),
-        ),
+        // Kategoriya kartasi bosilgandagina (keshdan) aniqlanadi — so'rov yo'q.
+        const MainServicesGrid(spacing: 8, runSpacing: 10),
         const SizedBox(height: 24),
         Material(
           color: c.primary.withValues(alpha: 0.08),
@@ -382,11 +373,17 @@ class _ServicesResultsTab extends StatelessWidget {
         if (state.services.isEmpty) {
           return EmptyView(icon: context.appSvgs.searchBulk, title: s.servicesNotFound);
         }
+        // Keyingi sahifa oxirgi kartaga yetmasdan (~1.5 ekran qolganda) so'raladi.
+        void nextPage() {
+          final bloc = context.read<ServicesBloc>();
+          final st = bloc.state;
+          if (!st.hasMore || st.loadingMore || st.loadMoreFailed) return;
+          bloc.add(const ServicesNextPageRequested());
+        }
+
         return NotificationListener<ScrollNotification>(
           onNotification: (n) {
-            if (n.metrics.pixels >= n.metrics.maxScrollExtent - 400) {
-              context.read<ServicesBloc>().add(const ServicesNextPageRequested());
-            }
+            if (n.metrics.extentAfter < n.metrics.viewportDimension * 1.5) nextPage();
             return false;
           },
           child: LayoutBuilder(
@@ -401,11 +398,31 @@ class _ServicesResultsTab extends StatelessWidget {
                   sliver: SliverGrid.builder(
                     gridDelegate: ServiceGridCard.delegate(constraints.maxWidth),
                     itemCount: state.services.length,
-                    itemBuilder: (context, index) =>
-                        ServiceGridCard(service: state.services[index]),
+                    itemBuilder: (context, index) {
+                      if (index >= state.services.length - 6) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (context.mounted) nextPage();
+                        });
+                      }
+                      return ServiceGridCard(service: state.services[index]);
+                    },
                   ),
                 ),
-                if (state.hasMore)
+                if (state.hasMore && state.loadMoreFailed)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      child: Center(
+                        child: TextButton(
+                          onPressed: () => context
+                              .read<ServicesBloc>()
+                              .add(const ServicesNextPageRequested(retry: true)),
+                          child: Text(s.retry),
+                        ),
+                      ),
+                    ),
+                  )
+                else if (state.hasMore)
                   const SliverToBoxAdapter(
                     child: ServiceGridSkeleton(
                       count: 2,

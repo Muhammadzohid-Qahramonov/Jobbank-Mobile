@@ -101,6 +101,9 @@ class MyOrderMaster extends Equatable {
 
 /// "Buyurtmalarim" bo'limidagi bitta buyurtma.
 class MyOrderEntity extends Equatable {
+  /// Serverdagi buyurtma ID si (mobil API). Statik buyurtmalarda `null`.
+  final int? id;
+
   /// Buyurtma raqami, masalan `JB-20482`.
   final String number;
   final MyOrderStatus status;
@@ -143,7 +146,18 @@ class MyOrderEntity extends Equatable {
   /// Bekor qilingan buyurtma tafsilotlari.
   final MyOrderCancellation? cancellation;
 
+  /// Server bo'yicha baho qoldirish mumkin (`can_review`).
+  final bool canReview;
+
+  /// Baho qoldirilgan (`has_review`) — reyting qiymati ro'yxatda kelmasligi
+  /// mumkin, u tafsilotda ([myRating]) keladi.
+  final bool reviewed;
+
+  /// Oxirgi holat o'zgarishi (`updated_at`) — bildirishnoma vaqti.
+  final DateTime? updatedAt;
+
   const MyOrderEntity({
+    this.id,
     required this.number,
     required this.status,
     required this.serviceTitle,
@@ -164,9 +178,16 @@ class MyOrderEntity extends Equatable {
     this.master,
     this.myRating,
     this.cancellation,
+    this.canReview = true,
+    this.reviewed = false,
+    this.updatedAt,
   });
 
   int get total => price + callFee;
+
+  /// "Baholash" tugmasi ko'rsatiladimi.
+  bool get needsReview =>
+      status == MyOrderStatus.completed && myRating == null && !reviewed && canReview;
 
   /// "Uy — Chilonzor, Bunyodkor ko'chasi, 12-uy".
   String get addressLine =>
@@ -176,8 +197,11 @@ class MyOrderEntity extends Equatable {
     MyOrderStatus? status,
     int? myRating,
     MyOrderCancellation? cancellation,
+    bool? canReview,
+    bool? reviewed,
   }) {
     return MyOrderEntity(
+      id: id,
       number: number,
       status: status ?? this.status,
       serviceTitle: serviceTitle,
@@ -198,11 +222,15 @@ class MyOrderEntity extends Equatable {
       master: master,
       myRating: myRating ?? this.myRating,
       cancellation: cancellation ?? this.cancellation,
+      canReview: canReview ?? this.canReview,
+      reviewed: reviewed ?? (myRating != null || this.reviewed),
+      updatedAt: updatedAt,
     );
   }
 
   @override
   List<Object?> get props => [
+        id,
         number,
         status,
         serviceTitle,
@@ -223,5 +251,8 @@ class MyOrderEntity extends Equatable {
         master,
         myRating,
         cancellation,
+        canReview,
+        reviewed,
+        updatedAt,
       ];
 }

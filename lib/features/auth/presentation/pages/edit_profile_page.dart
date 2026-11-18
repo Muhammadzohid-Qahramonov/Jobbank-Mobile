@@ -20,6 +20,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
   late final TextEditingController _phone = TextEditingController(text: _phoneText());
   late final TextEditingController _email = TextEditingController(text: _extras.email);
   bool _saving = false;
+  bool _deleting = false;
+
+  /// Yangi tanlangan rasm (saqlashda serverga yuklanadi).
+  String? _pickedAvatar;
+
+  /// Rasm o'chirildi (saqlashda serverdan ham o'chiriladi).
+  bool _removeAvatar = false;
+
+  UserEntity? get _user => context.read<AuthBloc>().state.user;
+
+  /// Serverdagi rasm (lokal rasm tanlanmagan / o'chirilmagan bo'lsa).
+  String? get _serverAvatar {
+    final user = _user;
+    if (_removeAvatar || user == null || !user.hasAvatar) return null;
+    return user.avatarUrl;
+  }
 
   String _phoneText() {
     final local = PhoneUtils.local9(context.read<AuthBloc>().state.user?.phone ?? '');
@@ -41,16 +57,25 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final choice = await ImageSourceSheet.show(
       context,
       title: s.profilePhoto,
-      showDelete: _extras.avatarPath != null,
+      showDelete: _extras.avatarPath != null || _serverAvatar != null,
     );
     if (choice == null || !mounted) return;
     if (choice == ImageSourceChoice.delete) {
-      setState(() => _extras = _extras.copyWith(clearAvatar: true));
+      setState(() {
+        _extras = _extras.copyWith(clearAvatar: true);
+        _pickedAvatar = null;
+        _removeAvatar = true;
+      });
       return;
     }
-    final file = await pickImageFrom(choice);
+    // Server 2 MB gacha qabul qiladi — rasmni kichraytirib olamiz.
+    final file = await pickImageFrom(choice, maxSize: 1080, quality: 85);
     if (file == null || !mounted) return;
-    setState(() => _extras = _extras.copyWith(avatarPath: file.path));
+    setState(() {
+      _extras = _extras.copyWith(avatarPath: file.path);
+      _pickedAvatar = file.path;
+      _removeAvatar = false;
+    });
   }
 
   /// iOS uslubidagi g'ildirakli sana tanlagich (kun · oy · yil).
@@ -77,33 +102,53 @@ class _EditProfilePageState extends State<EditProfilePage> {
       confirmLabel: s.deleteAccount,
     );
     if (!ok || !mounted) return;
-    // API: hisobni o'chirish so'rovi yuboriladi.
-    context.read<AuthBloc>().add(const AuthLogoutRequested());
-    context.go(AppRoutes.profile);
+
+    setState(() => _deleting = true);
+    final result = await sl<DeleteAccountUseCase>()(const NoParams());
+    if (!mounted) return;
+    setState(() => _deleting = false);
+
+    result.fold(
+      (failure) => AppToast.error(context, failure.message),
+      (_) async {
+        await _store.save(const ProfileExtras());
+        if (!mounted) return;
+        AppToast.success(context, context.s.accountDeleted);
+        // Sessiya tozalanadi va ilova splash sahifasiga qaytadi (main.dart).
+        context.read<AuthBloc>().add(const AuthLogoutRequested());
+      },
+    );
   }
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
-    final user = context.read<AuthBloc>().state.user;
-    // API: profil ma'lumotlari serverga yuboriladi.
-    await _store.save(_extras.copyWith(email: _email.text.trim()));
+
+    // Ism va rasm — serverga; email, tug'ilgan sana, jins — lokal.
+    final result = await sl<UpdateProfileUseCase>()(
+      UpdateProfileParams(
+        fullName: _name.text.trim(),
+        avatarPath: _pickedAvatar,
+        removeAvatar: _removeAvatar,
+      ),
+    );
     if (!mounted) return;
-    if (user != null) {
-      context.read<AuthBloc>().add(AuthUserChanged(UserModel(
-            id: user.id,
-            fullName: _name.text.trim(),
-            phone: user.phone,
-            avatar: user.avatar,
-            role: user.role,
-            status: user.status,
-            isVerified: user.isVerified,
-          )));
-    }
-    setState(() => _saving = false);
-    AppToast.success(context, context.s.profileSaved);
-    context.pop();
+
+    await result.fold(
+      (failure) async {
+        setState(() => _saving = false);
+        AppToast.error(context, failure.message);
+      },
+      (user) async {
+        await _store.save(_extras.copyWith(email: _email.text.trim()));
+        if (!mounted) return;
+        context.read<AuthBloc>().add(AuthUserChanged(user));
+        setState(() => _saving = false);
+        AppToast.success(context, context.s.profileSaved);
+        context.pop();
+      },
+    );
   }
 
   @override
@@ -127,6 +172,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       size: 96,
                       initials: _initials(_name.text),
                       imagePath: _extras.avatarPath,
+                      imageUrl: _serverAvatar,
                       badge: true,
                     ),
                     const SizedBox(height: 10),
@@ -142,6 +188,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             AppTextField(
               controller: _name,
               label: s.fullName,
+              hint: s.yourNameHint,
               requiredMark: true,
               textInputAction: TextInputAction.next,
               prefix: AppSvgIcon(context.appSvgs.profile, size: 20, color: c.textSecondary),
@@ -161,6 +208,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             AppTextField(
               controller: _email,
               label: s.emailOptional,
+              hint: s.emailHint,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               prefix: AppSvgIcon(context.appSvgs.envelope, size: 20, color: c.textSecondary),
@@ -178,9 +226,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
             _PickerBox(
               icon: context.appSvgs.calendar,
               text: birth == null
-                  ? ''
+                  ? s.unknownValue
                   : '${birth.day.toString().padLeft(2, '0')}.'
                       '${birth.month.toString().padLeft(2, '0')}.${birth.year}',
+              muted: birth == null,
               onTap: _pickBirthDate,
             ),
             const SizedBox(height: 14),
@@ -205,11 +254,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
               padding: const EdgeInsets.only(top: 8),
               child: Center(
                 child: GestureDetector(
-                  onTap: _deleteAccount,
+                  onTap: _deleting || _saving ? null : _deleteAccount,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AppSvgIcon(context.appSvgs.delete, size: 16, color: c.danger),
+                      if (_deleting)
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: c.danger),
+                        )
+                      else
+                        AppSvgIcon(context.appSvgs.delete, size: 16, color: c.danger),
                       const SizedBox(width: 6),
                       Text(
                         s.deleteAccount,
@@ -224,7 +280,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
       ),
       bottomNavigationBar: BottomActionBar(
-        child: AppButton(label: s.save, loading: _saving, onPressed: _save),
+        child: AppButton(label: s.save, loading: _saving, onPressed: _deleting ? null : _save),
       ),
     );
   }
@@ -242,6 +298,9 @@ class ProfileAvatar extends StatelessWidget {
   final double size;
   final String initials;
   final String? imagePath;
+
+  /// Serverdagi rasm (lokal [imagePath] bo'lmasa ko'rsatiladi).
+  final String? imageUrl;
   final bool badge;
 
   const ProfileAvatar({
@@ -249,6 +308,7 @@ class ProfileAvatar extends StatelessWidget {
     required this.size,
     required this.initials,
     this.imagePath,
+    this.imageUrl,
     this.badge = false,
   });
 
@@ -257,6 +317,15 @@ class ProfileAvatar extends StatelessWidget {
     final c = context.color;
     final path = imagePath;
     final hasImage = path != null && File(path).existsSync();
+    final url = imageUrl;
+    final initialsText = Text(
+      initials,
+      style: TextStyle(
+        fontSize: size / 3,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+    );
     return SizedBox(
       width: size,
       height: size,
@@ -278,14 +347,16 @@ class ProfileAvatar extends StatelessWidget {
             ),
             child: hasImage
                 ? Image.file(File(path), width: size, height: size, fit: BoxFit.cover)
-                : Text(
-                    initials,
-                    style: TextStyle(
-                      fontSize: size / 3,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
+                : (url != null && url.isNotEmpty)
+                    ? CachedNetworkImage(
+                        imageUrl: url,
+                        width: size,
+                        height: size,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) => initialsText,
+                        errorWidget: (_, _, _) => initialsText,
+                      )
+                    : initialsText,
           ),
           if (badge)
             Positioned(
@@ -367,7 +438,15 @@ class _PickerBox extends StatelessWidget {
   final String text;
   final VoidCallback onTap;
 
-  const _PickerBox({required this.icon, required this.text, required this.onTap});
+  /// Qiymat tanlanmagan ("Noma'lum") — kulrang matn.
+  final bool muted;
+
+  const _PickerBox({
+    required this.icon,
+    required this.text,
+    required this.onTap,
+    this.muted = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -390,7 +469,10 @@ class _PickerBox extends StatelessWidget {
                 AppSvgIcon(icon, size: 20, color: c.textSecondary),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(text, style: TextStyle(fontSize: 16, color: c.textPrimary)),
+                  child: Text(
+                    text,
+                    style: TextStyle(fontSize: 16, color: muted ? c.hint : c.textPrimary),
+                  ),
                 ),
                 AppSvgIcon(context.appSvgs.chevronDown, size: 18, color: c.textSecondary),
               ],

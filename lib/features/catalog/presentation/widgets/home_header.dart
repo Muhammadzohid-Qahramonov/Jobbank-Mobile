@@ -62,7 +62,8 @@ class HomeHeader extends StatelessWidget {
           Positioned(
             left: 16,
             top: 58,
-            child: _CityPill(onTap: () => AppToast.info(context, s.onlyTashkent)),
+            // Bosilganda (▾) — manzillar; tanlangani asosiy bo'ladi.
+            child: _CityPill(onTap: () => DefaultAddressPicker.show(context)),
           ),
           // Sarlavha: "Uyingiz uchun ishonchli xizmatlar".
           Positioned(
@@ -196,6 +197,15 @@ class _CityPill extends StatelessWidget {
 
   const _CityPill({required this.onTap});
 
+  /// "Toshkent, Chilonzor tumani, 9-kvartal" → "Chilonzor tumani, 9-kvartal".
+  static String _short(String address) {
+    final parts = address.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (parts.length > 1 && RegExp(r'^(Toshkent|Tashkent|Ташкент|Тошкент)', caseSensitive: false).hasMatch(parts.first)) {
+      parts.removeAt(0);
+    }
+    return parts.isEmpty ? address : parts.join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.color;
@@ -220,9 +230,31 @@ class _CityPill extends StatelessWidget {
           children: [
             AppSvgIcon(context.appSvgs.location, size: 16, color: c.primary),
             const SizedBox(width: 6),
-            Text(
-              context.s.cityTashkent,
-              style: context.appTextTheme.labelLarge.copyWith(fontSize: 13),
+            // Joylashuv — foydalanuvchining asosiy manzili (kirgan bo'lsa
+            // profildagi `my_address`). Yuklanguncha "Yuklanmoqda...".
+            BlocBuilder<AddressesBloc, AddressesState>(
+              buildWhen: (a, b) =>
+                  a.loaded != b.loaded || a.defaultAddress != b.defaultAddress,
+              builder: (context, state) {
+                final address = state.defaultAddress?.address.trim();
+                final text = !state.loaded
+                    ? context.s.loading
+                    : (address == null || address.isEmpty)
+                        ? context.s.cityTashkent
+                        : _short(address);
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 150),
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.appTextTheme.labelLarge.copyWith(
+                      fontSize: 13,
+                      color: state.loaded ? null : c.textSecondary,
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(width: 6),
             AppSvgIcon(context.appSvgs.chevronDown, size: 14, color: c.textPrimary),
@@ -506,74 +538,86 @@ class HomeCategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.color;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 136,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: context.isDarkMode
-                  ? Colors.black.withValues(alpha: 0.30)
-                  : AppColors.c1F3B8A.withValues(alpha: 0.08),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+    final radius = BorderRadius.circular(16);
+    return Container(
+      height: 136,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: context.isDarkMode
+                ? Colors.black.withValues(alpha: 0.30)
+                : AppColors.c1F3B8A.withValues(alpha: 0.08),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+          BoxShadow(
+            color: context.isDarkMode
+                ? Colors.black.withValues(alpha: 0.35)
+                : AppColors.c1F3B8A.withValues(alpha: 0.12),
+            blurRadius: 24,
+            spreadRadius: -4,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 80,
+            child: Image.asset(photo, fit: BoxFit.cover),
+          ),
+          Positioned(
+            left: 8,
+            top: 64,
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: c.surface,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.c1F3B8A.withValues(alpha: 0.12),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: AppSvgIcon(icon, size: 16, color: c.primary),
             ),
-            BoxShadow(
-              color: context.isDarkMode
-                  ? Colors.black.withValues(alpha: 0.35)
-                  : AppColors.c1F3B8A.withValues(alpha: 0.12),
-              blurRadius: 24,
-              spreadRadius: -4,
-              offset: const Offset(0, 10),
+          ),
+          Positioned(
+            left: 10,
+            right: 4,
+            top: 100,
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.appTextTheme.labelLarge.copyWith(fontSize: 13, height: 16 / 13),
             ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: 80,
-              child: Image.asset(photo, fit: BoxFit.cover),
-            ),
-            Positioned(
-              left: 8,
-              top: 64,
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.c1F3B8A.withValues(alpha: 0.12),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: AppSvgIcon(icon, size: 16, color: c.primary),
+          ),
+          // On tap effekti: bosilganda karta rangi biroz o'zgaradi (highlight)
+          // va to'lqin (ripple) yoyiladi. Rasm ustida ham ko'rinishi uchun
+          // eng yuqori qatlamda.
+          Positioned.fill(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                highlightColor: c.primary.withValues(alpha: context.isDarkMode ? 0.16 : 0.10),
+                splashColor: c.primary.withValues(alpha: context.isDarkMode ? 0.20 : 0.14),
               ),
             ),
-            Positioned(
-              left: 10,
-              right: 4,
-              top: 100,
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.appTextTheme.labelLarge.copyWith(fontSize: 13, height: 16 / 13),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

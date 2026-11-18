@@ -29,11 +29,23 @@ class FavoriteButton extends StatelessWidget {
           size: filled ? size * 0.6 : 22,
         );
 
-        void onTap() {
+        Future<void> onTap() async {
+          // Mehmon: avval tizimga kirish kerak.
+          if (!context.read<AuthBloc>().state.isAuthenticated) {
+            final s = context.s;
+            final login = await AppConfirmSheet.show(
+              context,
+              title: s.favoritesLoginTitle,
+              message: s.favoritesLoginMessage,
+              confirmLabel: s.login,
+              destructive: false,
+            );
+            if (login && context.mounted) context.push(AppRoutes.login);
+            return;
+          }
+          if (!context.mounted) return;
+          // ♡ darhol o'zgaradi; xato bo'lsa qaytadi va xabar chiqadi (main.dart).
           context.read<FavoritesBloc>().add(FavoriteToggled(service));
-          isFavorite
-              ? AppToast.info(context, context.s.removedFromFavorites)
-              : AppToast.success(context, context.s.addedToFavorites);
         }
 
         if (!filled) {

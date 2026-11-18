@@ -52,13 +52,13 @@ class _HomeView extends StatelessWidget {
           ),
           child: SafeArea(
             bottom: false,
-            child: BlocBuilder<HomeBloc, HomeState>(
-              buildWhen: (a, b) => _loading(a) != _loading(b),
-              builder: (context, state) => _loading(state)
-                  // Figma 10.1: birinchi yuklanishda butun bosh sahifa shimmer.
-                  ? const HomeLoadingSkeleton()
-                  : RefreshIndicator(
-              onRefresh: () async => context.read<HomeBloc>().add(const HomeRefreshed()),
+            // Sahifaning o'zi statik: faqat "Ommabop xizmatlar" (o'z
+            // skeleton'i bilan) va joylashuv ("Yuklanmoqda...") kutiladi.
+            child: RefreshIndicator(
+              onRefresh: () async {
+                final bloc = context.read<HomeBloc>()..add(const HomeRefreshed());
+                await bloc.stream.firstWhere((st) => st.topStatus != RequestStatus.loading);
+              },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.only(bottom: bottomInset + 16),
@@ -96,30 +96,22 @@ class _HomeView extends StatelessWidget {
                 ],
               ),
             ),
-            ),
           ),
         ),
       ),
     );
   }
-
-  static bool _loading(HomeState state) =>
-      state.topServices.isEmpty &&
-      (state.topStatus == RequestStatus.initial || state.topStatus == RequestStatus.loading);
 }
 
-/// 3×2 fotosuratli asosiy xizmatlar (umumiy [MainServicesGrid]).
+/// 3×2 fotosuratli asosiy xizmatlar (statik, umumiy [MainServicesGrid]).
 class _MainServicesGrid extends StatelessWidget {
   const _MainServicesGrid();
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<HomeBloc, HomeState>(
-      buildWhen: (a, b) => a.popular != b.popular,
-      builder: (context, state) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: MainServicesGrid(categories: state.popular),
-      ),
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 12),
+      child: MainServicesGrid(),
     );
   }
 }

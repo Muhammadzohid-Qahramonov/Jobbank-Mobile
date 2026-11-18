@@ -199,9 +199,10 @@ class _CancelOrderSheetState extends State<CancelOrderSheet> {
                   fontWeight: FontWeight.w500,
                   color: c.textPrimary,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   counterText: '',
-                  contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  hintText: context.s.cancelReasonHint,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
               ),
               const SizedBox(height: 6),

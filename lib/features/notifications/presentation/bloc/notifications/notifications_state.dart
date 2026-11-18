@@ -21,7 +21,7 @@ class NotificationsState extends Equatable {
     return NotificationsState(
       status: status ?? this.status,
       items: items ?? this.items,
-      error: error ?? this.error,
+      error: error,
     );
   }
 

@@ -42,13 +42,21 @@ class RateMyOrderParams extends Equatable {
   final String number;
   final int rating;
 
+  /// Ixtiyoriy izoh.
+  final String comment;
+
   /// Ish natijasi rasmlari (dizayn 5.5, 5 tagacha) — qurilmadagi fayl yo'llari.
   final List<String> photos;
 
-  const RateMyOrderParams({required this.number, required this.rating, this.photos = const []});
+  const RateMyOrderParams({
+    required this.number,
+    required this.rating,
+    this.comment = '',
+    this.photos = const [],
+  });
 
   @override
-  List<Object?> get props => [number, rating, photos];
+  List<Object?> get props => [number, rating, comment, photos];
 }
 
 @lazySingleton
@@ -59,7 +67,23 @@ class RateMyOrderUseCase extends BaseUseCase<MyOrderEntity, RateMyOrderParams> {
 
   @override
   Future<Either<Failure, MyOrderEntity>> call(RateMyOrderParams params) =>
-      _repository.rate(params.number, params.rating, photos: params.photos);
+      _repository.rate(
+        params.number,
+        params.rating,
+        comment: params.comment,
+        photos: params.photos,
+      );
+}
+
+/// Bitta buyurtmaning to'liq ma'lumoti (tafsilot sahifasi).
+@lazySingleton
+class GetMyOrderUseCase extends BaseUseCase<MyOrderEntity, String> {
+  final MyOrdersRepository _repository;
+
+  GetMyOrderUseCase(this._repository);
+
+  @override
+  Future<Either<Failure, MyOrderEntity>> call(String number) => _repository.getOrder(number);
 }
 
 @lazySingleton

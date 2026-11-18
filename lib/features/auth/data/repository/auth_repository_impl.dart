@@ -48,4 +48,17 @@ class AuthRepositoryImpl implements AuthRepository {
       return unit;
     });
   }
+
+  @override
+  Future<Either<Failure, UserEntity>> updateProfile(UpdateProfileParams params) {
+    return safeCall(() => _remote.updateProfile(params));
+  }
+
+  @override
+  Future<Either<Failure, Unit>> deleteAccount() {
+    return safeCall(() async {
+      await _remote.deleteAccount();
+      return unit;
+    });
+  }
 }

@@ -168,6 +168,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
                 style: TextStyle(fontSize: 16, color: colors.textPrimary),
                 decoration: InputDecoration(
                   counterText: '',
+                  hintText: s.addressTitleHint,
                   prefixIcon: Padding(
                     padding: const EdgeInsets.only(left: 14, right: 10),
                     child: AppSvgIcon(context.appSvgs.edit, size: 20, color: colors.primary),
@@ -231,6 +232,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
                     child: AppTextField(
                       controller: _apartment,
                       label: s.apartment,
+                      hint: '12',
                       keyboardType: TextInputType.text,
                       textInputAction: TextInputAction.next,
                     ),
@@ -240,6 +242,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
                     child: AppTextField(
                       controller: _entrance,
                       label: s.entrance,
+                      hint: '2',
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
                     ),
@@ -249,6 +252,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
                     child: AppTextField(
                       controller: _floor,
                       label: s.floor,
+                      hint: '5',
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
                     ),
@@ -259,6 +263,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
               AppTextField(
                 controller: _comment,
                 label: s.addressComment,
+                hint: s.addressCommentHint,
                 maxLines: 3,
                 keyboardType: TextInputType.multiline,
                 textInputAction: TextInputAction.newline,

@@ -29,12 +29,33 @@ class MyOrderCancelled extends MyOrdersEvent {
 class MyOrderRated extends MyOrdersEvent {
   final String number;
   final int rating;
+  final String comment;
   final List<String> photos;
 
-  const MyOrderRated(this.number, this.rating, {this.photos = const []});
+  const MyOrderRated(this.number, this.rating, {this.comment = '', this.photos = const []});
 
   @override
-  List<Object?> get props => [number, rating, photos];
+  List<Object?> get props => [number, rating, comment, photos];
+}
+
+/// Tafsilot sahifasi ochildi — buyurtma serverdan to'liq yuklanadi.
+class MyOrderDetailRequested extends MyOrdersEvent {
+  final String number;
+
+  const MyOrderDetailRequested(this.number);
+
+  @override
+  List<Object?> get props => [number];
+}
+
+/// Buyurtma yangilandi (masalan, baholangandan keyin).
+class MyOrderReplaced extends MyOrdersEvent {
+  final MyOrderEntity order;
+
+  const MyOrderReplaced(this.order);
+
+  @override
+  List<Object?> get props => [order];
 }
 
 /// Yangi buyurtma berildi (buyurtma / tezkor ariza muvaffaqiyatli).

@@ -35,23 +35,27 @@ class MainApp extends StatelessWidget {
           create: (_) => sl<ThemeBloc>()..add(const ThemeStarted()),
         ),
         BlocProvider(
-          create: (_) => sl<FavoritesBloc>()..add(const FavoritesStarted()),
+          // Sevimlilar, manzillar va buyurtmalar sessiya aniqlangach (pastdagi
+          // listener) yuklanadi — ilova ochilishida takroriy so'rov ketmasligi uchun.
+          create: (_) => sl<FavoritesBloc>(),
         ),
         BlocProvider(
-          create: (_) => sl<AuthBloc>()..add(const AuthCheckRequested()),
+          // Sessiya splash sahifasida tekshiriladi (AuthCheckRequested).
+          create: (_) => sl<AuthBloc>(),
         ),
         BlocProvider(
-          create: (_) => sl<AddressesBloc>()..add(const AddressesStarted()),
+          create: (_) => sl<AddressesBloc>(),
         ),
         BlocProvider(
           create: (_) =>
               sl<AssistantVisibilityBloc>()..add(const AssistantVisibilityStarted()),
         ),
         BlocProvider(
-          create: (_) => sl<NotificationsBloc>()..add(const NotificationsStarted()),
+          // Bildirishnomalar buyurtmalardan tuziladi (pastdagi listener).
+          create: (_) => sl<NotificationsBloc>(),
         ),
         BlocProvider(
-          create: (_) => sl<MyOrdersBloc>()..add(const MyOrdersStarted()),
+          create: (_) => sl<MyOrdersBloc>(),
         ),
         BlocProvider(
           create: (_) => sl<ChatsBloc>()..add(const ChatsStarted()),
@@ -76,9 +80,55 @@ class MainApp extends StatelessWidget {
                   darkTheme: AppTheme.dark,
                   themeMode: themeState.themeMode,
                   routerConfig: sl<AppRouter>().router,
-                  builder: (context, child) => AppLocaleScope(
-                    lang: languageState.languageCode,
-                    child: child ?? const SizedBox.shrink(),
+                  builder: (context, child) => MultiBlocListener(
+                    listeners: [
+                      // Chiqish (yoki hisob o'chirilishi) — splash sahifasiga.
+                      BlocListener<AuthBloc, AuthState>(
+                        listenWhen: (previous, current) =>
+                            previous.isAuthenticated &&
+                            current.status == AuthStatus.unauthenticated,
+                        listener: (_, _) => sl<AppRouter>().router.go(AppRoutes.splash),
+                      ),
+                      // Sessiya aniqlandi yoki o'zgardi — foydalanuvchi
+                      // ma'lumotlari (buyurtmalar, sevimlilar) serverdan qayta.
+                      BlocListener<AuthBloc, AuthState>(
+                        listenWhen: (previous, current) =>
+                            current.status != AuthStatus.unknown &&
+                            (previous.status == AuthStatus.unknown ||
+                                previous.user?.id != current.user?.id),
+                        listener: (context, _) {
+                          context.read<MyOrdersBloc>().add(const MyOrdersRefreshed());
+                          context.read<FavoritesBloc>().add(const FavoritesStarted());
+                          context.read<AddressesBloc>().add(const AddressesStarted());
+                        },
+                      ),
+                      // Buyurtmalar yangilandi — bildirishnomalar ham (alohida so'rovsiz).
+                      BlocListener<MyOrdersBloc, MyOrdersState>(
+                        listenWhen: (previous, current) =>
+                            previous.orders != current.orders ||
+                            previous.status != current.status,
+                        listener: (context, state) =>
+                            context.read<NotificationsBloc>().add(
+                                  NotificationsOrdersChanged(
+                                    state.orders,
+                                    status: state.status,
+                                    error: state.error,
+                                  ),
+                                ),
+                      ),
+                      // ♡ so'rovi xato bo'ldi — holat qaytarilgan, xabar.
+                      BlocListener<FavoritesBloc, FavoritesState>(
+                        listenWhen: (previous, current) => previous.errorSeq != current.errorSeq,
+                        listener: (context, state) {
+                          final error = state.error;
+                          if (error != null && error.isNotEmpty) AppToast.error(context, error);
+                        },
+                      ),
+                    ],
+                    child: AppLocaleScope(
+                      lang: languageState.languageCode,
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                 );
               },

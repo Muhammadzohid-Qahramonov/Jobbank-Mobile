@@ -1,24 +1,26 @@
 import '../../../../src2.dart';
 import '../../../../src.dart';
 
+/// Buyurtmalar → bildirishnomalar (server so'rovi yo'q: buyurtmalar
+/// [MyOrdersBloc] orqali `GET /user/orders` dan keladi).
 @lazySingleton
-class GetNotificationsUseCase
-    extends BaseUseCase<List<NotificationEntity>, NoParams> {
+class BuildOrderNotificationsUseCase {
   final NotificationsRepository _repository;
 
-  GetNotificationsUseCase(this._repository);
+  BuildOrderNotificationsUseCase(this._repository);
 
-  @override
-  Future<Either<Failure, List<NotificationEntity>>> call(NoParams params) =>
-      _repository.getNotifications();
+  List<NotificationEntity> call(List<MyOrderEntity> orders) =>
+      _repository.fromOrders(orders);
 }
 
 @lazySingleton
-class MarkNotificationsReadUseCase extends BaseUseCase<Unit, NoParams> {
+class MarkNotificationsReadUseCase
+    extends BaseUseCase<Unit, List<NotificationEntity>> {
   final NotificationsRepository _repository;
 
   MarkNotificationsReadUseCase(this._repository);
 
   @override
-  Future<Either<Failure, Unit>> call(NoParams params) => _repository.markAllRead();
+  Future<Either<Failure, Unit>> call(List<NotificationEntity> params) =>
+      _repository.markRead(params);
 }

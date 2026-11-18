@@ -703,6 +703,7 @@ class AppStrings {
   // ---- Splash (0.1–0.4) ----
   String versionLabel(String v) => tr('versionLabel', namedArgs: {'v': v});
   String get loadingData => tr('loadingData');
+  String get loading => tr('loading');
   String get noInternetHint => tr('noInternetHint');
   String get newVersionTitle => tr('newVersionTitle');
   String newVersionText(String v) => tr('newVersionText', namedArgs: {'v': v});
@@ -877,4 +878,23 @@ class AppStrings {
   String get quickRequest => tr('quickRequest');
   String get guestLoginTitle => tr('guestLoginTitle');
   String get guestLoginHint => tr('guestLoginHint');
+  String get accountDeleted => tr('accountDeleted');
+  String get emailHint => tr('emailHint');
+  String get contactMessageHint => tr('contactMessageHint');
+  String get addressTitleHint => tr('addressTitleHint');
+  String get addressCommentHint => tr('addressCommentHint');
+  String get cancelReasonHint => tr('cancelReasonHint');
+  String get reviewCommentHint => tr('reviewCommentHint');
+  String get priceNoLimit => tr('priceNoLimit');
+  String get unknownValue => tr('unknownValue');
+  String get favoritesLoginTitle => tr('favoritesLoginTitle');
+  String get favoritesLoginMessage => tr('favoritesLoginMessage');
+  String get errNoInternet => tr('errNoInternet');
+  String get errServer => tr('errServer');
+  String get errCache => tr('errCache');
+  String get errUnknown => tr('errUnknown');
+  String get errOrderNotFound => tr('errOrderNotFound');
+  String get errCancelUnavailable => tr('errCancelUnavailable');
+  String get errProviderNotFound => tr('errProviderNotFound');
+  String get errLoginToOrder => tr('errLoginToOrder');
 }

@@ -15,6 +15,10 @@ class DioInterceptors extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    // Backend xabarlarini foydalanuvchi tilida qaytarishi uchun.
+    options.headers['Accept-Language'] =
+        AppLocale.current == AppLocale.uzCyrl ? AppLocale.uz : AppLocale.current;
+
     if (_isMobileApi(options) && !options.headers.containsKey('Authorization')) {
       final token = await _tokens.read();
       if (token != null && token.isNotEmpty) {

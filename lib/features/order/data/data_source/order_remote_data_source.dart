@@ -6,62 +6,56 @@ abstract interface class OrderRemoteDataSource {
   Future<void> verifyOrder(VerifyServiceOrderParams params);
 }
 
+/// Xizmatga buyurtma — `POST /api/mobile/v1/user/services/{id}/order`
+/// (Bearer token). Buyurtma darhol yaratiladi va mutaxassisga yuboriladi.
+///
+/// * Mehmon uchun mobil API'da endpoint yo'q — tizimga kirish so'raladi.
+/// * Kun va vaqt oralig'i API'da alohida maydon emas — izohga qo'shiladi.
 @LazySingleton(as: OrderRemoteDataSource)
 class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
-  // API ulanganda ishlatiladi (hozir statik rejim).
-  // ignore: unused_field
   final Dio _dio;
+  final AuthTokenStore _tokens;
 
-  OrderRemoteDataSourceImpl(this._dio);
+  OrderRemoteDataSourceImpl(this._dio, this._tokens);
 
   @override
   Future<OrderStartResultModel> startOrder(ServiceOrderParams params) async {
-    // API: backend ulanganda quyidagini yoqing va statik qismni olib tashlang.
-    // return dioGuard(() async {
-    //   final response = await _dio.post(
-    //     ApiConst.serviceOrder(params.serviceId),
-    //     data: {
-    //       'name': params.name,
-    //       'address': params.address,
-    //       'phone': params.phone,
-    //       if (params.date != null)
-    //         'date': DateFormat('yyyy-MM-dd').format(params.date!),
-    //       if (params.timeSlot != null) 'time': params.timeSlot,
-    //       if (params.comment != null) 'comment': params.comment,
-    //     },
-    //     options: WebRequestOptions.form(),
-    //   );
-    //   return OrderStartResultModel.fromJson(jsonMap(response.data));
-    // });
-
-    // STATIK: mehmonga SMS kod "yuboriladi", kirgan foydalanuvchi buyurtmasi
-    // darhol qabul qilinadi.
-    await StaticMode.delay();
-    return OrderStartResultModel(needsVerification: params.guest, phone: params.phone);
+    if (!await _tokens.hasToken()) {
+      throw ServerException(AppErrors.loginToOrder, statusCode: 401);
+    }
+    return dioGuard(() async {
+      final response = await _dio.post(
+        ApiConst.serviceOrderApi(params.serviceId),
+        data: {
+          'name': params.name.trim(),
+          'phone': PhoneUtils.to998(params.phone),
+          'address': params.address.trim(),
+          if (_notes(params).isNotEmpty) 'notes': _notes(params),
+        },
+      );
+      final map = jsonMap(response.data);
+      if (map['success'] == false) {
+        throw ServerException(jsonStringOrNull(map['message']) ?? AppErrors.server);
+      }
+      return OrderStartResultModel(needsVerification: false, phone: params.phone);
+    });
   }
 
+  /// Mobil API'da SMS tasdiqlash yo'q.
   @override
-  Future<void> verifyOrder(VerifyServiceOrderParams params) async {
-    // API: backend ulanganda quyidagini yoqing va statik qismni olib tashlang.
-    // return dioGuard(() async {
-    //   await _dio.post(
-    //     ApiConst.verifyOrderPhone,
-    //     data: {
-    //       'phone': params.phone,
-    //       'code': params.code,
-    //       'service_id': params.order.serviceId,
-    //       'name': params.order.name,
-    //       'address': params.order.address,
-    //       if (params.order.date != null)
-    //         'date': DateFormat('yyyy-MM-dd').format(params.order.date!),
-    //       if (params.order.timeSlot != null) 'time': params.order.timeSlot,
-    //       if (params.order.comment != null) 'comment': params.order.comment,
-    //     },
-    //     options: WebRequestOptions.form(),
-    //   );
-    // });
+  Future<void> verifyOrder(VerifyServiceOrderParams params) async {}
 
-    // STATIK: istalgan kod qabul qilinadi.
-    await StaticMode.delay();
+  /// "18.11.2026 · 09:00–12:00" va mijoz izohi.
+  static String _notes(ServiceOrderParams params) {
+    final date = params.date;
+    final when = [
+      if (date != null)
+        '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}',
+      if ((params.timeSlot ?? '').isNotEmpty) params.timeSlot!,
+    ].join(' · ');
+    return [
+      if (when.isNotEmpty) when,
+      if ((params.comment ?? '').trim().isNotEmpty) params.comment!.trim(),
+    ].join('\n');
   }
 }

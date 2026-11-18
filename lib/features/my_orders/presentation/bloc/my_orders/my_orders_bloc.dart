@@ -11,9 +11,12 @@ class MyOrdersBloc extends Bloc<MyOrdersEvent, MyOrdersState> {
   final CancelMyOrderUseCase _cancel;
   final RateMyOrderUseCase _rate;
   final AddMyOrderUseCase _add;
+  final GetMyOrderUseCase _getOrder;
 
-  MyOrdersBloc(this._getOrders, this._cancel, this._rate, this._add)
+  MyOrdersBloc(this._getOrders, this._cancel, this._rate, this._add, this._getOrder)
       : super(const MyOrdersState()) {
+    on<MyOrderDetailRequested>(_onDetailRequested);
+    on<MyOrderReplaced>((event, emit) => emit(state.copyWith(orders: _upsert(event.order))));
     on<MyOrdersStarted>(_onLoad);
     on<MyOrdersRefreshed>(_onLoad);
     on<MyOrderCancelled>(_onCancelled);
@@ -29,6 +32,8 @@ class MyOrdersBloc extends Bloc<MyOrdersEvent, MyOrdersState> {
         orders: [order, ...state.orders.where((o) => o.number != order.number)],
       )),
     );
+    // Server ro'yxatini yangilash (yangi buyurtma u yerda yaratilgan).
+    add(const MyOrdersRefreshed());
   }
 
   Future<void> _onLoad(MyOrdersEvent event, Emitter<MyOrdersState> emit) async {
@@ -53,13 +58,31 @@ class MyOrdersBloc extends Bloc<MyOrdersEvent, MyOrdersState> {
   }
 
   Future<void> _onRated(MyOrderRated event, Emitter<MyOrdersState> emit) async {
-    final result = await _rate(RateMyOrderParams(number: event.number, rating: event.rating, photos: event.photos));
+    final result = await _rate(RateMyOrderParams(
+      number: event.number,
+      rating: event.rating,
+      comment: event.comment,
+      photos: event.photos,
+    ));
     result.fold(
       (failure) => emit(state.copyWith(error: failure.message)),
       (order) => emit(state.copyWith(orders: _replace(order))),
     );
   }
 
+  Future<void> _onDetailRequested(
+    MyOrderDetailRequested event,
+    Emitter<MyOrdersState> emit,
+  ) async {
+    final result = await _getOrder(event.number);
+    // Xatoda ro'yxatdagi ma'lumot ko'rsatilaveradi.
+    result.fold((_) {}, (order) => emit(state.copyWith(orders: _upsert(order))));
+  }
+
   List<MyOrderEntity> _replace(MyOrderEntity order) =>
       [for (final o in state.orders) o.number == order.number ? order : o];
+
+  /// Bor bo'lsa almashtiradi, bo'lmasa boshiga qo'shadi.
+  List<MyOrderEntity> _upsert(MyOrderEntity order) =>
+      state.orders.any((o) => o.number == order.number) ? _replace(order) : [order, ...state.orders];
 }

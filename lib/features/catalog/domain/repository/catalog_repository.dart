@@ -3,7 +3,8 @@ import '../../../../src.dart';
 
 abstract interface class CatalogRepository {
   /// Barcha (asosiy) kategoriyalarni, ichida subkategoriyalari bilan.
-  Future<Either<Failure, List<CategoryEntity>>> getCategories();
+  /// Keshlangan bo'ladi; [force] — serverdan qayta (pull-to-refresh).
+  Future<Either<Failure, List<CategoryEntity>>> getCategories({bool force = false});
 
   /// Xizmatlar ro'yxati. Paginatsiya `page` orqali (har sahifada 12 ta).
   Future<Either<Failure, ServicesResult>> getServices({

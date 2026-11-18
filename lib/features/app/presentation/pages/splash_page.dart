@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 import '../../../../src.dart';
 
 /// Splash (dizayn 0.1–0.4): logo, yuklanish, internet yo'q holati va
-/// majburiy yangilanish. Tayyor bo'lgach — tanishtiruv yoki bosh sahifa.
+/// majburiy yangilanish. Yuklanish paytida sessiya tekshiriladi: token
+/// saqlangan bo'lsa `GET /user/profile` so'raladi (AuthBloc). Tayyor
+/// bo'lgach — tanishtiruv yoki bosh sahifa. Chiqishdan keyin ham shu
+/// sahifaga qaytiladi.
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
 
@@ -47,8 +50,17 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     }
     if (!mounted) return;
     setState(() => _state = _SplashState.loading);
-    _progress.forward(from: 0);
-    await _progress.forward();
+
+    // Sessiyani tekshirish: login qilingan bo'lsa foydalanuvchi serverdan
+    // olinadi. Natija va yuklanish animatsiyasi birga kutiladi.
+    final auth = context.read<AuthBloc>();
+    final sessionChecked = auth.stream
+        .firstWhere((state) => state.status != AuthStatus.unknown)
+        .timeout(const Duration(seconds: 15), onTimeout: () => auth.state);
+    auth.add(const AuthCheckRequested());
+
+    _progress.reset();
+    await Future.wait<void>([_progress.forward(), sessionChecked]);
     if (!mounted) return;
 
     if (await _needsUpdate()) {

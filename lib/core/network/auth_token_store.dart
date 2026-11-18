@@ -33,12 +33,14 @@ class AuthTokenStore {
   Future<bool> hasToken() async => (await read())?.isNotEmpty ?? false;
 
   Future<void> save(String token) async {
+    if (token != _token) ProfileCache.invalidate();
     _token = token;
     _loaded = true;
     await _storage.write(key: _key, value: token);
   }
 
   Future<void> clear() async {
+    ProfileCache.invalidate();
     _token = null;
     _loaded = true;
     try {

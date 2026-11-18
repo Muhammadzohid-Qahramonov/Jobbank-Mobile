@@ -11,6 +11,9 @@ class ServicesState extends Equatable {
   final int totalCount;
   final int page;
   final bool loadingMore;
+
+  /// Keyingi sahifani yuklab bo'lmadi (ro'yxat pastida "Qayta urinish").
+  final bool loadMoreFailed;
   final int? categoryId;
   final String? keywords;
   final ServiceFilter filter;
@@ -23,6 +26,7 @@ class ServicesState extends Equatable {
     this.totalCount = 0,
     this.page = 1,
     this.loadingMore = false,
+    this.loadMoreFailed = false,
     this.categoryId,
     this.keywords,
     this.filter = ServiceFilter.empty,
@@ -36,6 +40,7 @@ class ServicesState extends Equatable {
     int? totalCount,
     int? page,
     bool? loadingMore,
+    bool? loadMoreFailed,
     int? categoryId,
     String? keywords,
     ServiceFilter? filter,
@@ -48,6 +53,7 @@ class ServicesState extends Equatable {
       totalCount: totalCount ?? this.totalCount,
       page: page ?? this.page,
       loadingMore: loadingMore ?? this.loadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
       categoryId: categoryId ?? this.categoryId,
       keywords: keywords ?? this.keywords,
       filter: filter ?? this.filter,
@@ -63,6 +69,7 @@ class ServicesState extends Equatable {
         totalCount,
         page,
         loadingMore,
+        loadMoreFailed,
         categoryId,
         keywords,
         filter,

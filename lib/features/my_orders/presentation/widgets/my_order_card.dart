@@ -137,13 +137,14 @@ class MyOrderCard extends StatelessWidget {
     switch (order.status) {
       case MyOrderStatus.accepted:
         buttons.addAll([
-          AppButton(
-            label: s.cancelOrder,
-            variant: AppButtonVariant.danger,
-            height: 40,
-            expand: true,
-            onPressed: () => MyOrderActions.cancel(context, order),
-          ),
+          if (AppConstants.clientCanCancelOrders)
+            AppButton(
+              label: s.cancelOrder,
+              variant: AppButtonVariant.danger,
+              height: 40,
+              expand: true,
+              onPressed: () => MyOrderActions.cancel(context, order),
+            ),
           AppButton.tonal(
             label: s.details,
             height: 40,
@@ -169,7 +170,7 @@ class MyOrderCard extends StatelessWidget {
           ),
         ]);
       case MyOrderStatus.completed:
-        if (order.myRating == null) {
+        if (order.needsReview) {
           buttons.add(AppButton(
             label: s.rate,
             icon: context.appSvgs.starBold,

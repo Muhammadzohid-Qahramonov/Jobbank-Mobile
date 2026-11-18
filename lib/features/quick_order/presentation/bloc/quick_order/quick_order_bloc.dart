@@ -97,6 +97,8 @@ class QuickOrderBloc extends Bloc<QuickOrderEvent, QuickOrderState> {
     await _send(params, emit);
   }
 
+  /// Mobil API'da SMS tasdiqlash yo'q: ariza darhol yaratiladi va
+  /// muvaffaqiyat ekrani (4.3) ochiladi.
   Future<void> _send(QuickOrderParams params, Emitter<QuickOrderState> emit) async {
     final result = await _sendCode(params);
     result.fold(
@@ -104,7 +106,7 @@ class QuickOrderBloc extends Bloc<QuickOrderEvent, QuickOrderState> {
         state.copyWith(status: RequestStatus.failure, error: failure.message),
       ),
       (_) => emit(
-        state.copyWith(status: RequestStatus.initial, step: QuickOrderStep.code),
+        state.copyWith(status: RequestStatus.success, step: QuickOrderStep.success),
       ),
     );
   }

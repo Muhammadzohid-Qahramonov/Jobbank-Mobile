@@ -8,10 +8,14 @@ abstract interface class MyOrdersRepository {
   /// Buyurtmani bekor qilish (mijoz tomonidan, sabab va izoh bilan).
   Future<Either<Failure, MyOrderEntity>> cancel(CancelMyOrderParams params);
 
-  /// Bajarilgan buyurtmani baholash (1..5).
+  /// Bitta buyurtmaning to'liq ma'lumoti (serverdan).
+  Future<Either<Failure, MyOrderEntity>> getOrder(String number);
+
+  /// Bajarilgan buyurtmani baholash (1..5) va izoh.
   Future<Either<Failure, MyOrderEntity>> rate(
     String number,
     int rating, {
+    String comment = '',
     List<String> photos = const [],
   });
 

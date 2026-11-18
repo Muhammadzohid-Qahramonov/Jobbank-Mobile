@@ -3,73 +3,39 @@ import '../../../../../src.dart';
 part 'home_event.dart';
 part 'home_state.dart';
 
-/// Bosh sahifa: bannerlar, "Ommabop xizmatlar" (backend'dagi haqiqiy
-/// kategoriyalar) va eng ko'p chaqirilayotgan xizmatlar (filtr bilan).
+/// Bosh sahifa. Serverdan faqat "Ommabop xizmatlar" olinadi (`GET
+/// /public/services`); qolgan bloklar statik, joylashuv — [AddressesBloc],
+/// bildirishnomalar soni — [NotificationsBloc] dan.
+///
+/// "Asosiy xizmatlar" kartasi bosilganda kerakli kategoriya keshdan
+/// ([GetCategoriesUseCase]) olinadi — bosh sahifa ochilishida so'rov yo'q.
 @injectable
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
-  final GetBannersUseCase _getBanners;
-  final GetCategoriesUseCase _getCategories;
+  /// Bosh sahifada 2×3 karta.
+  static const int _topLimit = 6;
+
   final GetTopServicesUseCase _getTop;
 
   /// Filtr tez-tez almashtirilganda eski javoblarni tashlab yuborish uchun.
   int _topRequestId = 0;
 
-  HomeBloc(this._getBanners, this._getCategories, this._getTop)
-      : super(const HomeState()) {
+  HomeBloc(this._getTop) : super(const HomeState()) {
     on<HomeStarted>(_onStarted);
     on<HomeRefreshed>(_onRefreshed);
     on<HomeTopFilterChanged>(_onTopFilterChanged);
   }
 
   Future<void> _onStarted(HomeStarted event, Emitter<HomeState> emit) async {
-    emit(state.copyWith(
-      bannersStatus: RequestStatus.loading,
-      popularStatus: RequestStatus.loading,
-    ));
-    await _loadAll(emit);
+    // Bir martadan ortiq chaqirilsa (masalan, qayta qurilishda) — so'rov takrorlanmaydi.
+    if (state.topStatus == RequestStatus.loading ||
+        state.topStatus == RequestStatus.success) {
+      return;
+    }
+    await _loadTop(emit, state.selectedId);
   }
 
   Future<void> _onRefreshed(HomeRefreshed event, Emitter<HomeState> emit) =>
-      _loadAll(emit);
-
-  Future<void> _loadAll(Emitter<HomeState> emit) async {
-    await Future.wait([
-      _loadBanners(emit),
-      _loadCategories(emit),
-      _loadTop(emit, state.selectedId),
-    ]);
-  }
-
-  Future<void> _loadBanners(Emitter<HomeState> emit) async {
-    final result = await _getBanners(const NoParams());
-    result.fold(
-      // Bannerlar yuklanmasa sahifa ishlayveradi — shunchaki ko'rsatilmaydi.
-      (_) => emit(state.copyWith(bannersStatus: RequestStatus.failure)),
-      (banners) => emit(state.copyWith(
-        bannersStatus: RequestStatus.success,
-        banners: banners,
-      )),
-    );
-  }
-
-  Future<void> _loadCategories(Emitter<HomeState> emit) async {
-    final result = await _getCategories(const NoParams());
-    result.fold(
-      (failure) => emit(state.copyWith(
-        popularStatus: RequestStatus.failure,
-        error: failure.message,
-      )),
-      (items) {
-        // Tanlangan kategoriya endi yo'q bo'lsa — "Barchasi"ga qaytamiz.
-        final keep = items.any((e) => e.id == state.selectedId);
-        emit(state.copyWith(
-          popularStatus: RequestStatus.success,
-          popular: items,
-          selectedId: keep ? state.selectedId : null,
-        ));
-      },
-    );
-  }
+      _loadTop(emit, state.selectedId);
 
   Future<void> _onTopFilterChanged(
     HomeTopFilterChanged event,
@@ -86,7 +52,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<void> _loadTop(Emitter<HomeState> emit, int? categoryId) async {
     final requestId = ++_topRequestId;
     emit(state.copyWith(topStatus: RequestStatus.loading));
-    final result = await _getTop(GetTopServicesParams(categoryId: categoryId));
+    final result = await _getTop(
+      GetTopServicesParams(categoryId: categoryId, limit: _topLimit),
+    );
     if (requestId != _topRequestId) return; // eskirgan javob
 
     result.fold(

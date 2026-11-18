@@ -8,12 +8,24 @@ class ImagePickerService{
 
   // ==================== IMAGE PICKERS ====================
 
-  Future<XFile?> pickImageFromGallery() async {
-    return await _picker.pickImage(source: ImageSource.gallery);
+  /// [maxSize] / [quality] berilsa rasm kichraytiriladi (masalan, avatar
+  /// uchun — server 2 MB gacha qabul qiladi).
+  Future<XFile?> pickImageFromGallery({double? maxSize, int? quality}) async {
+    return await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: maxSize,
+      maxHeight: maxSize,
+      imageQuality: quality,
+    );
   }
 
-  Future<XFile?> pickImageFromCamera() async {
-    return await _picker.pickImage(source: ImageSource.camera);
+  Future<XFile?> pickImageFromCamera({double? maxSize, int? quality}) async {
+    return await _picker.pickImage(
+      source: ImageSource.camera,
+      maxWidth: maxSize,
+      maxHeight: maxSize,
+      imageQuality: quality,
+    );
   }
 
   /// Galereyadan bir nechta rasm (baholash, dizayn 5.5b). [limit] — ko'pi bilan.

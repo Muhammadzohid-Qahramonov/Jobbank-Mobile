@@ -16,12 +16,18 @@ class CategoriesBloc extends Bloc<CategoriesEvent, CategoriesState> {
     CategoriesEvent event,
     Emitter<CategoriesState> emit,
   ) async {
+    // Allaqachon yuklanayotgan bo'lsa — ikkinchi so'rov kerak emas.
+    if (event is CategoriesRequested && state.status == CategoriesStatus.loading) return;
     // Yangilashda eski ro'yxatni ko'rsatib turamiz.
     if (state.categories.isEmpty) {
       emit(state.copyWith(status: CategoriesStatus.loading));
     }
 
-    final result = await _getCategories(const NoParams());
+    // Kategoriyalar repository'da keshlanadi; faqat yangilashda serverdan qayta.
+    final result = await _getCategories(
+      const NoParams(),
+      force: event is CategoriesRefreshed,
+    );
 
     result.fold(
       (failure) => emit(

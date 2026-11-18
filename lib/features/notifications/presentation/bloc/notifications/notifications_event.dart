@@ -7,9 +7,16 @@ sealed class NotificationsEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Yuklash / yangilash.
-class NotificationsStarted extends NotificationsEvent {
-  const NotificationsStarted();
+/// Buyurtmalar ro'yxati (yoki uning yuklanish holati) o'zgardi.
+class NotificationsOrdersChanged extends NotificationsEvent {
+  final List<MyOrderEntity> orders;
+  final RequestStatus status;
+  final String? error;
+
+  const NotificationsOrdersChanged(this.orders, {required this.status, this.error});
+
+  @override
+  List<Object?> get props => [orders, status, error];
 }
 
 /// Barchasini o'qilgan deb belgilash.

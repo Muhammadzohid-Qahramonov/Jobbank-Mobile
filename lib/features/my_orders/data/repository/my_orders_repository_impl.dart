@@ -15,12 +15,17 @@ class MyOrdersRepositoryImpl implements MyOrdersRepository {
       safeCall(() => _remote.cancel(params));
 
   @override
+  Future<Either<Failure, MyOrderEntity>> getOrder(String number) =>
+      safeCall(() => _remote.getOrder(number));
+
+  @override
   Future<Either<Failure, MyOrderEntity>> rate(
     String number,
     int rating, {
+    String comment = '',
     List<String> photos = const [],
   }) =>
-      safeCall(() => _remote.rate(number, rating, photos: photos));
+      safeCall(() => _remote.rate(number, rating, comment: comment, photos: photos));
 
   @override
   Future<Either<Failure, MyOrderEntity>> add(MyOrderEntity order) =>

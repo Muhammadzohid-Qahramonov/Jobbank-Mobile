@@ -258,6 +258,42 @@ class AddressEmptyBox extends StatelessWidget {
   }
 }
 
+/// Bosh sahifadagi joylashuv: "Manzilni tanlang" oynasi. Tanlangan manzil
+/// **asosiy** bo'ladi (kirgan foydalanuvchida profilga ham yoziladi) va
+/// joylashuv darhol shunga almashadi. Yangi qo'shilgan manzil ham asosiy bo'ladi.
+abstract final class DefaultAddressPicker {
+  static Future<void> show(BuildContext context) async {
+    final bloc = context.read<AddressesBloc>();
+    final result = await showModalBottomSheet<Object>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _AddressPickerSheet(selectedId: bloc.state.defaultAddress?.id),
+    );
+    if (!context.mounted) return;
+
+    AddressEntity? chosen;
+    if (result is AddressEntity) {
+      chosen = result;
+    } else if (result == _AddressPickerSheet.addNew) {
+      chosen = await context.push<AddressEntity>(AppRoutes.addressForm);
+    }
+    if (chosen == null || !context.mounted) return;
+    if (bloc.state.defaultAddress?.id == chosen.id) return;
+
+    final done = bloc.stream
+        .firstWhere((s) => s.actionStatus != RequestStatus.loading)
+        .timeout(const Duration(seconds: 20), onTimeout: () => bloc.state);
+    bloc.add(AddressDefaultSet(chosen.id));
+    final state = await done;
+    if (!context.mounted) return;
+    if (state.actionStatus == RequestStatus.failure) {
+      AppToast.error(context, state.error ?? context.s.errorGeneric);
+    }
+  }
+}
+
 /// "Manzilni tanlang" oynasi (dizayn 3.2): saqlangan manzillar (radio),
 /// "Xaritadan tanlash" va "Manzil qo'shish" / "Tanlash" tugmalari.
 class _AddressPickerSheet extends StatefulWidget {

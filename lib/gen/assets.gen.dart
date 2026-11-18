@@ -272,6 +272,9 @@ class $AssetsIconsGen {
   /// File path: assets/icons/lucide_languages.svg
   String get lucideLanguages => 'assets/icons/lucide_languages.svg';
 
+  /// File path: assets/icons/lucide_log_in.svg
+  String get lucideLogIn => 'assets/icons/lucide_log_in.svg';
+
   /// File path: assets/icons/lucide_log_out.svg
   String get lucideLogOut => 'assets/icons/lucide_log_out.svg';
 
@@ -289,6 +292,9 @@ class $AssetsIconsGen {
 
   /// File path: assets/icons/lucide_user_plus.svg
   String get lucideUserPlus => 'assets/icons/lucide_user_plus.svg';
+
+  /// File path: assets/icons/lucide_user_round.svg
+  String get lucideUserRound => 'assets/icons/lucide_user_round.svg';
 
   /// File path: assets/icons/lucide_users.svg
   String get lucideUsers => 'assets/icons/lucide_users.svg';
@@ -343,6 +349,9 @@ class $AssetsIconsGen {
 
   /// File path: assets/icons/profile_bold.svg
   String get profileBold => 'assets/icons/profile_bold.svg';
+
+  /// File path: assets/icons/quick_bolt.svg
+  String get quickBolt => 'assets/icons/quick_bolt.svg';
 
   /// File path: assets/icons/refresh.svg
   String get refresh => 'assets/icons/refresh.svg';
@@ -531,12 +540,14 @@ class $AssetsIconsGen {
     lucideHeadset,
     lucideHeart,
     lucideLanguages,
+    lucideLogIn,
     lucideLogOut,
     lucideMap,
     lucideMoon,
     lucideShieldCheck,
     lucideSun,
     lucideUserPlus,
+    lucideUserRound,
     lucideUsers,
     lucideZap,
     map,
@@ -555,6 +566,7 @@ class $AssetsIconsGen {
     priceTag,
     profile,
     profileBold,
+    quickBolt,
     refresh,
     roller,
     search,

@@ -18,4 +18,10 @@ abstract interface class AuthRepository {
   Future<Either<Failure, UserEntity?>> getCurrentUser();
 
   Future<Either<Failure, Unit>> logout();
+
+  /// Ism va profil rasmini yangilaydi, yangilangan foydalanuvchini qaytaradi.
+  Future<Either<Failure, UserEntity>> updateProfile(UpdateProfileParams params);
+
+  /// Hisobni o'chiradi (server bloklaydi) va sessiyani tozalaydi.
+  Future<Either<Failure, Unit>> deleteAccount();
 }

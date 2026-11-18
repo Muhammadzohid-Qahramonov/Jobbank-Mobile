@@ -15,7 +15,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLogoutRequested>(_onLogout);
   }
 
+  /// Token bo'lsa `GET /user/profile` so'raladi. Avval `unknown` holati
+  /// chiqariladi — splash natijani kutib turishi uchun.
   Future<void> _onCheck(AuthCheckRequested event, Emitter<AuthState> emit) async {
+    emit(const AuthState());
     final result = await _getCurrentUser(const NoParams());
     result.fold(
       (_) => emit(const AuthState.unauthenticated()),

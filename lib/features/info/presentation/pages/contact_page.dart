@@ -97,6 +97,7 @@ class _ContactViewState extends State<_ContactView> {
                     AppTextField(
                       controller: _name,
                       label: s.fullName,
+                      hint: s.yourNameHint,
                       requiredMark: true,
                       textInputAction: TextInputAction.next,
                       prefix: AppSvgIcon(context.appSvgs.profile, color: context.color.hint),
@@ -128,6 +129,7 @@ class _ContactViewState extends State<_ContactView> {
                     AppTextField(
                       controller: _message,
                       label: s.message,
+                      hint: s.contactMessageHint,
                       requiredMark: true,
                       maxLines: 4,
                       keyboardType: TextInputType.multiline,

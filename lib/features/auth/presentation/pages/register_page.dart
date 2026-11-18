@@ -139,6 +139,7 @@ class _RegisterViewState extends State<_RegisterView> {
           AppTextField(
             controller: _name,
             label: s.fullName,
+            hint: s.yourNameHint,
             requiredMark: true,
             textInputAction: TextInputAction.next,
             prefix: AppSvgIcon(context.appSvgs.profile, color: c.textSecondary),

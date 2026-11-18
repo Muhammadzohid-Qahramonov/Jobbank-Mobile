@@ -1,11 +1,25 @@
 import '../../../../src.dart';
 
 /// Buyurtma tafsiloti (dizayn 5.3). Ma'lumot `MyOrdersBloc` dan olinadi —
-/// bekor qilish yoki baholashdan keyin sahifa darhol yangilanadi.
-class MyOrderDetailPage extends StatelessWidget {
+/// sahifa ochilganda buyurtma serverdan to'liq yuklanadi (baho, to'liq
+/// manzil), baholashdan keyin darhol yangilanadi.
+class MyOrderDetailPage extends StatefulWidget {
   final String number;
 
   const MyOrderDetailPage({super.key, required this.number});
+
+  @override
+  State<MyOrderDetailPage> createState() => _MyOrderDetailPageState();
+}
+
+class _MyOrderDetailPageState extends State<MyOrderDetailPage> {
+  String get number => widget.number;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<MyOrdersBloc>().add(MyOrderDetailRequested(widget.number));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -585,13 +599,15 @@ class _BottomBar extends StatelessWidget {
     switch (order.status) {
       case MyOrderStatus.accepted:
       case MyOrderStatus.assigned:
-        buttons.add(AppButton(
-          label: s.cancelOrder,
-          variant: AppButtonVariant.danger,
-          height: 48,
-          expand: true,
-          onPressed: () => MyOrderActions.cancel(context, order),
-        ));
+        if (AppConstants.clientCanCancelOrders) {
+          buttons.add(AppButton(
+            label: s.cancelOrder,
+            variant: AppButtonVariant.danger,
+            height: 48,
+            expand: true,
+            onPressed: () => MyOrderActions.cancel(context, order),
+          ));
+        }
         // Mutaxassis tasdiqlamaguncha qo'ng'iroq tugmasi yo'q.
         if (order.master != null && order.status.canContactMaster) {
           buttons.add(AppButton(
@@ -618,7 +634,7 @@ class _BottomBar extends StatelessWidget {
           onPressed: () => MyOrderActions.callMaster(order),
         ));
       case MyOrderStatus.completed:
-        if (order.myRating == null) {
+        if (order.needsReview) {
           buttons.add(AppButton(
             label: s.rate,
             icon: context.appSvgs.starBold,

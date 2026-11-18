@@ -4,15 +4,26 @@ abstract interface class AssistantRemoteDataSource {
   Future<AssistantMessage> reply(AssistantQuery query);
 }
 
-/// Saytdagi "AI order assistant" (`/ai/order-assistant`).
-/// STATIK REJIM: kalit so'zlar bo'yicha javob beradi.
+/// AI yordamchi.
+///
+/// * Kirgan foydalanuvchi — mobil API (`POST /user/assistant`): avval
+///   `stage=phone` (profildagi telefon ishlatiladi), so'ng `stage=issue` —
+///   server muammoni tahlil qiladi va kategoriyani (`analysis.category_id`)
+///   qaytaradi. `confirm` (buyurtma yaratish) avtomatik chaqirilmaydi —
+///   foydalanuvchi mos xizmatlarni ochadi yoki tezkor ariza beradi.
+/// * Mehmon yoki server xatosi — kalit so'zlar bo'yicha lokal javob.
 @LazySingleton(as: AssistantRemoteDataSource)
 class AssistantRemoteDataSourceImpl implements AssistantRemoteDataSource {
-  // API ulanganda ishlatiladi (hozir statik rejim).
-  // ignore: unused_field
   final Dio _dio;
+  final AuthTokenStore _tokens;
 
-  AssistantRemoteDataSourceImpl(this._dio);
+  AssistantRemoteDataSourceImpl(this._dio, this._tokens);
+
+  /// Server `issue` uchun kamida 10 belgi talab qiladi.
+  static const int _minIssueLength = 10;
+
+  /// Shu sessiyada telefon bosqichi o'tganmi.
+  bool _phoneReady = false;
 
   /// Kalit so'z → kategoriya id (jobbank.uz kategoriyalari).
   static const Map<int, List<String>> _keywords = {
@@ -28,22 +39,63 @@ class AssistantRemoteDataSourceImpl implements AssistantRemoteDataSource {
 
   @override
   Future<AssistantMessage> reply(AssistantQuery query) async {
-    // API: backend ulanganda quyidagini yoqing va statik qismni olib tashlang.
-    // return dioGuard(() async {
-    //   final response = await _dio.post(
-    //     '/ai/order-assistant',
-    //     data: {'message': query.message},
-    //     options: WebRequestOptions.json(),
-    //   );
-    //   final map = jsonMap(response.data);
-    //   return AssistantMessage(
-    //     text: jsonString(map['reply'] ?? map['message']),
-    //     isUser: false,
-    //   );
-    // });
+    if (query.message.trim().length >= _minIssueLength && await _tokens.hasToken()) {
+      try {
+        final reply = await _serverReply(query);
+        if (reply != null) return reply;
+      } catch (_) {
+        // Server javob bermasa — lokal javob.
+      }
+    }
+    return _localReply(query);
+  }
 
-    // STATIK:
-    await StaticMode.delay(900);
+  Future<AssistantMessage?> _serverReply(AssistantQuery query) async {
+    if (!_phoneReady) {
+      final phone = await _stage('phone');
+      final stage = jsonString(phone['stage']);
+      if (phone['success'] == false || stage == 'need_phone') return null;
+      _phoneReady = true;
+    }
+    final result = await _stage('issue', value: query.message.trim());
+    if (jsonString(result['stage']) == 'need_phone') {
+      // Server holati tozalangan (yoki boshqa akkaunt) — keyingi safar qaytadan.
+      _phoneReady = false;
+      return null;
+    }
+    if (result['success'] == false) return null;
+    final message = jsonString(result['message']).trim();
+    final analysis = jsonMap(result['analysis']);
+    final categoryId = jsonIntOrNull(analysis['category_id']);
+    if (categoryId != null) {
+      return AssistantMessage(
+        // Server tasdiqlashni so'raydi — ilovada mos xizmatlar ko'rsatiladi.
+        text: _found(query.lang, categoryId),
+        isUser: false,
+        categoryId: categoryId,
+      );
+    }
+    if (message.isEmpty) return null;
+    return AssistantMessage(text: message, isUser: false, suggestQuickOrder: true);
+  }
+
+  Future<Map<String, dynamic>> _stage(String stage, {String? value}) async {
+    try {
+      final response = await _dio.post(
+        ApiConst.assistant,
+        data: {'stage': stage, if (value != null) 'value': value},
+      );
+      return jsonMap(response.data);
+    } on DioException catch (e) {
+      // 422 ham `{success:false, message}` ko'rinishida keladi.
+      final body = jsonMap(e.response?.data);
+      if (body.isNotEmpty) return body;
+      rethrow;
+    }
+  }
+
+  Future<AssistantMessage> _localReply(AssistantQuery query) async {
+    await StaticMode.delay(400);
     final text = query.message.toLowerCase();
     for (final entry in _keywords.entries) {
       if (entry.value.any(text.contains)) {

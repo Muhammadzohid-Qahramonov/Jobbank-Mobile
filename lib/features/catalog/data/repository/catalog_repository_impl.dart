@@ -7,9 +7,39 @@ class CatalogRepositoryImpl implements CatalogRepository {
 
   CatalogRepositoryImpl(this._remote);
 
+  /// Kategoriyalar kam o'zgaradi, lekin bir nechta sahifa (bosh sahifa,
+  /// xizmatlar, qidiruv, tezkor ariza) so'raydi: javob [_categoriesMaxAge]
+  /// davomida keshlanadi, bir vaqtdagi so'rovlar esa bittaga birlashtiriladi.
+  static const Duration _categoriesMaxAge = Duration(minutes: 10);
+  List<CategoryModel>? _categories;
+  DateTime? _categoriesAt;
+  Future<List<CategoryModel>>? _categoriesInFlight;
+
   @override
-  Future<Either<Failure, List<CategoryEntity>>> getCategories() {
-    return safeCall(() => _remote.getCategories());
+  Future<Either<Failure, List<CategoryEntity>>> getCategories({bool force = false}) {
+    return safeCall(() async {
+      final cached = _categories;
+      final at = _categoriesAt;
+      if (!force &&
+          cached != null &&
+          at != null &&
+          DateTime.now().difference(at) < _categoriesMaxAge) {
+        return cached;
+      }
+      final running = _categoriesInFlight;
+      if (running != null) return running;
+
+      final future = _remote.getCategories();
+      _categoriesInFlight = future;
+      try {
+        final items = await future;
+        _categories = items;
+        _categoriesAt = DateTime.now();
+        return items;
+      } finally {
+        if (identical(_categoriesInFlight, future)) _categoriesInFlight = null;
+      }
+    });
   }
 
   @override

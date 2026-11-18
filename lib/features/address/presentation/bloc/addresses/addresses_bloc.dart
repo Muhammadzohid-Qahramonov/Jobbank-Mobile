@@ -39,9 +39,28 @@ class AddressesBloc extends Bloc<AddressesEvent, AddressesState> {
     _emitResult(result.fold((f) => (null, f.message), (items) => (items, null)), emit);
   }
 
+  /// Optimistik: asosiy manzil darhol almashadi (bosh sahifadagi joylashuv
+  /// ham), so'ng saqlanadi. Xato bo'lsa — avvalgi holatga qaytadi.
   Future<void> _onDefaultSet(AddressDefaultSet event, Emitter<AddressesState> emit) async {
+    final before = state.items;
+    if (!before.any((e) => e.id == event.id)) return;
+    emit(state.copyWith(
+      items: [for (final e in before) e.copyWith(isDefault: e.id == event.id)],
+      actionStatus: RequestStatus.loading,
+    ));
     final result = await _setDefault(event.id);
-    _emitResult(result.fold((f) => (null, f.message), (items) => (items, null)), emit);
+    result.fold(
+      (failure) => emit(state.copyWith(
+        items: before,
+        actionStatus: RequestStatus.failure,
+        error: failure.message,
+      )),
+      (items) => emit(state.copyWith(
+        items: items,
+        loaded: true,
+        actionStatus: RequestStatus.success,
+      )),
+    );
   }
 
   void _emitResult(

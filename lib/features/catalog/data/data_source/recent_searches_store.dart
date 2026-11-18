@@ -10,15 +10,8 @@ class RecentSearchesStore {
 
   RecentSearchesStore(this._prefs);
 
-  /// STATIK: hali hech narsa saqlanmagan bo'lsa — namuna (dizayn 1.3).
-  static const List<String> _demo = [
-    'Santexnik chaqirish',
-    'Konditsioner tozalash',
-    "Rozetka o'rnatish",
-    "Kir yuvish mashinasi ta'miri",
-  ];
-
-  List<String> read() => _prefs.getStringList(key: _key) ?? _demo;
+  /// Foydalanuvchining o'z qidiruvlari (o'z tilida). Hali yo'q bo'lsa — bo'sh.
+  List<String> read() => _prefs.getStringList(key: _key) ?? const [];
 
   Future<List<String>> add(String query) async {
     final q = query.trim();

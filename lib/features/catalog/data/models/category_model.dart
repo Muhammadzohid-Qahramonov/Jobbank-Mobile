@@ -21,7 +21,7 @@ class CategoryModel extends CategoryEntity {
     return CategoryModel(
       id: jsonInt(json['id']),
       parentId: jsonIntOrNull(json['parent_id']),
-      titleUz: jsonString(json['title_uz']),
+      titleUz: jsonString(json['title_uz'] ?? json['title']),
       titleRu: jsonString(json['title_ru']),
       titleEn: jsonString(json['title_en']),
       slug: jsonString(json['slug']),

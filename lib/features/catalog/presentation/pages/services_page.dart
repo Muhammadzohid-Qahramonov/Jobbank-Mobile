@@ -26,6 +26,11 @@ class ServicesPage extends StatelessWidget {
             )),
         ),
         BlocProvider(
+          // lazy: false — kategoriyalar sahifa ochilganda (keshdan yoki bitta
+          // so'rov bilan) yuklanadi. Aks holda blok faqat filtr tugmasi
+          // bosilganda yaratilib, so'rov o'shanda ketardi va oyna ochilganda
+          // kategoriyalar hali tayyor bo'lmasdi.
+          lazy: false,
           create: (_) => sl<CategoriesBloc>()..add(const CategoriesRequested()),
         ),
       ],
@@ -75,12 +80,26 @@ class _ServicesViewState extends State<_ServicesView> {
     super.dispose();
   }
 
+  /// Ro'yxat oxiriga shuncha karta qolganda keyingi sahifa so'raladi —
+  /// foydalanuvchi oxirgi kartaga yetguncha yangilari kelib ulguradi.
+  static const int _prefetchItems = 6;
+
+  /// Oxirgi karta ko'rinishidan oldin keyingi sahifani so'rash (skroll bo'yicha):
+  /// qolgan masofa ~1.5 ekrandan kam bo'lsa.
   void _onScroll() {
     if (!_scroll.hasClients) return;
     final position = _scroll.position;
-    if (position.pixels >= position.maxScrollExtent - 400) {
-      context.read<ServicesBloc>().add(const ServicesNextPageRequested());
+    if (position.extentAfter < position.viewportDimension * 1.5) {
+      _requestNextPage();
     }
+  }
+
+  /// Blok o'zi takroriy so'rovlarni to'xtatadi (`loadingMore` / `hasMore`).
+  void _requestNextPage() {
+    final bloc = context.read<ServicesBloc>();
+    final state = bloc.state;
+    if (!state.hasMore || state.loadingMore || state.loadMoreFailed) return;
+    bloc.add(const ServicesNextPageRequested());
   }
 
   void _applyFilter({int? categoryId, required bool keepCategory}) {
@@ -269,11 +288,33 @@ class _ServicesViewState extends State<_ServicesView> {
                   sliver: SliverGrid.builder(
                     gridDelegate: ServiceGridCard.delegate(constraints.maxWidth),
                     itemCount: services.length,
-                    itemBuilder: (context, index) =>
-                        ServiceGridCard(service: services[index]),
+                    itemBuilder: (context, index) {
+                      // Oxirgi kartalar qurilayotganda (ekran to'lmagan bo'lsa
+                      // ham) keyingi sahifa oldindan so'raladi.
+                      if (index >= services.length - _prefetchItems) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) _requestNextPage();
+                        });
+                      }
+                      return ServiceGridCard(service: services[index]);
+                    },
                   ),
                 ),
-                if (state.hasMore)
+                if (state.hasMore && state.loadMoreFailed)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomInset),
+                      child: Center(
+                        child: TextButton(
+                          onPressed: () => context
+                              .read<ServicesBloc>()
+                              .add(const ServicesNextPageRequested(retry: true)),
+                          child: Text(s.retry),
+                        ),
+                      ),
+                    ),
+                  )
+                else if (state.hasMore)
                   const SliverToBoxAdapter(
                     child: ServiceGridSkeleton(
                       count: 2,
@@ -410,13 +451,22 @@ class _FilterButton extends StatelessWidget {
   const _FilterButton();
 
   Future<void> _open(BuildContext context) async {
-    final categories = context.read<CategoriesBloc>().state.categories;
+    final categoriesBloc = context.read<CategoriesBloc>();
     final servicesBloc = context.read<ServicesBloc>();
+    // Kategoriyalar hali kelmagan bo'lsa (yoki xato bo'lgan bo'lsa) — qayta so'raymiz.
+    if (categoriesBloc.state.categories.isEmpty &&
+        categoriesBloc.state.status != CategoriesStatus.loading) {
+      categoriesBloc.add(const CategoriesRequested());
+    }
+    final current = servicesBloc.state;
     final result = await ServicesFilterSheet.show(
       context,
-      categories: categories,
-      initial: servicesBloc.state.filter,
-      keywords: servicesBloc.state.keywords,
+      categoriesBloc: categoriesBloc,
+      initial: current.filter,
+      keywords: current.keywords,
+      // Joriy filtr natijalari soni allaqachon ma'lum — oyna ochilganda
+      // so'rov ketmaydi.
+      initialCount: current.status == ServicesStatus.success ? current.totalCount : null,
     );
     if (result == null) return;
     servicesBloc.add(ServicesStarted(

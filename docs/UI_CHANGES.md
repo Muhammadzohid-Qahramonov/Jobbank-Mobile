@@ -472,6 +472,122 @@ vazifalar asosida qilindi. Sahifalar ilovadagi tartibda berilgan.
 
 ---
 
+## Maydonlardagi yordamchi matnlar (hint)
+
+Bo'sh maydonlarda endi nima yozish kerakligi ko'rinadi:
+
+- **Ism va familiya** (ro'yxatdan o'tish, profilni tahrirlash, buyurtma,
+  "Bog'lanish"): "Ism va familiyangiz".
+- **Email** (profil): "example@gmail.com".
+- **Izoh** (tezkor ariza): "Muammoni qisqacha yozing (ixtiyoriy)".
+- **Xabar** ("Bog'lanish"): "Savolingiz yoki taklifingizni yozing".
+- **Manzil formasi:** nomi — "Masalan: Uy, Ish, Onamning uyi"; xonadon / yo'lak /
+  qavat — "12" / "2" / "5"; izoh — "Masalan: domofon 45K, Korzinka yonida".
+- **Buyurtmani bekor qilish:** "Sababini qisqacha yozing...".
+- **Xizmatni baholash:** "Xizmat haqida fikringizni yozing..." (avval noto'g'ri
+  "Muammoni qisqacha yozing" turgan edi).
+- **Filtr — narx:** "dan" — "0", "gacha" — "Cheksiz".
+
+Barcha matnlar uz / ru / en tillarida.
+
+---
+
+## Sessiya, chiqish va sevimlilar
+
+- **Splash (0.1–0.2).** Yuklanish paytida sessiya tekshiriladi: telefonda
+  token saqlangan bo'lsa, foydalanuvchi ma'lumotlari serverdan olinadi
+  (`GET /user/profile`). Ilova shundan keyin ochiladi.
+- **Chiqish.** "Chiqish" yoki hisobni o'chirishdan keyin ilova splash
+  sahifasiga qaytadi va qaytadan yuklanadi.
+- **Hisobni o'chirish (6.11).** Tasdiqlash oynasi sarlavhasi: "Hisobingizni
+  rostdan ham o'chirmoqchimisiz?".
+- **Profilni tahrirlash (6.8).** Tug'ilgan sana kiritilmagan bo'lsa maydonda
+  kulrang "Noma'lum" yozuvi turadi.
+- **Sevimlilar.** Tizimga kirmagan foydalanuvchi ♡ ni bossa, "Hisobingizga
+  kiring" oynasi chiqadi: sevimlilarga qo'shish uchun kirish kerakligi
+  aytiladi, "Kirish" tugmasi kirish sahifasini ochadi.
+
+---
+
+## Profil ma'lumotlari serverdan va tarjimalar
+
+- **Buyurtmalar (5.1–5.3, 5.10).** Kirgan foydalanuvchining buyurtmalari
+  serverdan keladi; tafsilot sahifasi ochilganda buyurtma to'liq yuklanadi.
+  Profildagi "Faol buyurtmalar" soni ham shundan. Mehmonda ro'yxat bo'sh.
+- **Baholash (5.5).** Baho va izoh serverga yuboriladi; "Rahmat" ekrani faqat
+  muvaffaqiyatdan keyin chiqadi, xatoda xabar ko'rsatiladi. "Baholash" tugmasi
+  server ruxsat bergan buyurtmalarda chiqadi. Rasmlar hozircha yuborilmaydi.
+- **Buyurtmani bekor qilish** tugmasi yashirildi — serverda mijoz uchun bu
+  imkoniyat hali yo'q.
+- **Sevimlilar (6.6).** Akkauntga bog'langan: boshqa telefonda kirsangiz ham
+  bir xil. Namuna sevimlilar olib tashlandi.
+- **Kirish / chiqishdan keyin** buyurtmalar va sevimlilar avtomatik yangilanadi.
+- **Tarjimalar.** Xato xabarlari (internet yo'q, server xatosi va h.k.) endi
+  tanlangan tilda. Server xabarlari ham foydalanuvchi tilida so'raladi.
+  "So'nggi qidiruvlar"dagi o'zbekcha namunalar olib tashlandi.
+
+---
+
+## Barcha bo'limlar serverga ulandi
+
+- **Sevimlilar ♡.** Bosilishi bilan ♡ darhol to'ladi (yoki bo'shaydi), so'ng
+  so'rov ketadi. Muvaffaqiyatda ekranda hech narsa o'zgarmaydi; xatoda ♡
+  avvalgi holatiga qaytadi va xato xabari chiqadi. "Qo'shildi" toastlari
+  olib tashlandi.
+- **Filtr oynasi (2.2).** Birinchi ochilishda kategoriyalar ko'rinmasligi
+  tuzatildi: ular hali yuklanayotgan bo'lsa skeleton chiqadi va kelishi
+  bilan ko'rinadi.
+- **Katalog.** Kategoriyalar, xizmatlar, qidiruv, filtrlar, ommabop xizmatlar,
+  bannerlar va mutaxassis profili — serverdan.
+- **Buyurtma berish (3.x).** Kirgan foydalanuvchi buyurtmasi serverga
+  yuboriladi va "Buyurtmalarim"da paydo bo'ladi. Mehmonga kirish taklif
+  qilinadi.
+- **Tezkor ariza (4.x).** Serverga yuboriladi; SMS kod bosqichi yo'q —
+  forma yuborilgach darhol "Ariza qabul qilindi" ekrani.
+- **Manzillar (7.x).** Asosiy manzil profil bilan sinxronlanadi (boshqa
+  telefonda ham chiqadi); namuna manzillar olib tashlandi.
+- **AI yordamchi.** Kirgan foydalanuvchining muammosini server tahlil qiladi.
+
+## So'rovlar tartibga solindi
+
+- **Bosh sahifa.** Butun sahifa shimmer bilan yopilmaydi: sahifa darhol
+  ko'rinadi, faqat "Ommabop xizmatlar" o'z skeleton'i bilan yuklanadi.
+  Shahar o'rnida foydalanuvchining asosiy manzili chiqadi; u yuklanguncha
+  "Yuklanmoqda...". Bosh sahifa ochilganda faqat ommabop xizmatlar so'raladi
+  (kategoriyalar va bannerlar so'ralmaydi).
+- **Xizmatlar ro'yxati.** Keyingi sahifa oxirgi kartaga yetmasdan (~6 karta
+  yoki 1.5 ekran qolganda) so'raladi. Xato bo'lsa pastda "Qayta urinish".
+- **Filtr.** Ochilganda so'rov yo'q (natijalar soni ro'yxatdan olinadi). Son
+  faqat filtr o'zgarganda, 0.4 soniya kutib, bitta so'rov bilan yangilanadi.
+  Yo'nalishlar sonini olish uchun har bir yo'nalishga alohida so'rov
+  yuborilardi — olib tashlandi.
+- **Takroriy so'rovlar:**
+  - `GET /user/profile` — bitta kesh (`ProfileCache`): splash, kirish va
+    manzillar bir martada oladi;
+  - `GET /public/categories` — 10 daqiqa kesh, bir vaqtdagi so'rovlar
+    bittaga birlashadi; pull-to-refresh serverdan qayta oladi;
+  - sevimlilar, manzillar, buyurtmalar ilova ochilganda ikki marta
+    so'ralardi — endi faqat sessiya aniqlangach bir marta;
+  - mutaxassis profili 2 daqiqa keshlanadi (xizmat tafsiloti va profil
+    sahifasi bir xil so'rov yuborardi);
+  - eski qidiruv/filtr javobi yangisining ustiga yozilmaydi;
+  - hududlar jadvali bo'sh bo'lsa, har arizada qayta so'ralmaydi (5 daqiqa).
+
+## Joylashuv, bildirishnomalar, filtr
+
+- **Joylashuv (bosh sahifa).** Bosilganda "Manzilni tanlang" oynasi ochiladi;
+  tanlangan (yoki yangi qo'shilgan) manzil asosiy bo'ladi va joylashuv darhol
+  almashadi. Server xato bersa — avvalgi manzil qaytadi va xabar chiqadi.
+- **Bildirishnomalar.** Mijoz buyurtmalari holatidan tuziladi (alohida
+  so'rovsiz): qabul qilindi, mutaxassis biriktirildi, yo'lda, bajarildi /
+  baholang, bekor qilindi. Holat o'zgarsa — yangi xabar. 3 kundan eski
+  holatlar o'qilgan hisoblanadi.
+- **Filtr.** Narx maydonlari ixchamlashtirildi (~44 px).
+- **Asosiy xizmatlar.** Kartalar bosilganda rangi biroz o'zgaradi (InkWell
+  highlight + ripple).
+
+---
+
 ## Dasturchilar uchun qisqa eslatma
 
 - Matnlar: `assets/translations/{uz,ru,en}.json`. Yangi matn — uchala faylga

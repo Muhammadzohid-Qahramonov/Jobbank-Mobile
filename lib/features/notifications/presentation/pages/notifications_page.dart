@@ -8,12 +8,24 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  late final NotificationsBloc _bloc = context.read<NotificationsBloc>();
+  /// `initState` da olinadi: `late` bo'lsa birinchi murojaat `dispose` da
+  /// bo'lib, o'chirilgan context'dan qidirilardi (xato).
+  late final NotificationsBloc _bloc;
 
   @override
   void initState() {
     super.initState();
-    _bloc.add(const NotificationsStarted());
+    _bloc = context.read<NotificationsBloc>();
+  }
+
+  /// Bildirishnomalar buyurtmalardan tuziladi — yangilash = buyurtmalarni
+  /// qayta olish (`GET /user/orders`). Sahifa ochilganda so'rov yo'q:
+  /// buyurtmalar ilova darajasida allaqachon yuklangan.
+  Future<void> _refresh() async {
+    final orders = context.read<MyOrdersBloc>()..add(const MyOrdersRefreshed());
+    await orders.stream
+        .firstWhere((s) => s.status != RequestStatus.loading)
+        .timeout(const Duration(seconds: 20), onTimeout: () => orders.state);
   }
 
   @override
@@ -58,15 +70,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
       ),
       body: BlocBuilder<NotificationsBloc, NotificationsState>(
         builder: (context, state) {
-          if (state.status == RequestStatus.loading && state.items.isEmpty) {
+          if ((state.status == RequestStatus.loading ||
+                  state.status == RequestStatus.initial) &&
+              state.items.isEmpty) {
             return const NotificationsLoadingSkeleton();
           }
           if (state.status == RequestStatus.failure && state.items.isEmpty) {
             return ErrorView(
               message: state.error ?? s.errorGeneric,
-              onRetry: () => context
-                  .read<NotificationsBloc>()
-                  .add(const NotificationsStarted()),
+              onRetry: _refresh,
             );
           }
           if (state.items.isEmpty) {
@@ -103,9 +115,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           }
 
           return RefreshIndicator(
-            onRefresh: () async => context
-                .read<NotificationsBloc>()
-                .add(const NotificationsStarted()),
+            onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(16, 4, 16, 16 + MediaQuery.paddingOf(context).bottom),
