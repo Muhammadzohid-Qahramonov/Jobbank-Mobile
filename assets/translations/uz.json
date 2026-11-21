@@ -1,6 +1,16 @@
 {
   "about": "Biz haqimizda",
   "aboutProvider": "Mutaxassis haqida",
+  "cancelNoResponse": "Usta javob bermadi",
+  "cancelNoProviders": "Bo'sh usta topilmadi",
+  "statusInConversation": "Usta bog'landi",
+  "statusRejected": "Rad etildi",
+  "chatSendFailed": "Yuborilmadi — qayta urinish uchun bosing",
+  "chatFileTooLarge": "Fayl hajmi 20 MB dan oshmasligi kerak",
+  "chatClosed": "Buyurtma bekor qilingan — suhbat yopiq.",
+  "quickGuestHint": "Ariza holatini kuzatish uchun shu raqam bilan ilovaga kiring.",
+  "portfolio": "Portfolio",
+  "providerBusy": "Hozir band",
   "aboutSubtitle": "Jobbank.uz — missiyamiz, qadriyatlarimiz va loyiha ortidagi jamoa haqida.",
   "acceptTerms": "Foydalanish shartnomasini o'qidim va qabul qilaman",
   "acceptedSearching": "Qabul qilindi · mutaxassis qidirilmoqda",
@@ -648,5 +658,6 @@
   "errOrderNotFound": "Buyurtma topilmadi",
   "errCancelUnavailable": "Buyurtmani bekor qilish hozircha mavjud emas",
   "errProviderNotFound": "Mutaxassis topilmadi",
-  "errLoginToOrder": "Buyurtma berish uchun hisobingizga kiring"
+  "errLoginToOrder": "Buyurtma berish uchun hisobingizga kiring",
+  "mapUnavailableSimulator": "Xarita iOS simulyatorida ishlamaydi. Manzilni qidiruv orqali tanlang yoki haqiqiy qurilmada sinab ko'ring."
 }

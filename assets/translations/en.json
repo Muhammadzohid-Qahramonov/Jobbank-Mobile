@@ -1,6 +1,16 @@
 {
   "about": "About us",
   "aboutProvider": "About",
+  "cancelNoResponse": "The master didn't respond",
+  "cancelNoProviders": "No available master found",
+  "statusInConversation": "Master in touch",
+  "statusRejected": "Rejected",
+  "chatSendFailed": "Not sent — tap to retry",
+  "chatFileTooLarge": "File size must not exceed 20 MB",
+  "chatClosed": "The order was cancelled — the chat is closed.",
+  "quickGuestHint": "Sign in with this number to track your request.",
+  "portfolio": "Portfolio",
+  "providerBusy": "Busy now",
   "aboutSubtitle": "Jobbank.uz — learn more about our mission, values and the team behind the project.",
   "acceptTerms": "I have read and accept the terms of use",
   "acceptedSearching": "Received · looking for a specialist",
@@ -648,5 +658,6 @@
   "errOrderNotFound": "Order not found",
   "errCancelUnavailable": "Order cancellation isn't available yet",
   "errProviderNotFound": "Specialist not found",
-  "errLoginToOrder": "Sign in to place an order"
+  "errLoginToOrder": "Sign in to place an order",
+  "mapUnavailableSimulator": "The map doesn't work in the iOS Simulator. Pick the address via search or test on a real device."
 }

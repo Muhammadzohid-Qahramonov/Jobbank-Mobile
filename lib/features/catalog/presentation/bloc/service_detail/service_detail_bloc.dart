@@ -11,8 +11,10 @@ class ServiceDetailBloc extends Bloc<ServiceDetailEvent, ServiceDetailState> {
 
   final GetServicesUseCase _getServices;
   final GetProviderProfileUseCase _getProfile;
+  final GetServiceUseCase _getService;
+  final GetServiceReviewsUseCase _getReviews;
 
-  ServiceDetailBloc(this._getServices, this._getProfile)
+  ServiceDetailBloc(this._getServices, this._getProfile, this._getService, this._getReviews)
       : super(const ServiceDetailState()) {
     on<ServiceDetailStarted>(_onStarted);
   }
@@ -25,9 +27,18 @@ class ServiceDetailBloc extends Bloc<ServiceDetailEvent, ServiceDetailState> {
     emit(state.copyWith(status: ServiceDetailStatus.loading));
 
     final providerId = service.provider?.id;
-    // Ikkala so'rov parallel (ketma-ket kutilmaydi).
+    // Hammasi parallel: tafsilot (galereya, mavjudlik), sharhlar, o'xshashlar
+    // va usta profili.
+    final detailFuture = _getService(service.id);
+    final reviewsFuture = _getReviews(service.id);
     final similarFuture = _getServices(GetServicesParams(categoryId: service.categoryId));
     final profileFuture = providerId == null ? null : _getProfile(providerId);
+
+    final detail = (await detailFuture).fold((_) => null, (d) => d);
+    final reviews = (await reviewsFuture).fold((_) => const <ReviewEntity>[], (r) => r);
+    if (detail != null || reviews.isNotEmpty) {
+      emit(state.copyWith(detail: detail, serviceReviews: reviews));
+    }
     final similarResult = await similarFuture;
     final profileResult = profileFuture == null ? null : await profileFuture;
 

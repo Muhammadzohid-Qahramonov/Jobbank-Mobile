@@ -24,8 +24,9 @@ class MyOrdersRepositoryImpl implements MyOrdersRepository {
     int rating, {
     String comment = '',
     List<String> photos = const [],
+    List<String> tags = const [],
   }) =>
-      safeCall(() => _remote.rate(number, rating, comment: comment, photos: photos));
+      safeCall(() => _remote.rate(number, rating, comment: comment, photos: photos, tags: tags));
 
   @override
   Future<Either<Failure, MyOrderEntity>> add(MyOrderEntity order) =>

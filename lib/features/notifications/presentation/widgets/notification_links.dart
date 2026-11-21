@@ -17,20 +17,19 @@ abstract final class NotificationLinks {
       AppNotificationKind.masterOnTheWay ||
       AppNotificationKind.requestAccepted =>
         AppRoutes.myOrderDetailPath(orderNumber),
-      AppNotificationKind.promo || AppNotificationKind.system => null,
+      // Xizmat sahifasi xizmat obyektini talab qiladi — NotificationTile o'zi ochadi.
+      AppNotificationKind.promo ||
+      AppNotificationKind.system ||
+      AppNotificationKind.serviceAvailable =>
+        null,
     };
   }
 
   /// Push xabarining `data` qismi: `{"kind": "master_assigned", "order_number": "JB-20476"}`.
   ///
-  /// API: push xizmati (masalan, FCM) ulanganda `onMessageOpenedApp` va
-  /// `getInitialMessage` ichida chaqiring:
-  /// ```dart
-  /// final location = NotificationLinks.fromPush(message.data);
-  /// if (location != null) appRouter.push(location);
-  /// ```
+  /// [PushListener] push bosilganda chaqiradi.
   static String? fromPush(Map<String, dynamic> data) => locationOf(
-        NotificationModel.kindOf(jsonString(data['kind'])),
+        NotificationModel.kindOf(jsonString(data['type'] ?? data['kind'])),
         jsonStringOrNull(data['order_number']),
       );
 }

@@ -75,7 +75,7 @@ class _HomeView extends StatelessWidget {
                   const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: QuickServiceBanner(onTap: () => context.go(AppRoutes.quickOrder)),
+                    child: QuickServiceBanner(onTap: () => context.push(AppRoutes.quickOrder)),
                   ),
                   const SizedBox(height: 18),
                   HomeSectionHeader(

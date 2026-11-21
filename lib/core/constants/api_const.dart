@@ -71,6 +71,62 @@ abstract class ApiConst {
   /// Hisobni o'chirish (server akkauntni bloklaydi).
   static const String deleteAccount = "$mobileApi/user/security/account";
 
+  /// Hisobni o'chirish uchun SMS kod (keyin `DELETE deleteAccount {code}`).
+  static const String deleteAccountSendCode = "$mobileApi/user/security/account/send-code";
+
+  /// Chiqish — joriy tokenni serverda bekor qilish.
+  static const String logout = "$mobileApi/auth/logout";
+
+  /// FCM qurilma tokeni: `POST {token, platform, lang}` / `DELETE {token}`.
+  static const String deviceToken = "$mobileApi/auth/device-token";
+
+  /// Buyurtmani bekor qilish: `{reason, comment}`.
+  static String userOrderCancel(int id) => "$mobileApi/user/orders/$id/cancel";
+
+  /// Buyurtma chati.
+  static const String userChats = "$mobileApi/user/chats";
+  static String orderMessages(int orderId) => "$mobileApi/user/orders/$orderId/messages";
+  static String orderMessagesRead(int orderId) => "$mobileApi/user/orders/$orderId/messages/read";
+
+  /// Bildirishnomalar.
+  static const String userNotifications = "$mobileApi/user/notifications";
+  static String userNotificationRead(int id) => "$mobileApi/user/notifications/$id/read";
+  static const String userNotificationsReadAll = "$mobileApi/user/notifications/mark-all-read";
+
+  /// Manzillar.
+  static const String userAddresses = "$mobileApi/user/addresses";
+  static String userAddress(int id) => "$mobileApi/user/addresses/$id";
+  static String userAddressDefault(int id) => "$mobileApi/user/addresses/$id/default";
+
+  /// Sozlamalar (`push_enabled`).
+  static const String userSettings = "$mobileApi/user/settings";
+
+  /// "Usta bo'shasa xabar bering" obunasi: POST / DELETE.
+  static String serviceNotify(int serviceId) => "$mobileApi/user/services/$serviceId/notify";
+
+  // ==================== OCHIQ (yangi) ====================
+  static const String appConfig = "$mobileApi/public/app-config";
+  static const String publicStats = "$mobileApi/public/stats";
+  static const String popularSearches = "$mobileApi/public/search/popular";
+  static const String publicContact = "$mobileApi/public/contact";
+  static const String publicProviders = "$mobileApi/public/providers";
+  static String publicProvider(int id) => "$mobileApi/public/providers/$id";
+  static String publicProviderServices(int id) => "$mobileApi/public/providers/$id/services";
+  static String publicProviderReviews(int id) => "$mobileApi/public/providers/$id/reviews";
+  static String publicProviderPortfolio(int id) => "$mobileApi/public/providers/$id/portfolio";
+  static String publicServiceReviews(int id) => "$mobileApi/public/services/$id/reviews";
+
+  /// Mehmon buyurtmasi: SMS kod → kod bilan buyurtma (token qaytaradi).
+  static String guestOrderSendCode(int serviceId) =>
+      "$mobileApi/public/services/$serviceId/order/send-code";
+  static String guestOrder(int serviceId) => "$mobileApi/public/services/$serviceId/order";
+
+  /// Mehmon uchun AI yordamchi (tokensiz).
+  static const String publicAssistant = "$mobileApi/public/assistant";
+
+  /// Viloyat ichidagi tumanlar: `?parent_id=`.
+  static const String publicRegionsByParent = "$mobileApi/public/regions/by-parent";
+
   // ==================== INFO ====================
   static const String contactMessage = "/contact/order";
 

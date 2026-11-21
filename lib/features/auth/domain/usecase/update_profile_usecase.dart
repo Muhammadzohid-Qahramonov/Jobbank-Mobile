@@ -13,14 +13,25 @@ class UpdateProfileParams extends Equatable {
   /// `true` — serverdagi rasm o'chiriladi.
   final bool removeAvatar;
 
+  /// Server bo'sh qiymatni qabul qilmaydi (maydonni tozalab bo'lmaydi) —
+  /// faqat to'ldirilganlari yuboriladi.
+  final String? email;
+  final DateTime? birthDate;
+
+  /// `male` / `female`.
+  final String? gender;
+
   const UpdateProfileParams({
     required this.fullName,
     this.avatarPath,
     this.removeAvatar = false,
+    this.email,
+    this.birthDate,
+    this.gender,
   });
 
   @override
-  List<Object?> get props => [fullName, avatarPath, removeAvatar];
+  List<Object?> get props => [fullName, avatarPath, removeAvatar, email, birthDate, gender];
 }
 
 @lazySingleton

@@ -13,6 +13,9 @@ class CategoryEntity extends Equatable {
   final String? image;
   final double? price;
   final bool isFeatured;
+
+  /// Faol xizmatlar soni (`services_count`; filtrdagi "14 ta").
+  final int servicesCount;
   final List<CategoryEntity> children;
 
   const CategoryEntity({
@@ -28,6 +31,7 @@ class CategoryEntity extends Equatable {
     this.image,
     this.price,
     this.isFeatured = false,
+    this.servicesCount = 0,
     this.children = const [],
   });
 

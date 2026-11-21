@@ -11,6 +11,9 @@ class QuickOrderState extends Equatable {
   final CategoryEntity? subCategory;
   final String? districtSlug;
   final QuickOrderParams? params;
+
+  /// Server yaratgan ariza ID (`order_id`).
+  final int? orderId;
   final String? error;
 
   const QuickOrderState({
@@ -22,6 +25,7 @@ class QuickOrderState extends Equatable {
     this.subCategory,
     this.districtSlug,
     this.params,
+    this.orderId,
     this.error,
   });
 
@@ -44,6 +48,7 @@ class QuickOrderState extends Equatable {
     bool clearSubCategory = false,
     String? districtSlug,
     QuickOrderParams? params,
+    int? orderId,
     String? error,
   }) {
     return QuickOrderState(
@@ -55,6 +60,7 @@ class QuickOrderState extends Equatable {
       subCategory: clearSubCategory ? null : (subCategory ?? this.subCategory),
       districtSlug: districtSlug ?? this.districtSlug,
       params: params ?? this.params,
+      orderId: orderId ?? this.orderId,
       error: error,
     );
   }
@@ -69,6 +75,7 @@ class QuickOrderState extends Equatable {
         subCategory,
         districtSlug,
         params,
+        orderId,
         error,
       ];
 }

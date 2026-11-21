@@ -16,6 +16,7 @@ class NotificationModel extends NotificationEntity {
     super.orderNumber,
     super.master,
     super.rating,
+    super.serviceId,
   });
 
   /// Backend / push `kind` kaliti → [AppNotificationKind].
@@ -29,6 +30,7 @@ class NotificationModel extends NotificationEntity {
         'master_assigned' => AppNotificationKind.masterAssigned,
         'order_completed' => AppNotificationKind.orderCompleted,
         'order_cancelled' => AppNotificationKind.orderCancelled,
+        'service_available' => AppNotificationKind.serviceAvailable,
         _ => AppNotificationKind.system,
       };
 

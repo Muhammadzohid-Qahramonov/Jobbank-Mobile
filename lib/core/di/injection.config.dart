@@ -95,6 +95,8 @@ import 'package:Jobbank/features/catalog/domain/usecase/get_services_usecase.dar
     as _i447;
 import 'package:Jobbank/features/catalog/domain/usecase/get_top_services_usecase.dart'
     as _i895;
+import 'package:Jobbank/features/catalog/domain/usecase/service_details_usecases.dart'
+    as _i913;
 import 'package:Jobbank/features/catalog/presentation/bloc/categories/categories_bloc.dart'
     as _i708;
 import 'package:Jobbank/features/catalog/presentation/bloc/home/home_bloc.dart'
@@ -141,7 +143,7 @@ import 'package:Jobbank/features/my_orders/domain/usecase/my_orders_usecases.dar
     as _i924;
 import 'package:Jobbank/features/my_orders/presentation/bloc/my_orders/my_orders_bloc.dart'
     as _i756;
-import 'package:Jobbank/features/notifications/data/data_source/notifications_local_data_source.dart'
+import 'package:Jobbank/features/notifications/data/data_source/notifications_remote_data_source.dart'
     as _i529;
 import 'package:Jobbank/features/notifications/data/repository/notifications_repository_impl.dart'
     as _i693;
@@ -181,6 +183,8 @@ import 'package:Jobbank/features/quick_order/presentation/bloc/quick_order/quick
     as _i728;
 import 'package:Jobbank/features/settings/data/data_source/settings_local_data_source.dart'
     as _i775;
+import 'package:Jobbank/features/settings/data/data_source/user_settings_remote_data_source.dart'
+    as _i55;
 import 'package:Jobbank/features/settings/data/repository/settings_repository_impl.dart'
     as _i286;
 import 'package:Jobbank/features/settings/domain/usecase/assistant_visibility_usecases.dart'
@@ -344,8 +348,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i488.ProvidersRemoteDataSource>(
       () => _i488.ProvidersRemoteDataSourceImpl(gh<_i503.Dio>()),
     );
-    gh.lazySingleton<_i137.ChatRemoteDataSource>(
-      () => _i137.ChatRemoteDataSourceImpl(gh<_i503.Dio>()),
+    gh.lazySingleton<_i529.NotificationsRemoteDataSource>(
+      () => _i529.NotificationsRemoteDataSourceImpl(
+        gh<_i503.Dio>(),
+        gh<_i503.AuthTokenStore>(),
+      ),
     );
     gh.lazySingleton<_i503.AuthRepository>(
       () => _i64.AuthRepositoryImpl(gh<_i503.AuthRemoteDataSource>()),
@@ -359,6 +366,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i503.AuthTokenStore>(),
       ),
     );
+    gh.lazySingleton<_i55.UserSettingsRemoteDataSource>(
+      () => _i55.UserSettingsRemoteDataSource(
+        gh<_i503.Dio>(),
+        gh<_i503.AuthTokenStore>(),
+      ),
+    );
     gh.factory<_i616.LanguageBloc>(
       () => _i616.LanguageBloc(
         gh<_i503.GetSavedLanguageUseCase>(),
@@ -367,6 +380,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i503.CatalogRepository>(
       () => _i937.CatalogRepositoryImpl(gh<_i503.CatalogRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i84.SendDeleteAccountCodeUseCase>(
+      () => _i84.SendDeleteAccountCodeUseCase(gh<_i503.AuthRepository>()),
     );
     gh.lazySingleton<_i84.DeleteAccountUseCase>(
       () => _i84.DeleteAccountUseCase(gh<_i503.AuthRepository>()),
@@ -395,9 +411,29 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1033.QuickOrderRemoteDataSource>(
       () => _i1033.QuickOrderRemoteDataSourceImpl(gh<_i503.Dio>()),
     );
-    gh.lazySingleton<_i529.NotificationsLocalDataSource>(
-      () => _i529.NotificationsLocalDataSourceImpl(
-        gh<_i503.SharedPreferencesService>(),
+    gh.lazySingleton<_i503.SavedAccountsStore>(
+      () => _i503.SavedAccountsStore(
+        gh<_i503.SecureStorageService>(),
+        gh<_i503.AuthTokenStore>(),
+      ),
+    );
+    gh.lazySingleton<_i503.PushService>(
+      () => _i503.PushService(
+        gh<_i503.Dio>(),
+        gh<_i503.AuthTokenStore>(),
+      ),
+    );
+    gh.lazySingleton<_i503.RealtimeClient>(
+      () => _i503.RealtimeClient(
+        gh<_i503.Dio>(),
+        gh<_i503.AuthTokenStore>(),
+      ),
+    );
+    gh.lazySingleton<_i137.ChatRemoteDataSource>(
+      () => _i137.ChatRemoteDataSourceImpl(
+        gh<_i503.Dio>(),
+        gh<_i503.AuthTokenStore>(),
+        gh<_i503.RealtimeClient>(),
       ),
     );
     gh.lazySingleton<_i50.MyOrdersRemoteDataSource>(
@@ -418,9 +454,21 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i895.GetTopServicesUseCase>(
       () => _i895.GetTopServicesUseCase(gh<_i503.CatalogRepository>()),
     );
+    gh.lazySingleton<_i913.GetServiceUseCase>(
+      () => _i913.GetServiceUseCase(gh<_i503.CatalogRepository>()),
+    );
+    gh.lazySingleton<_i913.GetServiceReviewsUseCase>(
+      () => _i913.GetServiceReviewsUseCase(gh<_i503.CatalogRepository>()),
+    );
+    gh.lazySingleton<_i913.GetPopularSearchesUseCase>(
+      () => _i913.GetPopularSearchesUseCase(gh<_i503.CatalogRepository>()),
+    );
+    gh.lazySingleton<_i913.NotifyWhenAvailableUseCase>(
+      () => _i913.NotifyWhenAvailableUseCase(gh<_i503.CatalogRepository>()),
+    );
     gh.lazySingleton<_i503.NotificationsRepository>(
       () => _i693.NotificationsRepositoryImpl(
-        gh<_i503.NotificationsLocalDataSource>(),
+        gh<_i503.NotificationsRemoteDataSource>(),
       ),
     );
     gh.lazySingleton<_i503.ProvidersRepository>(
@@ -429,9 +477,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i28.ContactRemoteDataSource>(
       () => _i28.ContactRemoteDataSourceImpl(gh<_i503.Dio>()),
-    );
-    gh.factory<_i232.HomeBloc>(
-      () => _i232.HomeBloc(gh<_i503.GetTopServicesUseCase>()),
     );
     gh.factory<_i165.MapPickerBloc>(
       () => _i165.MapPickerBloc(
@@ -479,6 +524,9 @@ extension GetItInjectableX on _i174.GetIt {
       () =>
           _i621.AssistantRepositoryImpl(gh<_i503.AssistantRemoteDataSource>()),
     );
+    gh.factory<_i232.HomeBloc>(
+      () => _i232.HomeBloc(gh<_i503.GetTopServicesUseCase>()),
+    );
     gh.lazySingleton<_i503.QuickOrderRepository>(
       () => _i811.QuickOrderRepositoryImpl(
         gh<_i503.QuickOrderRemoteDataSource>(),
@@ -510,6 +558,8 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i126.AuthBloc(
         gh<_i503.GetCurrentUserUseCase>(),
         gh<_i503.LogoutUseCase>(),
+        gh<_i503.SavedAccountsStore>(),
+        gh<_i503.AuthTokenStore>(),
       ),
     );
     gh.lazySingleton<_i503.MyOrdersRepository>(
@@ -518,11 +568,16 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i503.ChatRepository>(
       () => _i535.ChatRepositoryImpl(gh<_i503.ChatRemoteDataSource>()),
     );
-    gh.lazySingleton<_i807.BuildOrderNotificationsUseCase>(
-      () => _i807.BuildOrderNotificationsUseCase(gh<_i503.NotificationsRepository>()),
+    gh.lazySingleton<_i807.GetNotificationsUseCase>(
+      () => _i807.GetNotificationsUseCase(gh<_i503.NotificationsRepository>()),
     );
     gh.lazySingleton<_i807.MarkNotificationsReadUseCase>(
       () => _i807.MarkNotificationsReadUseCase(
+        gh<_i503.NotificationsRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i807.MarkNotificationReadUseCase>(
+      () => _i807.MarkNotificationReadUseCase(
         gh<_i503.NotificationsRepository>(),
       ),
     );
@@ -535,6 +590,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i515.GetProviderProfileUseCase>(
       () => _i515.GetProviderProfileUseCase(gh<_i503.ProvidersRepository>()),
     );
+    gh.lazySingleton<_i515.GetProviderPortfolioUseCase>(
+      () => _i515.GetProviderPortfolioUseCase(gh<_i503.ProvidersRepository>()),
+    );
     gh.lazySingleton<_i515.SearchProvidersUseCase>(
       () => _i515.SearchProvidersUseCase(gh<_i503.ProvidersRepository>()),
     );
@@ -546,12 +604,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i611.SendAssistantMessageUseCase>(
       () => _i611.SendAssistantMessageUseCase(gh<_i503.AssistantRepository>()),
-    );
-    gh.factory<_i904.ServiceDetailBloc>(
-      () => _i904.ServiceDetailBloc(
-        gh<_i503.GetServicesUseCase>(),
-        gh<_i503.GetProviderProfileUseCase>(),
-      ),
     );
     gh.factory<_i459.OrderBloc>(
       () => _i459.OrderBloc(
@@ -584,17 +636,28 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i937.SendChatMessageUseCase>(
       () => _i937.SendChatMessageUseCase(gh<_i503.ChatRepository>()),
     );
-    gh.factory<_i557.NotificationsBloc>(
-      () => _i557.NotificationsBloc(
-        gh<_i503.BuildOrderNotificationsUseCase>(),
-        gh<_i503.MarkNotificationsReadUseCase>(),
-      ),
+    gh.lazySingleton<_i937.WatchChatMessagesUseCase>(
+      () => _i937.WatchChatMessagesUseCase(gh<_i503.ChatRepository>()),
+    );
+    gh.lazySingleton<_i937.GetOlderChatMessagesUseCase>(
+      () => _i937.GetOlderChatMessagesUseCase(gh<_i503.ChatRepository>()),
+    );
+    gh.lazySingleton<_i937.WatchChatThreadsUseCase>(
+      () => _i937.WatchChatThreadsUseCase(gh<_i503.ChatRepository>()),
     );
     gh.factory<_i626.ContactBloc>(
       () => _i626.ContactBloc(gh<_i503.SendContactMessageUseCase>()),
     );
     gh.factory<_i642.ProviderProfileBloc>(
       () => _i642.ProviderProfileBloc(gh<_i503.GetProviderProfileUseCase>()),
+    );
+    gh.factory<_i904.ServiceDetailBloc>(
+      () => _i904.ServiceDetailBloc(
+        gh<_i503.GetServicesUseCase>(),
+        gh<_i503.GetProviderProfileUseCase>(),
+        gh<_i503.GetServiceUseCase>(),
+        gh<_i503.GetServiceReviewsUseCase>(),
+      ),
     );
     gh.lazySingleton<_i924.GetMyOrdersUseCase>(
       () => _i924.GetMyOrdersUseCase(gh<_i503.MyOrdersRepository>()),
@@ -612,7 +675,17 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i924.AddMyOrderUseCase(gh<_i503.MyOrdersRepository>()),
     );
     gh.factory<_i440.ChatsBloc>(
-      () => _i440.ChatsBloc(gh<_i503.GetChatThreadsUseCase>()),
+      () => _i440.ChatsBloc(
+        gh<_i503.GetChatThreadsUseCase>(),
+        gh<_i503.WatchChatThreadsUseCase>(),
+      ),
+    );
+    gh.factory<_i557.NotificationsBloc>(
+      () => _i557.NotificationsBloc(
+        gh<_i503.GetNotificationsUseCase>(),
+        gh<_i503.MarkNotificationsReadUseCase>(),
+        gh<_i503.MarkNotificationReadUseCase>(),
+      ),
     );
     gh.factory<_i784.ProviderSearchBloc>(
       () => _i784.ProviderSearchBloc(gh<_i503.SearchProvidersUseCase>()),
@@ -624,6 +697,8 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i900.ChatBloc(
         gh<_i503.GetChatMessagesUseCase>(),
         gh<_i503.SendChatMessageUseCase>(),
+        gh<_i503.WatchChatMessagesUseCase>(),
+        gh<_i503.GetOlderChatMessagesUseCase>(),
       ),
     );
     gh.factory<_i360.FavoritesBloc>(

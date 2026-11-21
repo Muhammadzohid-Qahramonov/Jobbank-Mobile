@@ -49,13 +49,25 @@ abstract class MyOrderActions {
     final result = await CancelOrderSheet.show(context);
     if (result == null || !context.mounted) return;
     final (reason, comment) = result;
-    context
-        .read<MyOrdersBloc>()
-        .add(MyOrderCancelled(order.number, reason: reason, comment: comment));
-    AppToast.success(
-      context,
-      s.orderCancelledToast(order.number),
-      title: s.orderCancelled,
+    // `POST /user/orders/{id}/cancel` — javobni kutamiz: muvaffaqiyatda
+    // buyurtma yangilanadi, xatoda (masalan, 409 — usta yo'lga chiqqan) xabar.
+    final bloc = context.read<MyOrdersBloc>();
+    final response = await sl<CancelMyOrderUseCase>()(CancelMyOrderParams(
+      number: order.number,
+      reason: reason,
+      comment: comment,
+    ));
+    if (!context.mounted) return;
+    response.fold(
+      (failure) => AppToast.error(context, failure.message),
+      (updated) {
+        bloc.add(MyOrderReplaced(updated));
+        AppToast.success(
+          context,
+          s.orderCancelledToast(order.number),
+          title: s.orderCancelled,
+        );
+      },
     );
   }
 }

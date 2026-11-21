@@ -20,13 +20,13 @@ class VerifyServiceOrderParams extends Equatable {
 
 @lazySingleton
 class VerifyServiceOrderUseCase
-    extends BaseUseCase<Unit, VerifyServiceOrderParams> {
+    extends BaseUseCase<int?, VerifyServiceOrderParams> {
   final OrderRepository _repository;
 
   VerifyServiceOrderUseCase(this._repository);
 
   @override
-  Future<Either<Failure, Unit>> call(VerifyServiceOrderParams params) {
+  Future<Either<Failure, int?>> call(VerifyServiceOrderParams params) {
     return _repository.verifyOrder(params);
   }
 }

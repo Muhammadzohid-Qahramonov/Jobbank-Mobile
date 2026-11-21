@@ -1,6 +1,5 @@
 export 'data/data_source/data_source.dart';
 export 'data/repository/repository.dart';
-export 'data/static/my_orders_static_data.dart';
 export 'domain/entities/entities.dart';
 export 'domain/repository/repository.dart';
 export 'domain/usecase/usecases.dart';

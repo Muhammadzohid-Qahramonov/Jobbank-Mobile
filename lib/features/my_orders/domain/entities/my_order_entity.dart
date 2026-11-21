@@ -64,15 +64,23 @@ class MyOrderCancellation extends Equatable {
   final String comment;
   final DateTime at;
 
+  /// Tizim bekor qildi (`canceled_by = admin`, masalan usta javob bermadi).
+  final bool bySystem;
+
+  /// Serverdagi sabab kaliti (`no_response`, `no_providers`, ...).
+  final String? code;
+
   const MyOrderCancellation({
     required this.byMaster,
     this.reason,
     this.comment = '',
     required this.at,
+    this.bySystem = false,
+    this.code,
   });
 
   @override
-  List<Object?> get props => [byMaster, reason, comment, at];
+  List<Object?> get props => [byMaster, reason, comment, at, bySystem, code];
 }
 
 /// Buyurtmani bajarayotgan usta.
@@ -156,6 +164,12 @@ class MyOrderEntity extends Equatable {
   /// Oxirgi holat o'zgarishi (`updated_at`) — bildirishnoma vaqti.
   final DateTime? updatedAt;
 
+  /// Serverdagi holat (`in_conversation`, `rejected`, ...) — aniq matn uchun.
+  final String? serverStatus;
+
+  /// Tezkor ariza: mijoz ko'rsatgan narx oralig'i (`price_range`).
+  final String priceRange;
+
   const MyOrderEntity({
     this.id,
     required this.number,
@@ -181,6 +195,8 @@ class MyOrderEntity extends Equatable {
     this.canReview = true,
     this.reviewed = false,
     this.updatedAt,
+    this.serverStatus,
+    this.priceRange = '',
   });
 
   int get total => price + callFee;
@@ -225,6 +241,9 @@ class MyOrderEntity extends Equatable {
       canReview: canReview ?? this.canReview,
       reviewed: reviewed ?? (myRating != null || this.reviewed),
       updatedAt: updatedAt,
+      // Holat lokal o'zgarsa (masalan, bekor qilindi) server holati eskiradi.
+      serverStatus: status == null ? serverStatus : null,
+      priceRange: priceRange,
     );
   }
 
@@ -233,6 +252,8 @@ class MyOrderEntity extends Equatable {
         id,
         number,
         status,
+        serverStatus,
+        priceRange,
         serviceTitle,
         categoryTitle,
         category,

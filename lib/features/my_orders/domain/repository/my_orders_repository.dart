@@ -17,6 +17,7 @@ abstract interface class MyOrdersRepository {
     int rating, {
     String comment = '',
     List<String> photos = const [],
+    List<String> tags = const [],
   });
 
   /// Yangi berilgan buyurtmani ro'yxatga qo'shish (statik rejim; API'da

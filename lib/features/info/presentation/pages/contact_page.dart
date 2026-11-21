@@ -168,11 +168,17 @@ class _ContactsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.s;
     final c = context.color;
-    final rows = [
-      (context.appSvgs.calling, c.success, s.phone247, AppConstants.supportPhoneLabel,
-          () => urls.makePhoneCall(AppConstants.supportPhone)),
-      (context.appSvgs.envelope, c.primary, s.emailLabel, AppConstants.email,
-          () => urls.sendEmail(AppConstants.email)),
+    // Kontaktlar `GET /public/app-config` dan (berilmaganlari — standart).
+    final telegram = AppConfig.telegram;
+    final telegramUrl = AppConfig.telegramUrl;
+    final rows = <(String, Color, String, String, VoidCallback?)>[
+      (context.appSvgs.calling, c.success, s.phone247, AppConfig.supportPhoneLabel,
+          () => urls.makePhoneCall(AppConfig.supportPhone)),
+      (context.appSvgs.envelope, c.primary, s.emailLabel, AppConfig.email,
+          () => urls.sendEmail(AppConfig.email)),
+      if (telegram != null && telegramUrl != null)
+        (context.appSvgs.sendBold, c.info, 'Telegram', telegram,
+            () => urls.launchInBrowser(telegramUrl)),
       (context.appSvgs.location, c.danger, s.address, s.officeAddress, null),
       (context.appSvgs.globe, c.info, s.website, 'jobbank.uz',
           () => urls.launchInBrowser(AppConstants.websiteUrl)),

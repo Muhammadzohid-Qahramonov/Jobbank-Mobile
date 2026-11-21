@@ -28,14 +28,47 @@ class _ChatViewState extends State<_ChatView> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
 
+  /// Ro'yxatdagi oxirgi xabar (yangi xabar yoki eski sahifa farqi uchun).
+  String? _lastId;
+
   /// Yuborishdan oldin tanlangan rasm/videolar (dizayn 5.9c).
   List<ChatAttachment> _media = const [];
 
   @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+    // Ochiq suhbat xabari push sifatida ko'rsatilmaydi.
+    PushService.activeChat = widget.orderNumber;
+  }
+
+  @override
   void dispose() {
+    if (PushService.activeChat == widget.orderNumber) PushService.activeChat = null;
+    _scroll.removeListener(_onScroll);
     _input.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Tepaga yaqinlashganda eskiroq xabarlar yuklanadi.
+  void _onScroll() {
+    if (!_scroll.hasClients || _scroll.position.pixels > 240) return;
+    final state = context.read<ChatBloc>().state;
+    if (state.hasMore && !state.loadingMore) {
+      context.read<ChatBloc>().add(const ChatOlderRequested());
+    }
+  }
+
+  /// Eski xabarlar tepaga qo'shilganda ko'rinib turgan joy saqlanadi.
+  void _keepPosition() {
+    if (!_scroll.hasClients) return;
+    final offset = _scroll.offset;
+    final oldMax = _scroll.position.maxScrollExtent;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.jumpTo(offset + _scroll.position.maxScrollExtent - oldMax);
+    });
   }
 
   void _send([String? text]) {
@@ -79,8 +112,23 @@ class _ChatViewState extends State<_ChatView> {
     return Scaffold(
       appBar: _ChatHeader(orderNumber: widget.orderNumber, thread: thread),
       body: BlocConsumer<ChatBloc, ChatState>(
-        listenWhen: (a, b) => a.messages.length != b.messages.length,
-        listener: (context, state) => _scrollToEnd(),
+        listenWhen: (a, b) =>
+            a.messages.length != b.messages.length ||
+            (b.error != null && b.error != a.error && b.status == RequestStatus.success),
+        listener: (context, state) {
+          final error = state.error;
+          if (error != null && state.status == RequestStatus.success) {
+            AppToast.error(context, error);
+          }
+          // Oxirgi xabar o'zgarmagan bo'lsa — eskilari tepaga qo'shildi.
+          final prev = _lastId;
+          _lastId = state.messages.isEmpty ? null : state.messages.last.id;
+          if (prev != null && prev == _lastId) {
+            _keepPosition();
+          } else {
+            _scrollToEnd();
+          }
+        },
         builder: (context, state) {
           if (state.status == RequestStatus.loading && state.messages.isEmpty) {
             return const ChatLoadingSkeleton();
@@ -91,11 +139,24 @@ class _ChatViewState extends State<_ChatView> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             children: [
+              if (state.loadingMore)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                ),
               for (final m in state.messages) ...[
                 _MessageView(message: m),
                 const SizedBox(height: 10),
               ],
-              if (thread == null || thread.status != MyOrderStatus.completed)
+              if (thread == null ||
+                  (thread.status != MyOrderStatus.completed &&
+                      thread.status != MyOrderStatus.cancelled))
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -107,7 +168,10 @@ class _ChatViewState extends State<_ChatView> {
           );
         },
       ),
-      bottomNavigationBar: Container(
+      // Bekor qilingan / rad etilgan buyurtmada server yozishni rad etadi (409).
+      bottomNavigationBar: thread?.status == MyOrderStatus.cancelled
+          ? _ChatClosedBar(text: s.chatClosed)
+          : Container(
         decoration: BoxDecoration(
           color: c.surface,
           border: Border(top: BorderSide(color: c.border)),
@@ -176,6 +240,10 @@ class _ChatViewState extends State<_ChatView> {
                         alignment: Alignment.center,
                         child: TextField(
                           controller: _input,
+                          // Server: matn ≤ 2000 belgi.
+                          maxLength: 2000,
+                          buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
+                              null,
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _send(),
                           style: TextStyle(fontSize: 14, color: c.textPrimary),
@@ -223,6 +291,63 @@ class _ChatViewState extends State<_ChatView> {
 }
 
 /// Sarlavha: ←, avatar va usta ismi (bosilsa — usta profili), qo'ng'iroq.
+/// Yopiq suhbat: yozish maydoni o'rniga izoh.
+/// Vaqt va (o'zimizniki uchun) holat: 🕓 yuborilmoqda · ✓ yuborildi · ✓✓ o'qildi.
+class _MessageMeta extends StatelessWidget {
+  final ChatMessageEntity message;
+  final String time;
+  final TextStyle style;
+
+  const _MessageMeta({required this.message, required this.time, required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    if (message.kind != ChatMessageKind.me) return Text(time, style: style);
+    final icon = switch (message.sendStatus) {
+      ChatSendStatus.sending => Icons.schedule,
+      ChatSendStatus.failed => Icons.error_outline,
+      ChatSendStatus.sent => message.isRead ? Icons.done_all : Icons.done,
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(time, style: style),
+        const SizedBox(width: 4),
+        Icon(icon, size: 13, color: style.color),
+      ],
+    );
+  }
+}
+
+class _ChatClosedBar extends StatelessWidget {
+  final String text;
+
+  const _ChatClosedBar({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.color;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 14),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: c.textSecondary),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ChatHeader extends StatelessWidget implements PreferredSizeWidget {
   final String orderNumber;
   final ChatThreadEntity? thread;
@@ -336,6 +461,34 @@ class _MessageView extends StatelessWidget {
       );
     }
 
+    final bubble = _bubble(context, time);
+    if (message.sendStatus != ChatSendStatus.failed) return bubble;
+    // Yuborilmagan xabar: bosilsa qayta yuboriladi.
+    return GestureDetector(
+      onTap: () => context.read<ChatBloc>().add(ChatMessageRetried(message.id)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Opacity(opacity: 0.6, child: bubble),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.error_outline, size: 14, color: c.danger),
+              const SizedBox(width: 4),
+              Text(
+                context.s.chatSendFailed,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.danger),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bubble(BuildContext context, String time) {
+    final c = context.color;
     final me = message.kind == ChatMessageKind.me;
     final media = message.attachments;
     final radius = BorderRadius.only(
@@ -389,7 +542,7 @@ class _MessageView extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                       ],
-                      Text(time, style: timeStyle),
+                      _MessageMeta(message: message, time: time, style: timeStyle),
                     ],
                   ),
                 ),
@@ -428,14 +581,7 @@ class _MessageView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                time,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: me ? AppColors.cFFFFFF.withValues(alpha: 0.8) : c.hint,
-                ),
-              ),
+              _MessageMeta(message: message, time: time, style: timeStyle),
             ],
           ),
         ),

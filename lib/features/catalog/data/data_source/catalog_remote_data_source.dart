@@ -17,6 +17,18 @@ abstract interface class CatalogRemoteDataSource {
     int? subCategoryId,
     int limit,
   });
+
+  /// Xizmat tafsiloti: galereya, mavjudlik, usta statistikasi.
+  Future<ServiceModel> getService(int id);
+
+  /// Xizmat sharhlari (sahifalab).
+  Future<List<ReviewModel>> getServiceReviews(int serviceId, {int page});
+
+  /// Ommabop qidiruvlar (chiplar).
+  Future<List<String>> getPopularSearches();
+
+  /// "Usta bo'shasa xabar bering" obunasi (🔒).
+  Future<void> notifyWhenAvailable(int serviceId);
 }
 
 /// Katalog — mobil API ochiq endpointlari (`/api/mobile/v1/public/*`,
@@ -24,8 +36,10 @@ abstract interface class CatalogRemoteDataSource {
 ///
 /// * Kategoriyalar: `GET /public/categories` (subkategoriyalar `children` da).
 /// * Xizmatlar: `GET /public/services` — `keywords`, `category_id` (vergul
-///   bilan), `sub_category_id`, `min_price`, `max_price`, `page`, `per_page`.
-///   Reyting bo'yicha filtr API'da yo'q — sahifa ichida qo'llanadi.
+///   bilan), `sub_category_id`, `min_price`, `max_price`, `min_rating`,
+///   `sort`, `page`, `per_page`.
+/// * Tafsilot: `GET /public/services/{id}`, sharhlar — `/reviews`.
+/// * Ommabop qidiruvlar: `GET /public/search/popular`.
 /// * Bannerlar: `GET /public/stories` (bo'sh bo'lsa — ilovaning o'z
 ///   bannerlari).
 @LazySingleton(as: CatalogRemoteDataSource)
@@ -71,21 +85,16 @@ class CatalogRemoteDataSourceImpl implements CatalogRemoteDataSource {
           if (filter.subCategoryId != null) 'sub_category_id': filter.subCategoryId,
           if (filter.minPrice != null) 'min_price': filter.minPrice,
           if (filter.maxPrice != null) 'max_price': filter.maxPrice,
+          // Reyting va tartib serverda (`total` ham to'g'ri chiqadi).
+          if (filter.minRating != null) 'min_rating': filter.minRating,
+          if (filter.sort != null) 'sort': filter.sort,
           ApiConst.pPage: page,
           'per_page': _perPage,
         },
       );
       final result = ServicesResultModel.fromJson(jsonMap(_body(response.data)));
-      final models = result.services.whereType<ServiceModel>();
-      ProviderServicesIndex.addAll(models);
-
-      final minRating = filter.minRating;
-      if (minRating == null) return result;
-      return ServicesResultModel(
-        services: [for (final s in result.services) if ((s.rating ?? 0) >= minRating) s],
-        totalCount: result.totalCount,
-        hasMore: result.hasMore,
-      );
+      ProviderServicesIndex.addAll(result.services.whereType<ServiceModel>());
+      return result;
     });
   }
 
@@ -102,7 +111,7 @@ class CatalogRemoteDataSourceImpl implements CatalogRemoteDataSource {
     } on AppException {
       // Bannerlar ixtiyoriy — xatoda ilovaning o'z bannerlari ko'rsatiladi.
     }
-    return CatalogStaticData.banners();
+    return FallbackBanners.banners();
   }
 
   @override
@@ -111,13 +120,14 @@ class CatalogRemoteDataSourceImpl implements CatalogRemoteDataSource {
     int? subCategoryId,
     int limit = 5,
   }) {
-    // API'da tartiblash yo'q: server TOP xizmatlarni birinchi qaytaradi.
     return dioGuard(() async {
       final response = await _dio.get(
         ApiConst.publicServices,
         queryParameters: {
           if (categoryId != null) ApiConst.pCategoryId: categoryId,
           if (subCategoryId != null) 'sub_category_id': subCategoryId,
+          // Bajarilgan buyurtmalar soni bo'yicha.
+          'sort': 'popular',
           'per_page': limit,
         },
       );
@@ -125,6 +135,56 @@ class CatalogRemoteDataSourceImpl implements CatalogRemoteDataSource {
       final models = result.services.whereType<ServiceModel>().toList();
       ProviderServicesIndex.addAll(models);
       return models.take(limit).toList();
+    });
+  }
+
+  @override
+  Future<ServiceModel> getService(int id) {
+    return dioGuard(() async {
+      final response = await _dio.get(ApiConst.publicService(id));
+      final model = ServiceModel.fromJson(jsonMap(_body(response.data)));
+      ProviderServicesIndex.addAll([model]);
+      return model;
+    });
+  }
+
+  @override
+  Future<List<ReviewModel>> getServiceReviews(int serviceId, {int page = 1}) {
+    return dioGuard(() async {
+      final response = await _dio.get(
+        ApiConst.publicServiceReviews(serviceId),
+        queryParameters: {ApiConst.pPage: page},
+      );
+      return [
+        for (final item in jsonList(jsonMap(_body(response.data))['reviews']))
+          ReviewModel.fromJson(
+            ProvidersRemoteDataSourceImpl.reviewJson(jsonMap(item), serviceId: serviceId),
+          ),
+      ];
+    });
+  }
+
+  /// Sessiya davomida bir marta.
+  List<String>? _popular;
+
+  @override
+  Future<List<String>> getPopularSearches() async {
+    final cached = _popular;
+    if (cached != null) return cached;
+    return dioGuard(() async {
+      final response = await _dio.get(ApiConst.popularSearches);
+      return _popular = [
+        for (final e in jsonList(_body(response.data)))
+          if ('$e'.trim().isNotEmpty) '$e'.trim(),
+      ];
+    });
+  }
+
+  @override
+  Future<void> notifyWhenAvailable(int serviceId) {
+    return dioGuard(() async {
+      final response = await _dio.post(ApiConst.serviceNotify(serviceId));
+      _body(response.data);
     });
   }
 

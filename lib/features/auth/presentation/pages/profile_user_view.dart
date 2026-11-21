@@ -212,17 +212,17 @@ class _InfoMenuCard extends StatelessWidget {
         _UserMenuTile(
           icon: svgs.lucideFileText,
           title: s.terms,
-          onTap: () => urls.launchInBrowser(AppConstants.termsUrl),
+          onTap: () => urls.launchInBrowser(AppConfig.termsUrl),
         ),
         _UserMenuTile(
           icon: svgs.lucideShieldCheck,
           title: s.privacyPolicy,
-          onTap: () => urls.launchInBrowser(AppConstants.privacyUrl),
+          onTap: () => urls.launchInBrowser(AppConfig.privacyUrl),
         ),
         _UserMenuTile(
           icon: svgs.lucideHeadset,
           title: s.supportShort,
-          onTap: () => urls.makePhoneCall(AppConstants.supportPhone),
+          onTap: () => urls.makePhoneCall(AppConfig.supportPhone),
         ),
       ],
     );
@@ -412,7 +412,7 @@ class _QuickCards extends StatelessWidget {
               bigIconBottom: -20,
               bigIconAlpha: 0.30,
               title: s.quickRequest,
-              onTap: () => context.go(AppRoutes.quickOrder),
+              onTap: () => context.push(AppRoutes.quickOrder),
               body: Container(
                 padding: const EdgeInsets.fromLTRB(14, 7, 10, 7),
                 decoration: BoxDecoration(

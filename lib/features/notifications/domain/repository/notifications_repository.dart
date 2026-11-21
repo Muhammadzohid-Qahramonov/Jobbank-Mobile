@@ -2,10 +2,12 @@ import '../../../../src2.dart';
 import '../../../../src.dart';
 
 abstract interface class NotificationsRepository {
-  /// Mijoz buyurtmalarining joriy holatidan bildirishnomalar (yangilari
-  /// birinchi), o'qilganlik belgisi bilan.
-  List<NotificationEntity> fromOrders(List<MyOrderEntity> orders);
+  /// Bildirishnomalar (yangilari birinchi) va o'qilmaganlar soni.
+  Future<Either<Failure, ({List<NotificationEntity> items, int unreadCount})>> getNotifications();
 
-  /// Berilganlarni o'qilgan deb belgilash.
-  Future<Either<Failure, Unit>> markRead(List<NotificationEntity> items);
+  /// Barchasini o'qilgan deb belgilash.
+  Future<Either<Failure, Unit>> markAllRead();
+
+  /// Bittasini o'qilgan deb belgilash.
+  Future<Either<Failure, Unit>> markRead(int id);
 }

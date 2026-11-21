@@ -586,6 +586,16 @@ Barcha matnlar uz / ru / en tillarida.
 - **Asosiy xizmatlar.** Kartalar bosilganda rangi biroz o'zgaradi (InkWell
   highlight + ripple).
 
+## Backend v2 ulandi (2026-11-19)
+
+Backendchi qo'shgan 23 ta yangi endpoint va yangi maydonlar ulandi —
+batafsil `docs/api/MOBILE_API.md` ("2026-11-19 da qo'shilgan"). Asosiylari:
+bildirishnomalar va chat serverdan; manzillar serverda; buyurtmani bekor
+qilish; baholashda rasm va teglar; mutaxassis profili alohida endpointdan;
+xizmatlarda saralash, reyting filtri, galereya, mavjudlik; hisobni SMS kod
+bilan o'chirish; push sozlamasi; bog'lanish formasi; chiqishda token serverda
+bekor qilinadi; splash'da minimal versiya tekshiriladi.
+
 ---
 
 ## Dasturchilar uchun qisqa eslatma

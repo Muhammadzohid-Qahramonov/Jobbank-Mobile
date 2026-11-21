@@ -53,7 +53,7 @@ class MyOrderCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    OrderStatusPill(status: status),
+                    OrderStatusPill(status: status, serverStatus: order.serverStatus),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -238,14 +238,19 @@ class _ServiceRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                order.serviceTitle,
+                // Tezkor arizada xizmat yo'q — kategoriya nomi.
+                order.serviceTitle.isEmpty ? order.categoryTitle : order.serviceTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.textTheme.titleSmall?.copyWith(fontSize: 15),
               ),
               const SizedBox(height: 2),
               Text(
-                order.categoryTitle,
+                order.isQuick
+                    ? (order.priceRange.isEmpty
+                        ? context.s.quickRequest
+                        : order.priceRange)
+                    : order.categoryTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.appTextTheme.labelMedium.copyWith(

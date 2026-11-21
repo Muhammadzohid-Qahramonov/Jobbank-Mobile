@@ -105,8 +105,12 @@ class QuickOrderBloc extends Bloc<QuickOrderEvent, QuickOrderState> {
       (failure) => emit(
         state.copyWith(status: RequestStatus.failure, error: failure.message),
       ),
-      (_) => emit(
-        state.copyWith(status: RequestStatus.success, step: QuickOrderStep.success),
+      (orderId) => emit(
+        state.copyWith(
+          status: RequestStatus.success,
+          step: QuickOrderStep.success,
+          orderId: orderId,
+        ),
       ),
     );
   }

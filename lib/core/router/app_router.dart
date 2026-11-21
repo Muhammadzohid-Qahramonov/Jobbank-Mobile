@@ -12,7 +12,7 @@ class AppRouter {
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.splash,
     routes: [
-      // Pastki navigatsiyali 5 ta tab.
+      // Pastki navigatsiyali 4 ta tab (o'rtadagi ⚡ — alohida sahifa, pastda).
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             MainShellPage(navigationShell: navigationShell),
@@ -36,14 +36,6 @@ class AppRouter {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.quickOrder,
-                builder: (context, state) => const QuickOrderPage(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: AppRoutes.myOrders,
                 builder: (context, state) => const MyOrdersPage(),
               ),
@@ -61,6 +53,12 @@ class AppRouter {
       ),
 
       // To'liq ekran sahifalar — root navigator, ya'ni pastki menyu ustidan.
+      // ⚡ Tezkor ariza — pastki menyusiz alohida sahifa; ← kelgan sahifaga qaytaradi.
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.quickOrder,
+        builder: (context, state) => const QuickOrderPage(),
+      ),
       GoRoute(
         parentNavigatorKey: rootNavigatorKey,
         path: AppRoutes.category,

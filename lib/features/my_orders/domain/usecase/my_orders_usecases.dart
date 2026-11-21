@@ -48,15 +48,19 @@ class RateMyOrderParams extends Equatable {
   /// Ish natijasi rasmlari (dizayn 5.5, 5 tagacha) — qurilmadagi fayl yo'llari.
   final List<String> photos;
 
+  /// "Nima yoqdi": `fast | quality | polite | cheap | recommend | master`.
+  final List<String> tags;
+
   const RateMyOrderParams({
     required this.number,
     required this.rating,
     this.comment = '',
     this.photos = const [],
+    this.tags = const [],
   });
 
   @override
-  List<Object?> get props => [number, rating, comment, photos];
+  List<Object?> get props => [number, rating, comment, photos, tags];
 }
 
 @lazySingleton
@@ -72,6 +76,7 @@ class RateMyOrderUseCase extends BaseUseCase<MyOrderEntity, RateMyOrderParams> {
         params.rating,
         comment: params.comment,
         photos: params.photos,
+        tags: params.tags,
       );
 }
 

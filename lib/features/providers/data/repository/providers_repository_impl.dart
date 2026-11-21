@@ -16,4 +16,9 @@ class ProvidersRepositoryImpl implements ProvidersRepository {
   Future<Either<Failure, List<ProviderPreviewEntity>>> search(String keywords) {
     return safeCall(() => _remote.search(keywords));
   }
+
+  @override
+  Future<Either<Failure, PortfolioPage>> getPortfolio(int providerId, int page) {
+    return safeCall(() => _remote.getPortfolio(providerId, page));
+  }
 }

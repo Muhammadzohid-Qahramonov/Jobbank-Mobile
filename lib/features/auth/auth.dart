@@ -2,6 +2,7 @@ export 'data/data_source/data_source.dart';
 export 'data/models/models.dart';
 export 'data/repository/repository.dart';
 export 'data/local/profile_extras_store.dart';
+export 'data/local/saved_accounts_store.dart';
 export 'domain/entities/entities.dart';
 export 'domain/repository/repository.dart';
 export 'domain/usecase/usecases.dart';

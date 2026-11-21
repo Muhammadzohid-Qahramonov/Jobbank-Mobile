@@ -29,7 +29,18 @@ class _NotificationTileState extends State<NotificationTile> {
       AppNotificationKind.masterAssigned => (svgs.addUser, c.primary),
       AppNotificationKind.orderCompleted => (svgs.tickSquareBold, c.success),
       AppNotificationKind.orderCancelled => (svgs.closeSmall, c.danger),
+      AppNotificationKind.serviceAvailable => (svgs.notificationBold, c.success),
     };
+  }
+
+  /// "Usta bo'shadi": xizmat serverdan olinadi va uning sahifasi ochiladi.
+  Future<void> _openService(int serviceId) async {
+    final result = await sl<GetServiceUseCase>()(serviceId);
+    if (!mounted) return;
+    result.fold(
+      (failure) => AppToast.error(context, failure.message),
+      (service) => context.push(AppRoutes.serviceDetail, extra: service),
+    );
   }
 
   /// Bugun — "5 daqiqa oldin", kecha — "Kecha, 18:40", avvalroq — "5-noyabr".
@@ -111,6 +122,7 @@ class _NotificationTileState extends State<NotificationTile> {
     }
 
     final link = NotificationLinks.locationOf(item.kind, item.orderNumber);
+    final serviceId = item.kind == AppNotificationKind.serviceAvailable ? item.serviceId : null;
     return Material(
       color: unread ? c.primary.withValues(alpha: 0.05) : c.surface,
       shape: RoundedRectangleBorder(
@@ -121,7 +133,17 @@ class _NotificationTileState extends State<NotificationTile> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: link == null ? null : () => context.push(link),
+        onTap: link == null && serviceId == null
+            ? null
+            : () {
+                // `POST /user/notifications/{id}/read`.
+                context.read<NotificationsBloc>().add(NotificationRead(item.id));
+                if (link != null) {
+                  context.push(link);
+                } else if (serviceId != null) {
+                  _openService(serviceId);
+                }
+              },
         // Figma v9 (1.5): o'qilmagan bildirishnoma — chap chetda 4 px ko'k chiziq.
         child: Stack(
           children: [

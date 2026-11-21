@@ -9,6 +9,9 @@ class UserModel extends UserEntity {
     super.role,
     super.status,
     super.isVerified,
+    super.email,
+    super.birthDate,
+    super.gender,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -20,6 +23,9 @@ class UserModel extends UserEntity {
       role: jsonStringOrNull(json['role']),
       status: jsonStringOrNull(json['status']),
       isVerified: jsonBool(json['is_verified']),
+      email: jsonStringOrNull(json['email']),
+      birthDate: jsonDate(json['birth_date']),
+      gender: jsonStringOrNull(json['gender']),
     );
   }
 }

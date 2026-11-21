@@ -8,3 +8,6 @@ export 'safe_call.dart';
 export 'web_options.dart';
 export 'region_resolver.dart';
 export 'profile_cache.dart';
+export 'app_config.dart';
+export 'public_stats.dart';
+export 'realtime_client.dart';

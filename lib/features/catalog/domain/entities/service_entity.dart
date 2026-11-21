@@ -74,11 +74,14 @@ class ServiceEntity extends Equatable {
   String get imageUrl => ApiConst.imageUrl(image);
 
   /// Galereyadagi rasmlar (asosiy rasm birinchi).
+  /// `image` nisbiy yo'l, `images[]` esa to'liq URL bo'lishi mumkin —
+  /// takrorlanmasligi uchun to'liq URL bo'yicha solishtiriladi.
   List<String> get gallery {
-    final main = image;
-    if (images.isEmpty) return main == null || main.isEmpty ? const [] : [main];
-    if (main == null || main.isEmpty || images.contains(main)) return images;
-    return [main, ...images];
+    final seen = <String>{};
+    return [
+      for (final path in [if (image != null && image!.isNotEmpty) image!, ...images])
+        if (path.isNotEmpty && seen.add(ApiConst.imageUrl(path))) path,
+    ];
   }
 
   PriceType get priceType {

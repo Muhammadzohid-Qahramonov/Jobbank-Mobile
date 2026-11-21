@@ -8,8 +8,11 @@ class OrderStartResult extends Equatable {
   /// Server qaytargan telefon (SMS shu raqamga yuborilgan).
   final String? phone;
 
-  const OrderStartResult({required this.needsVerification, this.phone});
+  /// Server yaratgan buyurtma ID (`data.order.id`) — raqami `JB-{id}`.
+  final int? orderId;
+
+  const OrderStartResult({required this.needsVerification, this.phone, this.orderId});
 
   @override
-  List<Object?> get props => [needsVerification, phone];
+  List<Object?> get props => [needsVerification, phone, orderId];
 }

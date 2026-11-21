@@ -45,9 +45,12 @@ class _OrderViewState extends State<_OrderView> {
   /// Buyurtma berilgan vaqt (muvaffaqiyat ekrani va "Buyurtmalarim" uchun).
   DateTime? _orderedAt;
 
-  // API: backend qaytargan buyurtma raqami bilan almashtiriladi.
-  late final String _orderNumber =
+  /// Server qaytargan raqam (`JB-{id}`); javobda bo'lmasa — vaqtinchalik.
+  String? _serverNumber;
+  int? _serverId;
+  late final String _localNumber =
       'JB-${20000 + DateTime.now().millisecondsSinceEpoch % 9000}';
+  String get _orderNumber => _serverNumber ?? _localNumber;
 
   bool get _guest => !context.read<AuthBloc>().state.isAuthenticated;
 
@@ -87,6 +90,9 @@ class _OrderViewState extends State<_OrderView> {
     if (!formValid || address == null) return;
     FocusScope.of(context).unfocus();
     final comment = _comment.text.trim();
+    // Manzil nuqtasi va xonadon ma'lumotlari ham yuboriladi.
+    final saved = _guest ? null : _address;
+    final point = _guest ? _picked?.point : saved?.point;
     context.read<OrderBloc>().add(
           OrderSubmitted(
             ServiceOrderParams(
@@ -96,6 +102,11 @@ class _OrderViewState extends State<_OrderView> {
               phone: PhoneUtils.toPlus998(_phone.text),
               comment: comment.isEmpty ? null : comment,
               guest: _guest,
+              lat: point?.latitude,
+              lng: point?.longitude,
+              apartment: saved?.apartment,
+              entrance: saved?.entrance,
+              floor: saved?.floor,
             ),
           ),
         );
@@ -125,6 +136,7 @@ class _OrderViewState extends State<_OrderView> {
     final lang = context.lang;
     final address = _address;
     context.read<MyOrdersBloc>().add(MyOrderAdded(MyOrderEntity(
+          id: _serverId,
           number: _orderNumber,
           status: MyOrderStatus.accepted,
           serviceTitle: service.titleOf(lang),
@@ -160,7 +172,16 @@ class _OrderViewState extends State<_OrderView> {
           (a.step != OrderStep.success && b.step == OrderStep.success),
       listener: (context, state) {
         if (state.step == OrderStep.success) {
+          final id = state.orderId;
+          if (id != null) {
+            _serverId = id;
+            _serverNumber = MyOrderApiMapper.numberOf(id);
+          }
+          final wasGuest = _guest;
           _onSuccess();
+          // Mehmon buyurtmasidan keyin server token bergan — sessiya
+          // yangilanadi (profil, buyurtmalar, sevimlilar serverdan).
+          if (wasGuest) context.read<AuthBloc>().add(const AuthCheckRequested());
         } else {
           AppToast.error(context, state.error ?? s.errorGeneric);
         }
@@ -185,6 +206,7 @@ class _OrderViewState extends State<_OrderView> {
               OrderStep.form => _buildForm(context, state),
               OrderStep.code => OtpCodeView(
                   phone: state.verifyPhone ?? state.params?.phone ?? '',
+                  length: AppConstants.authOtpLength,
                   loading: state.isLoading,
                   onConfirm: (code) =>
                       context.read<OrderBloc>().add(OrderCodeSubmitted(code)),

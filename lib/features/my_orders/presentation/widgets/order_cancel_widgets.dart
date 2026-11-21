@@ -56,9 +56,15 @@ class OrderCancelNote extends StatelessWidget {
     final byMaster = cancellation.byMaster;
     final accent = byMaster ? c.danger : c.textSecondary;
     final reason = cancellation.reason;
-    final text = byMaster
-        ? cancellation.comment
-        : (reason != null ? s.reasonLine(reason.shortOf(s)) : cancellation.comment);
+    final system = switch (cancellation.code) {
+      'no_response' => s.cancelNoResponse,
+      'no_providers' => s.cancelNoProviders,
+      _ => null,
+    };
+    final text = system ??
+        (byMaster
+            ? cancellation.comment
+            : (reason != null ? s.reasonLine(reason.shortOf(s)) : cancellation.comment));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(

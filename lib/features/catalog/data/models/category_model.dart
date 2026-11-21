@@ -14,6 +14,7 @@ class CategoryModel extends CategoryEntity {
     super.image,
     super.price,
     super.isFeatured,
+    super.servicesCount,
     super.children,
   });
 
@@ -31,6 +32,7 @@ class CategoryModel extends CategoryEntity {
       image: jsonStringOrNull(json['image']),
       price: jsonDoubleOrNull(json['price']),
       isFeatured: jsonBool(json['is_featured']),
+      servicesCount: jsonInt(json['services_count']),
       children: (json['children'] as List<dynamic>?)
               ?.whereType<Map>()
               .map((e) => CategoryModel.fromJson(Map<String, dynamic>.from(e)))
@@ -54,6 +56,7 @@ class CategoryModel extends CategoryEntity {
       image: entity.image,
       price: entity.price,
       isFeatured: entity.isFeatured,
+      servicesCount: entity.servicesCount,
       children: entity.children,
     );
   }
@@ -71,5 +74,6 @@ class CategoryModel extends CategoryEntity {
         'image': image,
         'price': price,
         'is_featured': isFeatured ? 1 : 0,
+        'services_count': servicesCount,
       };
 }

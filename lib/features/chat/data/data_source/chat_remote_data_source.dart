@@ -5,216 +5,235 @@ abstract interface class ChatRemoteDataSource {
 
   Future<List<ChatMessageEntity>> getMessages(String orderNumber);
 
+  /// Eskiroq xabarlar: `?before_id=` (eskidan yangiga tartiblangan).
+  Future<List<ChatMessageEntity>> getOlderMessages(String orderNumber, int beforeId);
+
   Future<ChatMessageEntity> sendMessage(SendChatMessageParams params);
+
+  /// Real vaqt: `private-order.{id}` → `message.sent`, `messages.read`.
+  Stream<ChatLiveEvent> watchMessages(String orderNumber);
+
+  /// Suhbatlar ro'yxati o'zgardi: `private-user.{id}` → `chat.updated`.
+  Stream<void> watchThreads();
 }
 
-/// Usta bilan chat (dizayn 5.8 / 5.9).
+/// Usta bilan chat (dizayn 5.8 / 5.9) — mobil API (🔒):
 ///
-/// STATIK REJIM: suhbatlar va xabarlar xotirada saqlanadi (ilova qayta
-/// ochilganda boshlang'ich holatga qaytadi).
+/// * Suhbatlar: `GET /user/chats` (`last_message`, `unread_count`, `peer`).
+/// * Xabarlar: `GET /user/orders/{id}/messages` (yangidan eskiga, sahifalab);
+///   ochilganda `POST .../messages/read`.
+/// * Yuborish: `POST /user/orders/{id}/messages` — `{text, client_id}` yoki
+///   multipart `text` + `files[]` (rasm / video, ≤ 5 ta) + `client_id`. Boshqa tomonga push va
+///   Pusher `private-order.{id}` / `message.sent` ketadi.
+///
+/// Mehmonda — suhbat yo'q.
 @LazySingleton(as: ChatRemoteDataSource)
 class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
-  // API ulanganda ishlatiladi (hozir statik rejim).
-  // ignore: unused_field
+  static const int _perPage = 50;
+
+  /// Eskiroq xabarlar sahifasi.
+  static const int olderPageSize = 30;
+
   final Dio _dio;
+  final AuthTokenStore _tokens;
+  final RealtimeClient _realtime;
 
-  ChatRemoteDataSourceImpl(this._dio);
+  ChatRemoteDataSourceImpl(this._dio, this._tokens, this._realtime);
 
-  List<ChatThreadEntity>? _threads;
-  final Map<String, List<ChatMessageEntity>> _messages = {};
-
-  static DateTime _at(int daysAgo, int hour, int minute) {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day - daysAgo, hour, minute);
+  @override
+  Stream<ChatLiveEvent> watchMessages(String orderNumber) async* {
+    final id = MyOrderApiMapper.idOf(orderNumber);
+    if (id == null || !await _tokens.hasToken()) return;
+    // Hodisadagi `is_mine` yuboruvchiga nisbatan hisoblanadi — o'zimizni
+    // `sender_id` bo'yicha aniqlaymiz.
+    final me = await _myId();
+    await for (final event in _realtime.privateEvents(
+      'private-order.$id',
+      const ['message.sent', 'messages.read'],
+    )) {
+      final payload = event.data;
+      if (event.event == 'messages.read') {
+        // `{order_id, reader_id, read_at, last_read_message_id}`.
+        final reader = jsonIntOrNull(payload['reader_id']);
+        final last = jsonIntOrNull(payload['last_read_message_id']);
+        if (last != null && (me == null || reader != me)) yield ChatLiveRead(last);
+        continue;
+      }
+      final raw = payload['message'] is Map ? jsonMap(payload['message']) : payload;
+      if (raw.isEmpty) continue;
+      final sender = jsonIntOrNull(raw['sender_id']);
+      final type = jsonStringOrNull(raw['sender_type']);
+      // `is_mine` yuboruvchiga nisbatan — `sender_id` / `sender_type` ishlatiladi.
+      final mine = me != null && sender != null ? sender == me : type == 'client';
+      // Suhbat ochiq — kelgan xabar o'qilgan.
+      if (!mine) _dio.post(ApiConst.orderMessagesRead(id)).ignore();
+      yield ChatLiveMessage(_message(raw, mine: mine));
+    }
   }
 
-  static String _hm(DateTime d) =>
-      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-
-  List<ChatThreadEntity> get _threadsOrInit => _threads ??= [
-        ChatThreadEntity(
-          orderNumber: 'JB-20482',
-          serviceTitle: "Suv isitgich o'rnatish",
-          status: MyOrderStatus.assigned,
-          masterName: 'Akmal Karimov',
-          masterId: 361,
-          masterPhone: '+998958893696',
-          specialty: 'Santexnik',
-          lastMessage: '',
-          lastFromMe: true,
-          lastPhotos: 2,
-          lastVideos: 1,
-          lastAt: _at(0, 15, 1),
-        ),
-        ChatThreadEntity(
-          orderNumber: 'JB-20471',
-          serviceTitle: 'Kir yuvish mashinasini ulash',
-          status: MyOrderStatus.inProgress,
-          masterName: 'Jamshid Rahimov',
-          masterId: 455,
-          masterPhone: '+998935556677',
-          specialty: 'Maishiy texnika',
-          lastMessage: 'Ishni boshladim, taxminan 1 soatda tugataman.',
-          lastAt: _at(0, 14, 20),
-          unread: 2,
-        ),
-        ChatThreadEntity(
-          orderNumber: 'JB-20476',
-          serviceTitle: "Rozetka va kalit o'rnatish",
-          status: MyOrderStatus.assigned,
-          masterName: 'Bobur Aliyev',
-          masterId: 412,
-          masterPhone: '+998901112233',
-          specialty: 'Elektrik',
-          lastMessage: 'Ertaga soat 10:00 da yetib boraman.',
-          lastAt: _at(1, 18, 12),
-          unread: 1,
-        ),
-        ChatThreadEntity(
-          orderNumber: 'JB-20410',
-          serviceTitle: 'Kvartirani umumiy tozalash',
-          status: MyOrderStatus.completed,
-          masterName: 'Dilshod Nazarov',
-          masterPhone: '+998977778899',
-          specialty: 'Tozalash',
-          lastMessage: 'Rahmat, yana murojaat qiling!',
-          lastAt: _at(3, 13, 5),
-        ),
-      ];
-
-  List<ChatMessageEntity> _seed(String number) {
-    ChatMessageEntity m(
-      ChatMessageKind kind,
-      String text,
-      DateTime at, [
-      List<ChatAttachment> attachments = const [],
-    ]) =>
-        ChatMessageEntity(
-          id: '$number-${at.millisecondsSinceEpoch}-${kind.name}-${text.length}',
-          kind: kind,
-          text: text,
-          sentAt: at,
-          attachments: attachments,
-        );
-    const photos = 'assets/images/services/photos';
-    switch (number) {
-      case 'JB-20482':
-        return [
-          m(ChatMessageKind.system, 'Bugun · Akmal Karimov biriktirildi · ${_hm(_at(0, 14, 55))}',
-              _at(0, 14, 55)),
-          m(ChatMessageKind.me,
-              'Assalomu alaykum! Suv isitgich 80 litrli, eski kranlar ham almashtirilsin.',
-              _at(0, 14, 56)),
-          m(ChatMessageKind.master,
-              'Va alaykum assalom! Kranlar va suv isitgich turgan joyning rasmini yubora olasizmi?',
-              _at(0, 14, 58)),
-          m(ChatMessageKind.me, 'Mana, eski kranlar va suv isitgich joyi', _at(0, 15, 1), const [
-            ChatAttachment(path: '$photos/water_heater_install.jpg'),
-            ChatAttachment(path: '$photos/shower_cabin.jpg'),
-            ChatAttachment(
-              path: '$photos/water_heater_repair.jpg',
-              isVideo: true,
-              duration: Duration(seconds: 24),
-            ),
-          ]),
-          m(ChatMessageKind.master,
-              "Rahmat, ko'rdim. Kerakli kranlarni olib, 15:30 da yetib boraman.", _at(0, 15, 3)),
-          m(ChatMessageKind.system, 'Ish boshlandi · 15:35', _at(0, 15, 35)),
-        ];
-      case 'JB-20471':
-        return [
-          m(ChatMessageKind.system, 'Bugun · Jamshid Rahimov biriktirildi · 08:52', _at(0, 8, 52)),
-          m(ChatMessageKind.master, "Assalomu alaykum! 09:20 da yetib boraman.", _at(0, 8, 55)),
-          m(ChatMessageKind.me, 'Yaxshi, kutaman.', _at(0, 8, 57)),
-          m(ChatMessageKind.system, 'Ish boshlandi · 09:20', _at(0, 9, 20)),
-          m(ChatMessageKind.master, 'Shlanglarni ham almashtirib qo\'yaman.', _at(0, 14, 18)),
-          m(ChatMessageKind.master, 'Ishni boshladim, taxminan 1 soatda tugataman.',
-              _at(0, 14, 20)),
-        ];
-      case 'JB-20476':
-        return [
-          m(ChatMessageKind.system, 'Kecha · Bobur Aliyev biriktirildi · 17:40', _at(1, 17, 40)),
-          m(ChatMessageKind.me, 'Assalomu alaykum! Qachon kela olasiz?', _at(1, 18, 2)),
-          m(ChatMessageKind.master, 'Ertaga soat 10:00 da yetib boraman.', _at(1, 18, 12)),
-        ];
-      case 'JB-20410':
-        return [
-          m(ChatMessageKind.system, 'Ish yakunlandi', _at(3, 13, 0)),
-          m(ChatMessageKind.me, 'Hammasi juda yaxshi, rahmat!', _at(3, 13, 3)),
-          m(ChatMessageKind.master, 'Rahmat, yana murojaat qiling!', _at(3, 13, 5)),
-        ];
+  @override
+  Stream<void> watchThreads() async* {
+    if (!await _tokens.hasToken()) return;
+    final me = await _myId();
+    if (me == null) return;
+    await for (final _ in _realtime.privateEvents('private-user.$me', const ['chat.updated'])) {
+      yield null;
     }
-    return [];
+  }
+
+  Future<int?> _myId() async {
+    try {
+      return jsonIntOrNull((await ProfileCache.user(_dio))['id']);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<List<ChatMessageEntity>> getOlderMessages(String orderNumber, int beforeId) async {
+    final id = MyOrderApiMapper.idOf(orderNumber);
+    if (id == null || !await _tokens.hasToken()) return const [];
+    return dioGuard(() async {
+      final response = await _dio.get(
+        ApiConst.orderMessages(id),
+        queryParameters: {'before_id': beforeId, 'per_page': olderPageSize},
+      );
+      final data = jsonMap(_data(response.data));
+      return [
+        for (final item in jsonList(data['messages'])) _message(jsonMap(item)),
+      ]..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+    });
   }
 
   @override
   Future<List<ChatThreadEntity>> getThreads() async {
-    // API: backend ulanganda quyidagini yoqing va statik qismni olib tashlang.
-    // return dioGuard(() async {
-    //   final response = await _dio.get(ApiConst.chats);
-    //   return jsonList(response.data).map(ChatThreadModel.fromJson).toList();
-    // });
-
-    // STATIK:
-    await StaticMode.delay(300);
-    final items = [..._threadsOrInit]..sort((a, b) => b.lastAt.compareTo(a.lastAt));
-    return items;
+    if (!await _tokens.hasToken()) return const [];
+    return dioGuard(() async {
+      final response = await _dio.get(ApiConst.userChats);
+      final data = _data(response.data);
+      final list = data is List
+          ? data
+          : jsonList(jsonMap(data)['chats'] ?? jsonMap(data)['threads'] ?? jsonMap(data)['items']);
+      final items = [for (final item in list) _thread(jsonMap(item))]
+        ..sort((a, b) => b.lastAt.compareTo(a.lastAt));
+      return items;
+    });
   }
 
   @override
   Future<List<ChatMessageEntity>> getMessages(String orderNumber) async {
-    // API: backend ulanganda quyidagini yoqing va statik qismni olib tashlang.
-    // return dioGuard(() async {
-    //   final response = await _dio.get(ApiConst.chatMessages(orderNumber));
-    //   return jsonList(response.data).map(ChatMessageModel.fromJson).toList();
-    // });
-
-    // STATIK:
-    await StaticMode.delay(300);
-    final messages = _messages.putIfAbsent(orderNumber, () => _seed(orderNumber));
-    // Ochilgan suhbat o'qilgan hisoblanadi.
-    _threads = [
-      for (final t in _threadsOrInit)
-        t.orderNumber == orderNumber ? t.copyWith(unread: 0) : t,
-    ];
-    return List.unmodifiable(messages);
+    final id = MyOrderApiMapper.idOf(orderNumber);
+    if (id == null || !await _tokens.hasToken()) return const [];
+    return dioGuard(() async {
+      final response = await _dio.get(
+        ApiConst.orderMessages(id),
+        queryParameters: {'per_page': _perPage, ApiConst.pPage: 1},
+      );
+      final data = jsonMap(_data(response.data));
+      final messages = [
+        for (final item in jsonList(data['messages'])) _message(jsonMap(item)),
+      ]..sort((a, b) => a.sentAt.compareTo(b.sentAt)); // eskidan yangiga
+      // Ochilgan suhbat — o'qilgan (xato bo'lsa ham ro'yxat ko'rsatiladi).
+      _dio.post(ApiConst.orderMessagesRead(id)).ignore();
+      return messages;
+    });
   }
 
   @override
-  Future<ChatMessageEntity> sendMessage(SendChatMessageParams params) async {
-    // API: backend ulanganda quyidagini yoqing va statik qismni olib tashlang.
-    // return dioGuard(() async {
-    //   final response = await _dio.post(
-    //     ApiConst.chatMessages(params.orderNumber),
-    //     data: {'text': params.text},
-    //   );
-    //   return ChatMessageModel.fromJson(jsonMap(response.data));
-    // });
+  Future<ChatMessageEntity> sendMessage(SendChatMessageParams params) {
+    final id = MyOrderApiMapper.idOf(params.orderNumber);
+    if (id == null) {
+      return Future.error(ServerException(AppErrors.orderNotFound, statusCode: 404));
+    }
+    return dioGuard(() async {
+      final files = params.attachments.where((a) => !a.isAsset && !a.isNetwork).toList();
+      final Object body;
+      final clientId = params.clientId;
+      if (files.isEmpty) {
+        body = {'text': params.text, if (clientId != null) 'client_id': clientId};
+      } else {
+        body = FormData.fromMap({
+          if (params.text.trim().isNotEmpty) 'text': params.text.trim(),
+          if (clientId != null) 'client_id': clientId,
+          'files': [
+            for (final f in files.take(5))
+              await MultipartFile.fromFile(f.path, filename: f.path.split('/').last),
+          ],
+        }, ListFormat.multiCompatible);
+      }
+      final response = await _dio.post(ApiConst.orderMessages(id), data: body);
+      return _message(jsonMap(_data(response.data)));
+    });
+  }
 
-    // STATIK:
-    await StaticMode.delay(150);
-    final now = DateTime.now();
-    final message = ChatMessageEntity(
-      id: '${params.orderNumber}-${now.microsecondsSinceEpoch}',
-      kind: ChatMessageKind.me,
-      text: params.text,
-      sentAt: now,
-      // API: fayllar avval yuklanadi (multipart), keyin URL'lari yuboriladi.
-      attachments: params.attachments,
+  // ==================== MAPPING ====================
+
+  static String? _thumb(dynamic value) {
+    final raw = jsonStringOrNull(value)?.trim();
+    return raw == null || raw.isEmpty ? null : ApiConst.imageUrl(raw);
+  }
+
+  static ChatMessageEntity _message(Map<String, dynamic> json, {bool? mine}) {
+    final isMine = mine ?? jsonBool(json['is_mine']);
+    final sender = jsonIntOrNull(json['sender_id']);
+    final system = !isMine &&
+        (json['sender_type'] == 'system' || (sender == null && json['type'] == 'system'));
+    return ChatMessageEntity(
+      id: '${json['id'] ?? DateTime.now().microsecondsSinceEpoch}',
+      kind: system
+          ? ChatMessageKind.system
+          : (isMine ? ChatMessageKind.me : ChatMessageKind.master),
+      text: jsonString(json['text']),
+      isRead: jsonBool(json['is_read']),
+      clientId: jsonStringOrNull(json['client_id']),
+      sentAt: jsonDate(json['created_at'])?.toLocal() ?? DateTime.now(),
+      attachments: [
+        for (final f in jsonList(json['files']))
+          ChatAttachment(
+            path: ApiConst.imageUrl(jsonString(jsonMap(f)['url'] ?? jsonMap(f)['path'])),
+            isVideo: jsonString(jsonMap(f)['type']) == 'video',
+            // Video: `thumbnail_url` (480 px JPEG) va `duration` (soniya).
+            thumbnail: _thumb(jsonMap(f)['thumbnail_url']),
+            duration: switch (jsonDoubleOrNull(jsonMap(f)['duration'])) {
+              final sec? when sec > 0 => Duration(milliseconds: (sec * 1000).round()),
+              _ => null,
+            },
+          ),
+      ],
     );
-    _messages.putIfAbsent(params.orderNumber, () => _seed(params.orderNumber)).add(message);
-    _threads = [
-      for (final t in _threadsOrInit)
-        t.orderNumber == params.orderNumber
-            ? t.copyWith(
-                lastMessage: params.text,
-                lastFromMe: true,
-                lastPhotos: params.attachments.where((a) => !a.isVideo).length,
-                lastVideos: params.attachments.where((a) => a.isVideo).length,
-                lastAt: now,
-              )
-            : t,
-    ];
-    return message;
+  }
+
+  static ChatThreadEntity _thread(Map<String, dynamic> json) {
+    final order = jsonMap(json['order']);
+    final orderId = jsonInt(json['order_id'] ?? order['id']);
+    final peer = jsonMap(json['peer'] ?? json['provider']);
+    final last = jsonMap(json['last_message']);
+    final service = jsonMap(json['service'] ?? order['service']);
+    final files = jsonList(last['files']).map(jsonMap).toList();
+    final phone = jsonString(peer['phone']);
+    return ChatThreadEntity(
+      orderNumber: MyOrderApiMapper.numberOf(orderId),
+      serviceTitle: jsonString(service['title'] ?? service['title_uz'] ?? json['title']),
+      status: MyOrderApiMapper.statusOf(jsonString(json['status'] ?? order['status'], 'accepted')),
+      masterName: jsonString(peer['full_name'] ?? peer['name']),
+      masterId: jsonIntOrNull(peer['id']),
+      masterPhone: phone.contains('*') ? '' : phone,
+      specialty: jsonString(peer['profession'] ?? jsonMap(json['category'])['title']),
+      verified: jsonBool(peer['is_verified'], true),
+      lastMessage: jsonString(last['text']),
+      lastFromMe: jsonBool(last['is_mine']),
+      lastPhotos: files.where((f) => jsonString(f['type']) != 'video').length,
+      lastVideos: files.where((f) => jsonString(f['type']) == 'video').length,
+      lastAt: jsonDate(last['created_at'] ?? json['updated_at'])?.toLocal() ?? DateTime.now(),
+      unread: jsonInt(json['unread_count']),
+    );
+  }
+
+  dynamic _data(dynamic body) {
+    final map = jsonMap(body);
+    if (map['success'] == false) {
+      throw ServerException(jsonStringOrNull(map['message']) ?? AppErrors.server);
+    }
+    return map['data'];
   }
 }

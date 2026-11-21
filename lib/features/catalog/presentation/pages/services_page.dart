@@ -160,23 +160,24 @@ class _ServicesViewState extends State<_ServicesView> {
         ),
       ),
     );
-    if (result != null) setState(() => _sort = result);
+    if (result == null || result == _sort || !mounted) return;
+    setState(() => _sort = result);
+    // Tartib serverda (`sort`): butun ro'yxat qaytadan, birinchi sahifadan.
+    final bloc = context.read<ServicesBloc>();
+    bloc.add(ServicesStarted(
+      categoryId: bloc.state.categoryId,
+      keywords: bloc.state.keywords,
+      filter: bloc.state.filter.withSort(switch (result) {
+        _ServicesSort.popular => 'popular',
+        _ServicesSort.cheap => 'price_asc',
+        _ServicesSort.expensive => 'price_desc',
+      }),
+    ));
   }
 
-  List<ServiceEntity> _visible(List<ServiceEntity> all) {
-    final list = _subId == null
-        ? List<ServiceEntity>.of(all)
-        : all.where((e) => e.subCategoryId == _subId).toList();
-    switch (_sort) {
-      case _ServicesSort.popular:
-        break;
-      case _ServicesSort.cheap:
-        list.sort((a, b) => a.price.compareTo(b.price));
-      case _ServicesSort.expensive:
-        list.sort((a, b) => b.price.compareTo(a.price));
-    }
-    return list;
-  }
+  List<ServiceEntity> _visible(List<ServiceEntity> all) => _subId == null
+      ? all
+      : all.where((e) => e.subCategoryId == _subId).toList();
 
   @override
   Widget build(BuildContext context) {
@@ -472,7 +473,8 @@ class _FilterButton extends StatelessWidget {
     servicesBloc.add(ServicesStarted(
       categoryId: servicesBloc.state.categoryId,
       keywords: servicesBloc.state.keywords,
-      filter: result,
+      // Filtr oynasi tartibni bilmaydi — joriy tartib saqlanadi.
+      filter: result.withSort(current.filter.sort),
     ));
   }
 

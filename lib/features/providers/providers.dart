@@ -1,7 +1,6 @@
 export 'data/data_source/data_source.dart';
 export 'data/models/models.dart';
 export 'data/repository/repository.dart';
-export 'data/static/providers_static_data.dart';
 export 'domain/entities/entities.dart';
 export 'domain/repository/repository.dart';
 export 'domain/usecase/usecases.dart';

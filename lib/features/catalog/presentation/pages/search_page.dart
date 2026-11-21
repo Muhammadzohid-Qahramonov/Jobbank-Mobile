@@ -298,12 +298,23 @@ class _Suggestions extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final q in s.popularQueryList) AppChip(label: q, onTap: () => onSelected(q)),
-          ],
+        // `GET /public/search/popular` (sessiyada bir marta); xatoda — ilovadagi ro'yxat.
+        FutureBuilder<List<String>>(
+          future: _popularQueries(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const SizedBox(height: 32);
+            }
+            final items = snapshot.data;
+            final list = (items == null || items.isEmpty) ? s.popularQueryList : items;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final q in list) AppChip(label: q, onTap: () => onSelected(q)),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 24),
         Text(s.byCategories, style: sectionTitle),
@@ -508,3 +519,14 @@ class _ResultsHeader extends StatelessWidget {
     );
   }
 }
+
+/// Ommabop qidiruvlar bir marta olinadi (data source ham keshlaydi).
+Future<List<String>>? _popularFuture;
+
+Future<List<String>> _popularQueries() => _popularFuture ??=
+    sl<GetPopularSearchesUseCase>()(const NoParams()).then(
+      (result) => result.fold((_) {
+        _popularFuture = null; // keyingi ochilishda qayta urinadi
+        return const <String>[];
+      }, (items) => items),
+    );

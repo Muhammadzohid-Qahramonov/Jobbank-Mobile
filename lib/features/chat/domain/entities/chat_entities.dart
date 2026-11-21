@@ -12,7 +12,15 @@ class ChatAttachment extends Equatable {
   /// Video davomiyligi (ma'lum bo'lsa).
   final Duration? duration;
 
-  const ChatAttachment({required this.path, this.isVideo = false, this.duration});
+  /// Video muqovasi (serverdan `thumbnail_url`).
+  final String? thumbnail;
+
+  const ChatAttachment({
+    required this.path,
+    this.isVideo = false,
+    this.duration,
+    this.thumbnail,
+  });
 
   bool get isAsset => path.startsWith('assets/');
   bool get isNetwork => path.startsWith('http');
@@ -25,8 +33,11 @@ class ChatAttachment extends Equatable {
   }
 
   @override
-  List<Object?> get props => [path, isVideo, duration];
+  List<Object?> get props => [path, isVideo, duration, thumbnail];
 }
+
+/// Yuborish holati (faqat o'zimizning xabarlar).
+enum ChatSendStatus { sent, sending, failed }
 
 /// Chatdagi bitta xabar (dizayn 5.9).
 class ChatMessageEntity extends Equatable {
@@ -38,16 +49,60 @@ class ChatMessageEntity extends Equatable {
   /// Rasm/video (ko'pi bilan 3 ta).
   final List<ChatAttachment> attachments;
 
+  /// Qarshi tomon o'qidimi (`is_read`) — "✓✓".
+  final bool isRead;
+
+  /// Yuborilmoqda / xato (serverga yetmagan xabar, `local-` ID bilan).
+  final ChatSendStatus sendStatus;
+
+  /// Ilova bergan ID (`client_id`) — vaqtinchalik xabarni server xabari bilan
+  /// aniq almashtirish uchun.
+  final String? clientId;
+
   const ChatMessageEntity({
     required this.id,
     required this.kind,
     required this.text,
     required this.sentAt,
     this.attachments = const [],
+    this.isRead = false,
+    this.sendStatus = ChatSendStatus.sent,
+    this.clientId,
   });
 
+  bool get isLocal => id.startsWith('local-');
+
+  ChatMessageEntity copyWith({bool? isRead, ChatSendStatus? sendStatus}) => ChatMessageEntity(
+        id: id,
+        kind: kind,
+        text: text,
+        sentAt: sentAt,
+        attachments: attachments,
+        isRead: isRead ?? this.isRead,
+        sendStatus: sendStatus ?? this.sendStatus,
+        clientId: clientId,
+      );
+
   @override
-  List<Object?> get props => [id, kind, text, sentAt, attachments];
+  List<Object?> get props => [id, kind, text, sentAt, attachments, isRead, sendStatus, clientId];
+}
+
+/// Real vaqt hodisasi: yangi xabar yoki "o'qildi".
+sealed class ChatLiveEvent {
+  const ChatLiveEvent();
+}
+
+class ChatLiveMessage extends ChatLiveEvent {
+  final ChatMessageEntity message;
+
+  const ChatLiveMessage(this.message);
+}
+
+/// Qarshi tomon `lastReadId` gacha bo'lgan xabarlarimizni o'qidi.
+class ChatLiveRead extends ChatLiveEvent {
+  final int lastReadId;
+
+  const ChatLiveRead(this.lastReadId);
 }
 
 /// "Xabarlar" ro'yxatidagi suhbat (dizayn 5.8) — har bir buyurtma bo'yicha

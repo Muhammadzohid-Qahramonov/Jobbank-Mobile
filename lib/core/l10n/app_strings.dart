@@ -314,6 +314,16 @@ class AppStrings {
   String get providerProfile => tr('providerProfile');
   String get viewProfile => tr('viewProfile');
   String get aboutProvider => tr('aboutProvider');
+  String get portfolio => tr('portfolio');
+  String get providerBusy => tr('providerBusy');
+  String get chatClosed => tr('chatClosed');
+  String get cancelNoResponse => tr('cancelNoResponse');
+  String get cancelNoProviders => tr('cancelNoProviders');
+  String get statusInConversation => tr('statusInConversation');
+  String get statusRejected => tr('statusRejected');
+  String get chatSendFailed => tr('chatSendFailed');
+  String get chatFileTooLarge => tr('chatFileTooLarge');
+  String get quickGuestHint => tr('quickGuestHint');
   String get reviews => tr('reviews');
   String reviewsCount(int count) => tr('reviewsCount', namedArgs: {'count': '$count'});
   String get noReviews => tr('noReviews');
@@ -704,6 +714,7 @@ class AppStrings {
   String versionLabel(String v) => tr('versionLabel', namedArgs: {'v': v});
   String get loadingData => tr('loadingData');
   String get loading => tr('loading');
+  String get mapUnavailableSimulator => tr('mapUnavailableSimulator');
   String get noInternetHint => tr('noInternetHint');
   String get newVersionTitle => tr('newVersionTitle');
   String newVersionText(String v) => tr('newVersionText', namedArgs: {'v': v});

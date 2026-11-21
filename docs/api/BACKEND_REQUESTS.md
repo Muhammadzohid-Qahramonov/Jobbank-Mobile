@@ -10,6 +10,16 @@ uni serverga ulash uchun backenddan nima kerak.
 - 🔒 — Sanctum Bearer token kerak.
 - **Hozir:** — ilovadagi vaqtinchalik yechim.
 
+> **Holat (2026-11-19):** ro'yxatdagi 24 ta ishdan 22 tasi backendda bajarildi
+> va ilovaga ulandi. Qolganlar:
+> - **17 — "Xabar bering":** obuna saqlanadi, lekin usta bo'shaganda push
+>   yuborish triggeri hali ulanmagan.
+> - **13 — `app-config`:** faqat `support_phone` to'ldirilgan; `store_url`,
+>   `support_email`, `telegram` — `null`.
+> - Mehmon buyurtmasi va mehmon uchun AI yordamchi — mahsulot qarori kutilmoqda.
+>
+> Ilova tomonida: push uchun Firebase (FCM) va chat uchun Pusher hali ulanmagan.
+
 ## Qisqa ro'yxat (muhimlik bo'yicha)
 
 | # | Ish | Bo'lim | Navbat |

@@ -55,9 +55,17 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<Failure, Unit>> deleteAccount() {
+  Future<Either<Failure, Unit>> sendDeleteAccountCode() {
     return safeCall(() async {
-      await _remote.deleteAccount();
+      await _remote.sendDeleteAccountCode();
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> deleteAccount(String code) {
+    return safeCall(() async {
+      await _remote.deleteAccount(code);
       return unit;
     });
   }

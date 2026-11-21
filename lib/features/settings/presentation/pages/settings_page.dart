@@ -16,10 +16,31 @@ class _SettingsPageState extends State<SettingsPage> {
 
   late bool _push = _prefs.getBool(key: _pushKey) ?? true;
 
-  void _setPush(bool value) {
+  UserSettingsRemoteDataSource get _remote => sl<UserSettingsRemoteDataSource>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Kirgan foydalanuvchida server qiymati (boshqa qurilmada o'zgargan bo'lishi mumkin).
+    _remote.pushEnabled().then((value) {
+      if (value == null || !mounted || value == _push) return;
+      setState(() => _push = value);
+      _prefs.setBool(key: _pushKey, value: value);
+    });
+  }
+
+  /// Optimistik: darhol o'zgaradi, server xato bersa qaytadi.
+  Future<void> _setPush(bool value) async {
     setState(() => _push = value);
-    // API: push-bildirishnomalar sozlamasi serverga ham yuboriladi.
     _prefs.setBool(key: _pushKey, value: value);
+    try {
+      await _remote.setPushEnabled(value);
+    } on AppException catch (e) {
+      if (!mounted) return;
+      setState(() => _push = !value);
+      _prefs.setBool(key: _pushKey, value: !value);
+      AppToast.error(context, e.message);
+    }
   }
 
   @override

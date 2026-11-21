@@ -1,1 +1,1 @@
-export 'catalog_static_data.dart';
+export 'fallback_banners.dart';

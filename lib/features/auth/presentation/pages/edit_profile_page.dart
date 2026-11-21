@@ -13,7 +13,17 @@ class EditProfilePage extends StatefulWidget {
 class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
   final _store = sl<ProfileExtrasStore>();
-  late ProfileExtras _extras = _store.read();
+  /// Email, tug'ilgan sana, jins — serverdagi qiymat (bo'lsa), aks holda
+  /// qurilmada saqlangani.
+  late ProfileExtras _extras = () {
+    final local = _store.read();
+    final user = context.read<AuthBloc>().state.user;
+    return local.copyWith(
+      email: (user?.email ?? '').isNotEmpty ? user!.email : null,
+      birthDate: user?.birthDate,
+      gender: user?.gender,
+    );
+  }();
   late final TextEditingController _name = TextEditingController(
     text: context.read<AuthBloc>().state.user?.fullName ?? '',
   );
@@ -103,21 +113,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
     if (!ok || !mounted) return;
 
+    // 1) SMS kod (`POST /user/security/account/send-code`).
     setState(() => _deleting = true);
-    final result = await sl<DeleteAccountUseCase>()(const NoParams());
+    final sent = await sl<SendDeleteAccountCodeUseCase>()(const NoParams());
     if (!mounted) return;
     setState(() => _deleting = false);
+    final failure = sent.fold((f) => f, (_) => null);
+    if (failure != null) {
+      AppToast.error(context, failure.message);
+      return;
+    }
 
-    result.fold(
-      (failure) => AppToast.error(context, failure.message),
-      (_) async {
-        await _store.save(const ProfileExtras());
-        if (!mounted) return;
-        AppToast.success(context, context.s.accountDeleted);
-        // Sessiya tozalanadi va ilova splash sahifasiga qaytadi (main.dart).
-        context.read<AuthBloc>().add(const AuthLogoutRequested());
-      },
-    );
+    // 2) Kod bilan o'chirish (`DELETE /user/security/account {code}`).
+    final phone = context.read<AuthBloc>().state.user?.phone ?? '';
+    final deleted = await _DeleteAccountCodeSheet.show(context, phone: phone);
+    if (deleted != true || !mounted) return;
+    await _store.save(const ProfileExtras());
+    if (!mounted) return;
+    AppToast.success(context, context.s.accountDeleted);
+    // Sessiya tozalanadi va ilova splash sahifasiga qaytadi (main.dart).
+    context.read<AuthBloc>().add(const AuthLogoutRequested());
   }
 
   Future<void> _save() async {
@@ -125,12 +140,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
 
-    // Ism va rasm — serverga; email, tug'ilgan sana, jins — lokal.
+    // Hammasi serverga (`PUT /user/profile`); qurilmada ham nusxa qoladi.
+    final email = _email.text.trim();
     final result = await sl<UpdateProfileUseCase>()(
       UpdateProfileParams(
         fullName: _name.text.trim(),
         avatarPath: _pickedAvatar,
         removeAvatar: _removeAvatar,
+        email: email.isEmpty ? null : email,
+        birthDate: _extras.birthDate,
+        gender: _extras.gender,
       ),
     );
     if (!mounted) return;
@@ -529,6 +548,66 @@ class _GenderOption extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Hisobni o'chirishni SMS kod bilan tasdiqlash oynasi. `true` — o'chirildi.
+class _DeleteAccountCodeSheet extends StatefulWidget {
+  final String phone;
+
+  const _DeleteAccountCodeSheet({required this.phone});
+
+  static Future<bool?> show(BuildContext context, {required String phone}) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _DeleteAccountCodeSheet(phone: phone),
+    );
+  }
+
+  @override
+  State<_DeleteAccountCodeSheet> createState() => _DeleteAccountCodeSheetState();
+}
+
+class _DeleteAccountCodeSheetState extends State<_DeleteAccountCodeSheet> {
+  bool _loading = false;
+
+  Future<void> _confirm(String code) async {
+    setState(() => _loading = true);
+    final result = await sl<DeleteAccountUseCase>()(code);
+    if (!mounted) return;
+    setState(() => _loading = false);
+    result.fold(
+      (failure) => AppToast.error(context, failure.message),
+      (_) => Navigator.of(context).pop(true),
+    );
+  }
+
+  Future<void> _resend() async {
+    final result = await sl<SendDeleteAccountCodeUseCase>()(const NoParams());
+    if (!mounted) return;
+    result.fold((failure) => AppToast.error(context, failure.message), (_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final local = PhoneUtils.local9(widget.phone);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: OtpCodeView(
+          phone: local.length == 9 ? PhoneUtils.pretty(PhoneUtils.toPlus998(local)) : widget.phone,
+          length: AppConstants.authOtpLength,
+          loading: _loading,
+          buttonLabel: context.s.deleteAccount,
+          onConfirm: _confirm,
+          onResend: _resend,
         ),
       ),
     );

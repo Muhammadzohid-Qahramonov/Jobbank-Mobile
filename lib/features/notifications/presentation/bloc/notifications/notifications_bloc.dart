@@ -5,40 +5,57 @@ part 'notifications_state.dart';
 
 /// Ilova darajasida: 🔔 badge'i va bildirishnomalar sahifasi.
 ///
-/// Bildirishnomalar mijoz buyurtmalaridan tuziladi: main.dart'dagi listener
-/// [MyOrdersBloc] holati o'zgarganda [NotificationsOrdersChanged] yuboradi —
-/// alohida server so'rovi yo'q.
+/// Ro'yxat `GET /user/notifications` dan: sessiya aniqlanganda (main.dart),
+/// sahifa ochilganda va pull-to-refresh da. Mehmonda — bo'sh.
 @injectable
 class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
-  final BuildOrderNotificationsUseCase _build;
-  final MarkNotificationsReadUseCase _markRead;
+  final GetNotificationsUseCase _get;
+  final MarkNotificationsReadUseCase _markAll;
+  final MarkNotificationReadUseCase _markOne;
 
-  NotificationsBloc(this._build, this._markRead) : super(const NotificationsState()) {
-    on<NotificationsOrdersChanged>(_onOrdersChanged);
+  NotificationsBloc(this._get, this._markAll, this._markOne)
+      : super(const NotificationsState()) {
+    on<NotificationsStarted>(_onStarted);
     on<NotificationsAllRead>(_onAllRead);
+    on<NotificationRead>(_onRead);
   }
 
-  void _onOrdersChanged(
-    NotificationsOrdersChanged event,
+  Future<void> _onStarted(
+    NotificationsStarted event,
     Emitter<NotificationsState> emit,
-  ) {
-    emit(state.copyWith(
-      status: event.status,
-      items: _build(event.orders),
-      error: event.error,
-    ));
+  ) async {
+    if (state.status == RequestStatus.loading) return;
+    emit(state.copyWith(status: RequestStatus.loading));
+    final result = await _get(const NoParams());
+    result.fold(
+      (failure) => emit(state.copyWith(status: RequestStatus.failure, error: failure.message)),
+      (page) => emit(state.copyWith(
+        status: RequestStatus.success,
+        items: page.items,
+        unread: page.unreadCount,
+      )),
+    );
   }
 
-  /// Optimistik: darhol o'qilgan, so'ng qurilmada saqlanadi.
+  /// Optimistik: darhol o'qilgan, so'ng serverga. Xatoda keyingi
+  /// yuklanishda server holati qaytadi.
   Future<void> _onAllRead(
     NotificationsAllRead event,
     Emitter<NotificationsState> emit,
   ) async {
-    final unread = state.items.where((n) => !n.isRead).toList();
-    if (unread.isEmpty) return;
+    if (state.unreadCount == 0) return;
     emit(state.copyWith(
       items: [for (final n in state.items) n.isRead ? n : n.copyWith(isRead: true)],
+      unread: 0,
     ));
-    await _markRead(unread);
+    await _markAll(const NoParams());
+  }
+
+  Future<void> _onRead(NotificationRead event, Emitter<NotificationsState> emit) async {
+    final index = state.items.indexWhere((n) => n.id == event.id);
+    if (index < 0 || state.items[index].isRead) return;
+    final items = List.of(state.items)..[index] = state.items[index].copyWith(isRead: true);
+    emit(state.copyWith(items: items, unread: (state.unreadCount - 1).clamp(0, 1 << 30)));
+    await _markOne(event.id);
   }
 }

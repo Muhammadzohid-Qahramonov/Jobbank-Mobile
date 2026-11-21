@@ -11,6 +11,11 @@ class PhoneField extends StatefulWidget {
   final bool divider;
   final ValueChanged<String>? onSubmitted;
 
+  /// Faqat o'qish (masalan, profildagi raqam — "Tahrirlash" bosilguncha).
+  final bool readOnly;
+  final Widget? suffix;
+  final FocusNode? focusNode;
+
   const PhoneField({
     super.key,
     required this.controller,
@@ -18,6 +23,9 @@ class PhoneField extends StatefulWidget {
     this.textInputAction = TextInputAction.next,
     this.divider = false,
     this.onSubmitted,
+    this.readOnly = false,
+    this.suffix,
+    this.focusNode,
   });
 
   @override
@@ -40,6 +48,9 @@ class _PhoneFieldState extends State<PhoneField> {
       keyboardType: TextInputType.phone,
       textInputAction: widget.textInputAction,
       onSubmitted: widget.onSubmitted,
+      readOnly: widget.readOnly,
+      suffix: widget.suffix,
+      focusNode: widget.focusNode,
       inputFormatters: [_mask],
       prefix: Padding(
         padding: const EdgeInsets.only(left: 14, right: 8),

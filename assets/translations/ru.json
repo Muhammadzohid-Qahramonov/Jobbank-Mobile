@@ -1,6 +1,16 @@
 {
   "about": "О нас",
   "aboutProvider": "О мастере",
+  "cancelNoResponse": "Мастер не ответил",
+  "cancelNoProviders": "Свободный мастер не найден",
+  "statusInConversation": "Мастер на связи",
+  "statusRejected": "Отклонён",
+  "chatSendFailed": "Не отправлено — нажмите, чтобы повторить",
+  "chatFileTooLarge": "Размер файла не должен превышать 20 МБ",
+  "chatClosed": "Заказ отменён — чат закрыт.",
+  "quickGuestHint": "Чтобы следить за заявкой, войдите в приложение с этим номером.",
+  "portfolio": "Портфолио",
+  "providerBusy": "Сейчас занят",
   "aboutSubtitle": "Jobbank.uz — узнайте больше о нашей миссии, ценностях и команде, стоящей за проектом.",
   "acceptTerms": "Я прочитал и принимаю договор пользования",
   "acceptedSearching": "Принят · ищем мастера",
@@ -648,5 +658,6 @@
   "errOrderNotFound": "Заказ не найден",
   "errCancelUnavailable": "Отмена заказа пока недоступна",
   "errProviderNotFound": "Специалист не найден",
-  "errLoginToOrder": "Войдите в аккаунт, чтобы оформить заказ"
+  "errLoginToOrder": "Войдите в аккаунт, чтобы оформить заказ",
+  "mapUnavailableSimulator": "Карта не работает в симуляторе iOS. Выберите адрес через поиск или проверьте на реальном устройстве."
 }

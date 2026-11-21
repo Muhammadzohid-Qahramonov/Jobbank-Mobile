@@ -60,7 +60,12 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     auth.add(const AuthCheckRequested());
 
     _progress.reset();
-    await Future.wait<void>([_progress.forward(), sessionChecked]);
+    await Future.wait<void>([
+      _progress.forward(),
+      sessionChecked,
+      // Minimal versiya, kontaktlar va havolalar (`GET /public/app-config`).
+      AppConfig.load(sl<Dio>()).timeout(const Duration(seconds: 8), onTimeout: () {}),
+    ]);
     if (!mounted) return;
 
     if (await _needsUpdate()) {
@@ -82,9 +87,8 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     }
   }
 
-  /// API: backend'dan minimal versiya olinadi va joriy versiya bilan
-  /// solishtiriladi. STATIK: yangilanish talab qilinmaydi.
-  Future<bool> _needsUpdate() async => false;
+  /// `app-config`: `force_update` yoki joriy versiya `min_version` dan past.
+  Future<bool> _needsUpdate() async => AppConfig.needsUpdate(AppConstants.appVersionShort);
 
   @override
   Widget build(BuildContext context) {
@@ -416,7 +420,7 @@ abstract final class ForceUpdateSheet {
                   AppButton(
                     label: s.update,
                     onPressed: () => sl<UrlLauncherService>().launchInBrowser(
-                      Platform.isIOS ? AppConstants.appStoreUrl : AppConstants.playStoreUrl,
+                      AppConfig.storeUrl,
                     ),
                   ),
                   const SizedBox(height: 12),

@@ -67,6 +67,7 @@ class ProviderProfileModel extends ProviderProfileEntity {
     super.specialties,
     super.services,
     super.reviews,
+    super.portfolio,
   });
 
   /// `GET /api/providers/{id}` javobi.
@@ -87,6 +88,22 @@ class ProviderProfileModel extends ProviderProfileEntity {
       specialties: _list(json['specialties'], CategoryModel.fromJson),
       services: _list(json['services'], ServiceModel.fromJson),
       reviews: _list(json['reviews'], ReviewModel.fromJson),
+      portfolio: [
+        for (final item in jsonList(json['portfolio']))
+          if (item is Map) portfolioItemFromJson(jsonMap(item)),
+      ],
     );
   }
 }
+
+/// `{id, title, description, images[], created_at}` (rasmlar — to'liq URL).
+PortfolioItemEntity portfolioItemFromJson(Map<String, dynamic> json) => PortfolioItemEntity(
+      id: jsonInt(json['id']),
+      title: jsonString(json['title']).trim(),
+      description: jsonString(json['description']).trim(),
+      images: [
+        for (final image in jsonList(json['images']))
+          if ('$image'.trim().isNotEmpty) '$image'.trim(),
+      ],
+      createdAt: jsonDate(json['created_at']),
+    );

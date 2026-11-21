@@ -24,4 +24,16 @@ abstract interface class CatalogRepository {
     int? subCategoryId,
     int limit,
   });
+
+  /// Xizmat tafsiloti (galereya, mavjudlik, usta statistikasi).
+  Future<Either<Failure, ServiceEntity>> getService(int id);
+
+  /// Xizmat sharhlari.
+  Future<Either<Failure, List<ReviewEntity>>> getServiceReviews(int serviceId, {int page = 1});
+
+  /// Ommabop qidiruvlar.
+  Future<Either<Failure, List<String>>> getPopularSearches();
+
+  /// Usta bo'shaganda xabar berish obunasi.
+  Future<Either<Failure, Unit>> notifyWhenAvailable(int serviceId);
 }

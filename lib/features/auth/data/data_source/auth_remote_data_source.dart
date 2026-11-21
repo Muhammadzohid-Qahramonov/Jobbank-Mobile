@@ -16,7 +16,11 @@ abstract interface class AuthRemoteDataSource {
 
   Future<UserModel> updateProfile(UpdateProfileParams params);
 
-  Future<void> deleteAccount();
+  /// Hisobni o'chirish uchun SMS kod.
+  Future<void> sendDeleteAccountCode();
+
+  /// SMS kod bilan hisobni o'chirish.
+  Future<void> deleteAccount(String code);
 }
 
 /// Mobil API (`/api/mobile/v1/auth/*`, Laravel Sanctum Bearer token).
@@ -27,11 +31,13 @@ abstract interface class AuthRemoteDataSource {
 ///   parolsiz) → `{user, token}`.
 /// * Sessiya: token [AuthTokenStore] da saqlanadi; joriy foydalanuvchi
 ///   `GET /user/profile` orqali olinadi (401 — token yaroqsiz).
-/// * Chiqish: serverda logout endpointi yo'q — token lokal o'chiriladi.
-/// * Profil (6.8, 6.9): `PUT /user/profile` (ism), `POST|DELETE
+/// * Chiqish: `POST /auth/logout` (token serverda bekor qilinadi), so'ng lokal.
+/// * Profil (6.8, 6.9): `PUT /user/profile` (ism, email, tug'ilgan sana,
+///   jins), `POST|DELETE
 ///   /user/profile/avatar` (rasm, ≤ 2 MB).
-/// * Hisobni o'chirish (6.11): `DELETE /user/security/account` — server
-///   akkauntni bloklaydi va tokenlarni bekor qiladi.
+/// * Hisobni o'chirish (6.11): `POST /user/security/account/send-code` →
+///   `DELETE /user/security/account {code}` — server akkauntni bloklaydi va
+///   tokenlarni bekor qiladi.
 ///
 /// Javob formati: `{success, message, data}`; xatoda
 /// `{success: false, message, errors}` (400 / 403 / 404 / 422 / 429).
@@ -121,7 +127,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> logout() async {
-    // Mobil API'da logout endpointi yo'q: tokenni lokal o'chiramiz.
+    // Serverda joriy tokenni bekor qilamiz (`POST /auth/logout`). Internet
+    // bo'lmasa ham chiqish to'xtamasligi kerak — xato e'tiborsiz.
+    if (await _tokens.hasToken()) {
+      // Push tokeni shu akkauntdan uziladi (`DELETE /auth/device-token`).
+      await sl<PushService>().unregister();
+      try {
+        await _dio.post(ApiConst.logout).timeout(const Duration(seconds: 8));
+      } catch (_) {}
+    }
     await _tokens.clear();
     await _cookies.clear();
   }
@@ -152,7 +166,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final response = await _dio.put(
         ApiConst.userProfile,
-        data: {'full_name': params.fullName.trim()},
+        data: {
+          'full_name': params.fullName.trim(),
+          if ((params.email ?? '').trim().isNotEmpty) 'email': params.email!.trim(),
+          if (params.birthDate != null)
+            'birth_date': '${params.birthDate!.year}-'
+                '${params.birthDate!.month.toString().padLeft(2, '0')}-'
+                '${params.birthDate!.day.toString().padLeft(2, '0')}',
+          if (params.gender != null) 'gender': params.gender,
+        },
       );
       final updated = UserModel.fromJson(jsonMap(_data(response.data)['user']));
 
@@ -166,12 +188,18 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> deleteAccount() {
+  Future<void> sendDeleteAccountCode() {
     return dioGuard(() async {
-      // Swagger hozircha `password` ni so'raydi; mijozlar parolsiz
-      // (SMS) ro'yxatdan o'tgani uchun backend parolsiz o'chirishga
-      // o'tkazilishi kerak — so'rov tanasisiz yuboriladi.
-      final response = await _dio.delete(ApiConst.deleteAccount);
+      final response = await _dio.post(ApiConst.deleteAccountSendCode);
+      _ensureSuccess(response.data);
+    });
+  }
+
+  @override
+  Future<void> deleteAccount(String code) {
+    return dioGuard(() async {
+      // Parolsiz hisoblar SMS kod bilan tasdiqlanadi (`send-code`).
+      final response = await _dio.delete(ApiConst.deleteAccount, data: {'code': code});
       _ensureSuccess(response.data);
       await _tokens.clear();
       await _cookies.clear();

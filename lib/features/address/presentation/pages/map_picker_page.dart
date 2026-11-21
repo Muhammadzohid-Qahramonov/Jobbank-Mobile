@@ -46,6 +46,11 @@ class _MapPickerViewState extends State<_MapPickerView> {
   final _searchFocus = FocusNode();
 
   Future<void> _moveTo(GeoPoint point, {bool animate = true}) async {
+    // Xarita yo'q (iOS simulyatori): nuqta to'g'ridan-to'g'ri tanlanadi.
+    if (!MapSupport.canRenderMap) {
+      context.read<MapPickerBloc>().add(MapPickerCameraIdle(point));
+      return;
+    }
     final controller = _controller;
     if (controller == null) return;
     await controller.moveCamera(
@@ -97,6 +102,15 @@ class _MapPickerViewState extends State<_MapPickerView> {
   void initState() {
     super.initState();
     _searchFocus.addListener(() => setState(() {}));
+    // Xarita yo'q bo'lsa — boshlang'ich nuqta manzili darhol aniqlanadi.
+    if (!MapSupport.canRenderMap) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final state = context.read<MapPickerBloc>().state;
+        _handledMoveId = state.moveId;
+        _moveTo(state.moveTarget ?? state.center, animate: false);
+      });
+    }
   }
 
   @override
@@ -165,11 +179,13 @@ class _MapPickerViewState extends State<_MapPickerView> {
           body: Stack(
             children: [
               Positioned.fill(
-                child: ym.YandexMap(
-                  nightModeEnabled: context.isDarkMode,
-                  onMapCreated: _onMapCreated,
-                  onCameraPositionChanged: _onCameraChanged,
-                ),
+                child: !MapSupport.canRenderMap
+                    ? const MapUnavailableView()
+                    : ym.YandexMap(
+                        nightModeEnabled: context.isDarkMode,
+                        onMapCreated: _onMapCreated,
+                        onCameraPositionChanged: _onCameraChanged,
+                      ),
               ),
               Positioned.fill(child: _CenterPin(moving: state.resolving)),
               // Yuqori panel: orqaga + qidiruv

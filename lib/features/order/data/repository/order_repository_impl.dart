@@ -15,10 +15,7 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
-  Future<Either<Failure, Unit>> verifyOrder(VerifyServiceOrderParams params) {
-    return safeCall(() async {
-      await _remote.verifyOrder(params);
-      return unit;
-    });
+  Future<Either<Failure, int?>> verifyOrder(VerifyServiceOrderParams params) {
+    return safeCall(() => _remote.verifyOrder(params));
   }
 }

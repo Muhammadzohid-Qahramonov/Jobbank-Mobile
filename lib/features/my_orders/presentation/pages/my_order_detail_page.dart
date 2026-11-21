@@ -166,6 +166,7 @@ class _StatusHero extends StatelessWidget {
           s.heroCancelledTitle,
           switch (order.cancellation) {
             null => s.heroCancelledText,
+            final x when x.bySystem => s.heroCancelledText,
             final x when x.byMaster => s.heroMasterCancelled(cancelWhenOf(s, x.at)),
             final x => s.heroYouCancelled(cancelWhenOf(s, x.at)),
           },
@@ -238,12 +239,22 @@ class _CancelReasonCard extends StatelessWidget {
     final s = context.s;
     final c = context.color;
     final byMaster = cancellation.byMaster;
+    final bySystem = cancellation.bySystem;
     final reason = cancellation.reason;
     final comment = cancellation.comment;
-    final who = byMaster ? (order.master?.name ?? s.masterLabel) : s.youPrefix;
-    final initials = byMaster
-        ? _initialsOf(order.master?.name ?? '')
-        : _initialsOf(context.select<AuthBloc, String>((b) => b.state.user?.fullName ?? ''));
+    final who = bySystem
+        ? AppConstants.appName
+        : (byMaster ? (order.master?.name ?? s.masterLabel) : s.youPrefix);
+    final userName = context.select<AuthBloc, String>((b) => b.state.user?.fullName ?? '');
+    final initials = bySystem
+        ? 'JB'
+        : _initialsOf(byMaster ? (order.master?.name ?? '') : userName);
+    // Mijoz tanlagan sabab yoki tizim sababi (usta javob bermadi / topilmadi).
+    final chipLabel = switch (cancellation.code) {
+      'no_response' => s.cancelNoResponse,
+      'no_providers' => s.cancelNoProviders,
+      _ => !byMaster && !bySystem && reason != null ? reason.labelOf(s) : null,
+    };
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -284,7 +295,7 @@ class _CancelReasonCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!byMaster && reason != null) ...[
+                if (chipLabel != null) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
@@ -292,7 +303,7 @@ class _CancelReasonCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      reason.labelOf(s),
+                      chipLabel,
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: c.primary),
                     ),
                   ),

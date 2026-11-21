@@ -23,5 +23,7 @@ abstract interface class AuthRepository {
   Future<Either<Failure, UserEntity>> updateProfile(UpdateProfileParams params);
 
   /// Hisobni o'chiradi (server bloklaydi) va sessiyani tozalaydi.
-  Future<Either<Failure, Unit>> deleteAccount();
+  Future<Either<Failure, Unit>> sendDeleteAccountCode();
+
+  Future<Either<Failure, Unit>> deleteAccount(String code);
 }

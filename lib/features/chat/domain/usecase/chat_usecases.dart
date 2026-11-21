@@ -6,14 +6,19 @@ class SendChatMessageParams extends Equatable {
   final String text;
   final List<ChatAttachment> attachments;
 
+  /// Takrorlanmaslik uchun (`client_id`): shu ID bilan qayta yuborilsa server
+  /// yangi xabar yaratmaydi.
+  final String? clientId;
+
   const SendChatMessageParams({
     required this.orderNumber,
     required this.text,
     this.attachments = const [],
+    this.clientId,
   });
 
   @override
-  List<Object?> get props => [orderNumber, text, attachments];
+  List<Object?> get props => [orderNumber, text, attachments, clientId];
 }
 
 @lazySingleton
@@ -47,4 +52,47 @@ class SendChatMessageUseCase extends BaseUseCase<ChatMessageEntity, SendChatMess
   @override
   Future<Either<Failure, ChatMessageEntity>> call(SendChatMessageParams params) =>
       _repository.sendMessage(params);
+}
+
+/// Suhbatdagi yangi xabarlar (real vaqt).
+@lazySingleton
+class WatchChatMessagesUseCase {
+  final ChatRepository _repository;
+
+  WatchChatMessagesUseCase(this._repository);
+
+  Stream<ChatLiveEvent> call(String orderNumber) => _repository.watchMessages(orderNumber);
+}
+
+class OlderChatMessagesParams extends Equatable {
+  final String orderNumber;
+  final int beforeId;
+
+  const OlderChatMessagesParams({required this.orderNumber, required this.beforeId});
+
+  @override
+  List<Object?> get props => [orderNumber, beforeId];
+}
+
+/// Eskiroq xabarlar (yuqoriga aylantirilganda).
+@lazySingleton
+class GetOlderChatMessagesUseCase
+    extends BaseUseCase<List<ChatMessageEntity>, OlderChatMessagesParams> {
+  final ChatRepository _repository;
+
+  GetOlderChatMessagesUseCase(this._repository);
+
+  @override
+  Future<Either<Failure, List<ChatMessageEntity>>> call(OlderChatMessagesParams params) =>
+      _repository.getOlderMessages(params.orderNumber, params.beforeId);
+}
+
+/// Suhbatlar ro'yxati o'zgarganda signal (real vaqt).
+@lazySingleton
+class WatchChatThreadsUseCase {
+  final ChatRepository _repository;
+
+  WatchChatThreadsUseCase(this._repository);
+
+  Stream<void> call() => _repository.watchThreads();
 }

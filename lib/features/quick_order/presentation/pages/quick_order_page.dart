@@ -1,6 +1,7 @@
 import '../../../../src.dart';
 
-/// ⚡ Tezkor buyurtma tabi.
+/// ⚡ Tezkor buyurtma — alohida sahifa (pastki menyusiz). ← bosilganda
+/// foydalanuvchi qaysi sahifadan kelgan bo'lsa, o'shanga qaytadi.
 class QuickOrderPage extends StatelessWidget {
   const QuickOrderPage({super.key});
 
@@ -23,10 +24,70 @@ class _QuickOrderView extends StatefulWidget {
 class _QuickOrderViewState extends State<_QuickOrderView> {
   final _formKey = GlobalKey<FormState>();
   final _phone = TextEditingController();
+  final _phoneFocus = FocusNode();
+
+  /// Kirgan foydalanuvchining raqami avtomatik qo'yiladi va "Tahrirlash"
+  /// bosilguncha qulflangan turadi.
+  bool _phoneLocked = false;
+
+  List<District> _districts = Districts.all;
+
+  @override
+  void initState() {
+    super.initState();
+    // Tumanlar serverdan; kelguncha ilovadagi ro'yxat.
+    RegionResolver.districts(sl<Dio>()).then((list) {
+      if (!mounted) return;
+      // Tanlangan (ilovadagi) tuman serverdagi mosiga almashtiriladi.
+      final bloc = context.read<QuickOrderBloc>();
+      final current = RegionResolver.districtOf(bloc.state.districtSlug);
+      if (current != null && !list.any((d) => d.slug == current.slug)) {
+        final name = current.uz.toLowerCase();
+        for (final d in list) {
+          final other = d.uz.toLowerCase();
+          if (other.startsWith(name) || name.startsWith(other)) {
+            bloc.add(QuickOrderDistrictSelected(d.slug));
+            break;
+          }
+        }
+      }
+      setState(() => _districts = list);
+    });
+    _fillPhone();
+  }
+
+  void _fillPhone() {
+    final user = context.read<AuthBloc>().state.user;
+    final local = PhoneUtils.local9(user?.phone ?? '');
+    if (local.length != 9) {
+      _phoneLocked = false;
+      return;
+    }
+    _phone.text = '${local.substring(0, 2)} ${local.substring(2, 5)} '
+        '${local.substring(5, 7)} ${local.substring(7)}';
+    _phoneLocked = true;
+  }
+
+  void _unlockPhone() {
+    setState(() => _phoneLocked = false);
+    _phoneFocus.requestFocus();
+    _phone.selection = TextSelection.collapsed(offset: _phone.text.length);
+  }
+
+  /// Orqaga: kod bosqichida — formaga; aks holda kelgan sahifaga.
+  void _back(QuickOrderState state) {
+    if (state.step == QuickOrderStep.code) {
+      context.read<QuickOrderBloc>().add(const QuickOrderEditRequested());
+    } else if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.home);
+    }
+  }
   final _notes = TextEditingController();
   bool _showErrors = false;
 
-  // API: backend qaytargan ariza raqami bilan almashtiriladi.
+  /// Server qaytargan raqam (`JB-{order_id}`); bo'lmasa — vaqtinchalik.
   String _requestNumber = _newNumber();
 
   static String _newNumber() =>
@@ -35,6 +96,7 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
   @override
   void dispose() {
     _phone.dispose();
+    _phoneFocus.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -56,14 +118,17 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
   void _reset() {
     _phone.clear();
     _notes.clear();
-    setState(() => _showErrors = false);
+    setState(() {
+      _showErrors = false;
+      _fillPhone();
+    });
     context.read<QuickOrderBloc>().add(const QuickOrderReset());
   }
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    // Pastki suzuvchi menyu balandligi (MainShell'da extendBody).
+    // Pastki xavfsiz hudud (alohida sahifa — pastki menyu yo'q).
     final navInset = MediaQuery.paddingOf(context).bottom;
     return BlocConsumer<QuickOrderBloc, QuickOrderState>(
       listenWhen: (a, b) =>
@@ -73,7 +138,13 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
           AppToast.error(context, state.error ?? s.errorGeneric);
         }
         if (state.step == QuickOrderStep.success) {
-          setState(() => _requestNumber = _newNumber());
+          final id = state.orderId;
+          setState(() => _requestNumber =
+              id == null ? _newNumber() : MyOrderApiMapper.numberOf(id));
+          // Kirgan foydalanuvchida ariza "Buyurtmalarim" da ham chiqadi.
+          if (context.read<AuthBloc>().state.isAuthenticated) {
+            context.read<MyOrdersBloc>().add(const MyOrdersRefreshed());
+          }
         }
       },
       builder: (context, state) {
@@ -125,15 +196,13 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
         return Scaffold(
           appBar: JobbankAppBar(
             title: s.quickTitle,
-            onBack: state.step == QuickOrderStep.code
-                ? () => context.read<QuickOrderBloc>().add(const QuickOrderEditRequested())
-                : null,
+            onBack: () => _back(state),
           ),
           body: Column(
             children: [
               Expanded(child: body),
               if (action != null)
-                // Tugma suzuvchi pastki menyu ustida qotib turadi.
+                // Tugma ekran pastida qotib turadi.
                 Container(
                   color: context.color.surface,
                   padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + navInset),
@@ -152,13 +221,13 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
     final category = state.category;
     final sub = state.subCategory;
     String? district;
-    for (final d in Districts.all) {
-      if (d.slug == state.districtSlug) district = d.nameOf(lang);
-    }
+    district = RegionResolver.districtOf(state.districtSlug)?.nameOf(lang);
     final phone = state.params?.phone ?? '';
+    // Mehmonga token qaytmaydi — ariza shu raqam bilan kirgach ko'rinadi.
+    final guest = !context.read<AuthBloc>().state.isAuthenticated;
     return SuccessView(
       title: s.quickSuccessTitle,
-      message: s.quickSuccessHint,
+      message: guest ? '${s.quickSuccessHint}\n\n${s.quickGuestHint}' : s.quickSuccessHint,
       badge: s.requestNumber(_requestNumber),
       rows: [
         if (category != null)
@@ -318,13 +387,24 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
             errorText:
                 _showErrors && state.districtSlug == null ? s.requiredField : null,
             options: [
-              for (final d in Districts.all)
+              for (final d in _districts)
                 SelectOption(value: d.slug, label: d.nameOf(lang)),
             ],
             onChanged: (slug) => bloc.add(QuickOrderDistrictSelected(slug)),
           ),
           const SizedBox(height: 14),
-          PhoneField(controller: _phone, divider: true),
+          PhoneField(
+            controller: _phone,
+            focusNode: _phoneFocus,
+            divider: true,
+            readOnly: _phoneLocked,
+            suffix: _phoneLocked
+                ? TextButton(
+                    onPressed: _unlockPhone,
+                    child: Text(s.edit),
+                  )
+                : null,
+          ),
           const SizedBox(height: 14),
           AppTextField(
             controller: _notes,

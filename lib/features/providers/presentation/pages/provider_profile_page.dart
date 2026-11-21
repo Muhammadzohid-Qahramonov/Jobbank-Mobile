@@ -172,6 +172,24 @@ class _ProfileHeader extends StatelessWidget {
                 district == null ? s.cityTashkent : '${s.cityTashkent}, $district',
                 style: context.appTextTheme.caption.copyWith(height: 16 / 12),
               ),
+              if (profile.isBusy) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: colors.warning.withValues(alpha: 0.12),
+                    borderRadius: context.radius.chip,
+                  ),
+                  child: Text(
+                    s.providerBusy,
+                    style: context.appTextTheme.caption.copyWith(
+                      color: colors.warning,
+                      fontWeight: FontWeight.w600,
+                      height: 16 / 12,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           if (main != null) ...[
@@ -220,6 +238,10 @@ class _ProfileHeader extends StatelessWidget {
             const SizedBox(height: 8),
             _BioCard(text: provider.description!.trim()),
           ],
+          if (profile.portfolioImages.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _PortfolioCard(profile: profile),
+          ],
           if (provider.registeredYear != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -227,6 +249,63 @@ class _ProfileHeader extends StatelessWidget {
               style: context.appTextTheme.caption.copyWith(height: 16 / 12),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Portfolio — oxirgi ishlar (rasm + sarlavha); "Barchasi" — to'liq ro'yxat.
+class _PortfolioCard extends StatelessWidget {
+  final ProviderProfileEntity profile;
+
+  const _PortfolioCard({required this.profile});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final c = context.color;
+    final items = profile.portfolio.where((e) => e.images.isNotEmpty).toList();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 12),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: context.radius.card,
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AppSvgIcon(context.appSvgs.camera, size: 16, color: c.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  s.portfolio,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.textPrimary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => ProviderPortfolioPage.open(context, profile.provider),
+                child: Text(s.seeAll, style: TextStyle(fontSize: 12, color: c.primary)),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 128,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 8),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) => PortfolioThumb(
+                item: items[i],
+                providerName: profile.provider.fullName,
+              ),
+            ),
+          ),
         ],
       ),
     );

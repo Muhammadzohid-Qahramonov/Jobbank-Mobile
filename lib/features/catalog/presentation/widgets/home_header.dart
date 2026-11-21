@@ -55,7 +55,7 @@ class HomeHeader extends StatelessWidget {
           // 🔔
           const Positioned(
             right: 16,
-            top: 6,
+            top: 2, // 44px — logotip (4..44) bilan bir chiziqda
             child: _BellButton(),
           ),
           // Shahar.
@@ -111,12 +111,14 @@ class _GlassPill extends StatelessWidget {
   final VoidCallback onTap;
   final EdgeInsets padding;
   final double? width;
+  final double height;
 
   const _GlassPill({
     required this.child,
     required this.onTap,
     this.padding = EdgeInsets.zero,
     this.width,
+    this.height = 36,
   });
 
   @override
@@ -126,7 +128,7 @@ class _GlassPill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 36,
+        height: height,
         width: width,
         padding: padding,
         alignment: Alignment.center,
@@ -134,7 +136,7 @@ class _GlassPill extends StatelessWidget {
           color: isDark
               ? c.surface.withValues(alpha: 0.7)
               : AppColors.cFFFFFF.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(height / 2),
           border: Border.all(
             color: isDark ? c.border : AppColors.cFFFFFF.withValues(alpha: 0.9),
           ),
@@ -153,18 +155,20 @@ class _BellButton extends StatelessWidget {
     final c = context.color;
     return BlocBuilder<NotificationsBloc, NotificationsState>(
       buildWhen: (a, b) => a.unreadCount != b.unreadCount,
+      // Kattalashtirilgan: 44×44, ikonka 22 (bosish oson).
       builder: (context, state) => _GlassPill(
-        width: 36,
+        width: 44,
+        height: 44,
         onTap: () => context.push(AppRoutes.notifications),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            AppSvgIcon(context.appSvgs.notification, size: 18, color: c.textPrimary),
+            AppSvgIcon(context.appSvgs.notification, size: 22, color: c.textPrimary),
             if (state.unreadCount > 0)
               // Dizayn 1.1: 20×20 qizil belgi, oq 2px chegara, soni bilan.
               Positioned(
                 left: 13,
-                top: -14,
+                top: -13,
                 child: Container(
                   width: 20,
                   height: 20,

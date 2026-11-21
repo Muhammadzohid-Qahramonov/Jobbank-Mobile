@@ -3,7 +3,8 @@ import '../../../../src.dart';
 
 abstract interface class QuickOrderRepository {
   /// `/send-sms` — telefon raqamga tasdiqlash kodi yuboradi.
-  Future<Either<Failure, Unit>> sendCode(QuickOrderParams params);
+  /// Ariza yaratadi; natija — server ID (`order_id`).
+  Future<Either<Failure, int?>> sendCode(QuickOrderParams params);
 
   /// `/verify-sms` — kodni tekshiradi.
   Future<Either<Failure, Unit>> verifyCode(QuickOrderParams params, String code);

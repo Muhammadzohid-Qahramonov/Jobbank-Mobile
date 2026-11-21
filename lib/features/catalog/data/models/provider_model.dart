@@ -25,8 +25,9 @@ class ProviderModel extends ProviderEntity {
       description: jsonStringOrNull(json['description']),
       status: jsonStringOrNull(json['status']),
       isVerified: jsonBool(json['is_verified']),
-      ordersCount: jsonInt(json['orders_count']),
-      createdAt: jsonDate(json['created_at']),
+      ordersCount: jsonInt(json['orders_count'] ?? jsonMap(json['statistics'])['orders_count']),
+      // Mobil API: `registered_at` (ro'yxatdan o'tgan sana).
+      createdAt: jsonDate(json['created_at'] ?? json['registered_at']),
       experienceYears: json['experience_years'] == null
           ? null
           : jsonInt(json['experience_years']),

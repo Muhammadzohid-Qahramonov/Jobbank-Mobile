@@ -47,15 +47,16 @@ class ServiceModel extends ServiceEntity {
       descriptionRu: jsonString(json['description_ru']),
       descriptionEn: jsonString(json['description_en']),
       image: jsonStringOrNull(json['image']),
-      // API: `images` — ["uploads/...", ...] yoki [{"path": "uploads/..."}].
+      // `images[]` — galereya (tafsilotda, to'liq URL).
       images: jsonStringList(json['images']),
       typePrice: jsonString(json['type_price']),
       price: jsonDouble(json['price']),
       isTop: jsonBool(json['is_top']),
       durationHours: jsonIntOrNull(json['duration_hours']),
-      isActive: jsonBool(json['is_active'], true),
+      // `is_available` — hozir bo'sh usta bormi (mobil API).
+      isActive: jsonBool(json['is_available'] ?? json['is_active'], true),
       views: jsonInt(json['views']),
-      // API: xizmat necha marta buyurtma qilingani — `orders_count`.
+      // Xizmat necha marta buyurtma qilingani (`orders_count`).
       ordersCount: jsonInt(json['orders_count'] ?? jsonMap(jsonMap(json['provider'])['statistics'])['orders_count']),
       rating: jsonDoubleOrNull(json['rating'] ?? json['average_rating']),
       category: category is Map

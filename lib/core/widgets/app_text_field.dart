@@ -19,6 +19,7 @@ class AppTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
+  final FocusNode? focusNode;
 
   const AppTextField({
     super.key,
@@ -37,6 +38,7 @@ class AppTextField extends StatelessWidget {
     this.validator,
     this.onSubmitted,
     this.onChanged,
+    this.focusNode,
   });
 
   @override
@@ -48,6 +50,7 @@ class AppTextField extends StatelessWidget {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
+          focusNode: focusNode,
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           maxLines: maxLines,

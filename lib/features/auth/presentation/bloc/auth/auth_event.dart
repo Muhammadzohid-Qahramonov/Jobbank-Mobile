@@ -25,3 +25,13 @@ class AuthUserChanged extends AuthEvent {
 class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
+
+/// Saqlangan boshqa akkauntga o'tish ("Akkauntni almashtirish").
+class AuthAccountSwitched extends AuthEvent {
+  final int userId;
+
+  const AuthAccountSwitched(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}

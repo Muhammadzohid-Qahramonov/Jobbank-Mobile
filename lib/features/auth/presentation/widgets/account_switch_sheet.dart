@@ -1,8 +1,10 @@
 import '../../../../src.dart';
 
 /// "Akkauntni almashtirish" oynasi (Figma v12, 6.15): joriy akkaunt (ko'k
-/// hoshiya, "Joriy" belgisi), boshqa saqlangan akkauntlar va
-/// "Boshqa akkaunt qo'shish" (uzuq-uzuq hoshiya).
+/// hoshiya, "Joriy" belgisi), shu qurilmada saqlangan boshqa akkauntlar
+/// ([SavedAccountsStore], Hive) va "Boshqa akkaunt qo'shish" (uzuq-uzuq
+/// hoshiya). Boshqa akkaunt bosilsa — unga o'tiladi; chapga surilsa —
+/// ro'yxatdan olib tashlanadi.
 abstract final class AccountSwitchSheet {
   static Future<void> show(BuildContext context, {required UserEntity current}) {
     return showModalBottomSheet<void>(
@@ -21,8 +23,13 @@ abstract final class AccountSwitchSheet {
               SheetHeader(title: sheetContext.s.switchAccount, showClose: true),
               const SizedBox(height: 16),
               _AccountTile(user: current, current: true),
-              // API: shu qurilmada saqlangan boshqa akkauntlar ro'yxati —
-              // bosilganda o'sha akkauntga o'tiladi.
+              _OtherAccounts(
+                currentId: current.id,
+                onSelect: (account) {
+                  Navigator.of(sheetContext).pop();
+                  context.read<AuthBloc>().add(AuthAccountSwitched(account.id));
+                },
+              ),
               const SizedBox(height: 10),
               _AddAccountTile(
                 onTap: () {
@@ -38,14 +45,87 @@ abstract final class AccountSwitchSheet {
   }
 }
 
-class _AccountTile extends StatelessWidget {
-  final UserEntity user;
-  final bool current;
+/// Saqlangan boshqa akkauntlar (joriydan tashqari).
+class _OtherAccounts extends StatefulWidget {
+  final int currentId;
+  final ValueChanged<SavedAccount> onSelect;
 
-  const _AccountTile({required this.user, required this.current});
+  const _OtherAccounts({required this.currentId, required this.onSelect});
+
+  @override
+  State<_OtherAccounts> createState() => _OtherAccountsState();
+}
+
+class _OtherAccountsState extends State<_OtherAccounts> {
+  final SavedAccountsStore _store = sl<SavedAccountsStore>();
+  List<SavedAccount> _accounts = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final all = await _store.all();
+    if (!mounted) return;
+    setState(() => _accounts = [for (final a in all) if (a.id != widget.currentId) a]);
+  }
+
+  Future<void> _remove(SavedAccount account) async {
+    setState(() => _accounts = [for (final a in _accounts) if (a.id != account.id) a]);
+    await _store.remove(account.id);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final c = context.color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final account in _accounts) ...[
+          const SizedBox(height: 10),
+          Dismissible(
+            key: ValueKey('account-${account.id}'),
+            direction: DismissDirection.endToStart,
+            onDismissed: (_) => _remove(account),
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 20),
+              decoration: BoxDecoration(
+                color: c.danger.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: AppSvgIcon(context.appSvgs.delete, size: 22, color: c.danger),
+            ),
+            child: _AccountTile(
+              user: account.asUser,
+              current: false,
+              onTap: () => widget.onSelect(account),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _AccountTile extends StatelessWidget {
+  final UserEntity user;
+  final bool current;
+  final VoidCallback? onTap;
+
+  const _AccountTile({required this.user, required this.current, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = _content(context);
+    if (onTap == null) return tile;
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: tile);
+  }
+
+  Widget _content(BuildContext context) {
     final s = context.s;
     final c = context.color;
     return Container(

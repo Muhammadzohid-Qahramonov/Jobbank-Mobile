@@ -9,11 +9,23 @@ class MainShellPage extends StatelessWidget {
 
   static const _aiRoutes = {AppRoutes.home, AppRoutes.services, AppRoutes.profile};
 
-  void _onTap(int index) {
+  /// Pastki menyu: 0 Bosh · 1 Xizmatlar · 2 ⚡ Tezkor · 3 Buyurtmalar · 4 Profil.
+  /// ⚡ shell tabi emas — alohida sahifa sifatida ochiladi, shuning uchun
+  /// menyu indekslari shell branch indekslariga moslanadi.
+  static int _branchOf(int navIndex) => navIndex < 2 ? navIndex : navIndex - 1;
+
+  static int _navOf(int branchIndex) => branchIndex < 2 ? branchIndex : branchIndex + 1;
+
+  void _onTap(BuildContext context, int index) {
+    if (index == 2) {
+      context.push(AppRoutes.quickOrder);
+      return;
+    }
+    final branch = _branchOf(index);
     navigationShell.goBranch(
-      index,
+      branch,
       // Joriy tabni qayta bossa — tabning boshiga qaytadi.
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: branch == navigationShell.currentIndex,
     );
   }
 
@@ -29,8 +41,8 @@ class MainShellPage extends StatelessWidget {
             extendBody: true,
             body: navigationShell,
             bottomNavigationBar: JobbankBottomNav(
-              currentIndex: navigationShell.currentIndex,
-              onTap: _onTap,
+              currentIndex: _navOf(navigationShell.currentIndex),
+              onTap: (index) => _onTap(context, index),
             ),
           ),
         ),

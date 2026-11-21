@@ -1,7 +1,7 @@
 import '../../../../src.dart';
 
 class OrderStartResultModel extends OrderStartResult {
-  const OrderStartResultModel({required super.needsVerification, super.phone});
+  const OrderStartResultModel({required super.needsVerification, super.phone, super.orderId});
 
   /// Sayt javoblari:
   ///  * `{phone, service_id, name, address}` — SMS kod yuborildi;

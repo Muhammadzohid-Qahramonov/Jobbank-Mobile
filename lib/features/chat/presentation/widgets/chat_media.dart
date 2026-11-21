@@ -3,6 +3,9 @@ import '../../../../src.dart';
 /// Bitta xabarda yuborish mumkin bo'lgan rasm/video soni (dizayn 5.9b).
 const int kChatMediaLimit = 3;
 
+/// Bitta fayl hajmi chegarasi (server: ≤ 20 MB).
+const int kChatMaxFileBytes = 20 * 1024 * 1024;
+
 const _videoExtensions = {'mp4', 'mov', 'm4v', '3gp', 'webm', 'mkv', 'avi'};
 
 /// Galereyadan tanlangan fayldan [ChatAttachment] yasaydi.
@@ -34,6 +37,11 @@ class ChatMediaImage extends StatelessWidget {
             ),
           ),
         );
+    final thumb = a.thumbnail;
+    if (a.isVideo && thumb != null && thumb.isNotEmpty) {
+      return Image.network(thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback());
+    }
+    if (a.isVideo && a.isNetwork) return fallback();
     if (a.isAsset) {
       return Image.asset(a.path, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback());
     }
@@ -275,9 +283,22 @@ class _ChatMediaPickerSheetState extends State<ChatMediaPickerSheet> {
 
   bool get _full => _selected.length >= kChatMediaLimit;
 
+  static int _sizeOf(ChatAttachment a) {
+    if (a.isNetwork || a.isAsset) return 0;
+    try {
+      return File(a.path).lengthSync();
+    } catch (_) {
+      return 0;
+    }
+  }
+
   void _add(List<ChatAttachment> picked) {
+    // Server: har bir fayl ≤ 20 MB.
+    final fits = picked.where((a) => _sizeOf(a) <= kChatMaxFileBytes).toList();
+    if (fits.length < picked.length) AppToast.warning(context, context.s.chatFileTooLarge);
+    if (fits.isEmpty) return;
     setState(() {
-      for (final a in picked) {
+      for (final a in fits) {
         if (!_items.contains(a)) _items.add(a);
         if (!_selected.contains(a) && !_full) _selected.add(a);
       }

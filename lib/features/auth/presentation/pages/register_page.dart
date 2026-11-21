@@ -186,7 +186,7 @@ class _RegisterViewState extends State<_RegisterView> {
                     const SizedBox(height: 4),
                     GestureDetector(
                       onTap: () => sl<UrlLauncherService>()
-                          .launchInBrowser(AppConstants.termsUrl),
+                          .launchInBrowser(AppConfig.termsUrl),
                       child: Text(
                         s.readTerms,
                         style: TextStyle(

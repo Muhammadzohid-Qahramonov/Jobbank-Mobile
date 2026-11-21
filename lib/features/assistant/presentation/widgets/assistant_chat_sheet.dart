@@ -136,7 +136,7 @@ class _ChatViewState extends State<_ChatView> {
                         ? null
                         : () => _navigate(AppRoutes.categoryPath(message.categoryId!)),
                     onQuickOrder: message.suggestQuickOrder
-                        ? () => _navigate(AppRoutes.quickOrder, go: true)
+                        ? () => _navigate(AppRoutes.quickOrder)
                         : null,
                   );
                 },

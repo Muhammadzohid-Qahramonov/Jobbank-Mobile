@@ -3,14 +3,18 @@ import '../../../../src.dart';
 abstract interface class OrderRemoteDataSource {
   Future<OrderStartResultModel> startOrder(ServiceOrderParams params);
 
-  Future<void> verifyOrder(VerifyServiceOrderParams params);
+  /// Mehmon buyurtmasi: kod bilan yaratadi va server ID sini qaytaradi.
+  Future<int?> verifyOrder(VerifyServiceOrderParams params);
 }
 
 /// Xizmatga buyurtma — `POST /api/mobile/v1/user/services/{id}/order`
 /// (Bearer token). Buyurtma darhol yaratiladi va mutaxassisga yuboriladi.
 ///
-/// * Mehmon uchun mobil API'da endpoint yo'q — tizimga kirish so'raladi.
-/// * Kun va vaqt oralig'i API'da alohida maydon emas — izohga qo'shiladi.
+/// * Mehmon: SMS kod → kod bilan buyurtma; javobdagi token saqlanadi
+///   (mehmon avtomatik tizimga kiradi).
+/// * `preferred_date` (YYYY-MM-DD), `time_slot`, manzil nuqtasi (`lat`, `lng`)
+///   va xonadon (`apartment`, `entrance`, `floor`) alohida maydonlarda.
+/// * Javobda `data.order.id` — buyurtma raqami `JB-{id}`.
 @LazySingleton(as: OrderRemoteDataSource)
 class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
   final Dio _dio;
@@ -20,42 +24,71 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
 
   @override
   Future<OrderStartResultModel> startOrder(ServiceOrderParams params) async {
+    // Mehmon: avval SMS kod (`POST /public/services/{id}/order/send-code`),
+    // buyurtma kod tasdiqlangach yaratiladi ([verifyOrder]).
     if (!await _tokens.hasToken()) {
-      throw ServerException(AppErrors.loginToOrder, statusCode: 401);
+      return dioGuard(() async {
+        final response = await _dio.post(
+          ApiConst.guestOrderSendCode(params.serviceId),
+          data: {'phone': PhoneUtils.to998(params.phone)},
+        );
+        _ensureSuccess(response.data);
+        return OrderStartResultModel(needsVerification: true, phone: params.phone);
+      });
     }
     return dioGuard(() async {
       final response = await _dio.post(
         ApiConst.serviceOrderApi(params.serviceId),
-        data: {
-          'name': params.name.trim(),
-          'phone': PhoneUtils.to998(params.phone),
-          'address': params.address.trim(),
-          if (_notes(params).isNotEmpty) 'notes': _notes(params),
-        },
+        data: _body(params),
       );
-      final map = jsonMap(response.data);
-      if (map['success'] == false) {
-        throw ServerException(jsonStringOrNull(map['message']) ?? AppErrors.server);
-      }
-      return OrderStartResultModel(needsVerification: false, phone: params.phone);
+      final map = _ensureSuccess(response.data);
+      final order = jsonMap(jsonMap(map['data'])['order']);
+      return OrderStartResultModel(
+        needsVerification: false,
+        phone: params.phone,
+        orderId: jsonIntOrNull(order['id']),
+      );
     });
   }
 
-  /// Mobil API'da SMS tasdiqlash yo'q.
+  /// Mehmon buyurtmasi: `POST /public/services/{id}/order {code, ...}`.
+  /// Server telefon bo'yicha foydalanuvchini topadi / yaratadi va token
+  /// qaytaradi — u saqlanadi, ya'ni mehmon shu zahoti tizimga kirgan bo'ladi.
   @override
-  Future<void> verifyOrder(VerifyServiceOrderParams params) async {}
-
-  /// "18.11.2026 · 09:00–12:00" va mijoz izohi.
-  static String _notes(ServiceOrderParams params) {
-    final date = params.date;
-    final when = [
-      if (date != null)
-        '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}',
-      if ((params.timeSlot ?? '').isNotEmpty) params.timeSlot!,
-    ].join(' · ');
-    return [
-      if (when.isNotEmpty) when,
-      if ((params.comment ?? '').trim().isNotEmpty) params.comment!.trim(),
-    ].join('\n');
+  Future<int?> verifyOrder(VerifyServiceOrderParams params) {
+    final order = params.order;
+    return dioGuard(() async {
+      final response = await _dio.post(
+        ApiConst.guestOrder(order.serviceId),
+        data: {..._body(order), 'code': params.code},
+      );
+      final data = jsonMap(_ensureSuccess(response.data)['data']);
+      final token = jsonStringOrNull(data['token']);
+      if (token != null && token.isNotEmpty) await _tokens.save(token);
+      return jsonIntOrNull(jsonMap(data['order'])['id']);
+    });
   }
+
+  /// Kun va vaqt yuborilmaydi — backend bu qismini keyinroq o'zgartiradi.
+  Map<String, dynamic> _body(ServiceOrderParams params) => {
+        'name': params.name.trim(),
+        'phone': PhoneUtils.to998(params.phone),
+        'address': params.address.trim(),
+        if ((params.comment ?? '').trim().isNotEmpty) 'notes': params.comment!.trim(),
+        if (params.lat != null) 'lat': params.lat,
+        if (params.lng != null) 'lng': params.lng,
+        if (_filled(params.apartment)) 'apartment': params.apartment!.trim(),
+        if (_filled(params.entrance)) 'entrance': params.entrance!.trim(),
+        if (_filled(params.floor)) 'floor': params.floor!.trim(),
+      };
+
+  Map<String, dynamic> _ensureSuccess(dynamic body) {
+    final map = jsonMap(body);
+    if (map['success'] == false) {
+      throw ServerException(jsonStringOrNull(map['message']) ?? AppErrors.server);
+    }
+    return map;
+  }
+
+  static bool _filled(String? v) => v != null && v.trim().isNotEmpty;
 }

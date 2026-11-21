@@ -9,6 +9,13 @@ class UserEntity extends Equatable {
   final String? status;
   final bool isVerified;
 
+  /// Profil maydonlari (`GET /user/profile`).
+  final String? email;
+  final DateTime? birthDate;
+
+  /// `male` / `female`.
+  final String? gender;
+
   const UserEntity({
     required this.id,
     required this.fullName,
@@ -17,6 +24,9 @@ class UserEntity extends Equatable {
     this.role,
     this.status,
     this.isVerified = false,
+    this.email,
+    this.birthDate,
+    this.gender,
   });
 
   String get avatarUrl => ApiConst.imageUrl(avatar);
@@ -31,5 +41,6 @@ class UserEntity extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, fullName, phone, avatar, role, status, isVerified];
+  List<Object?> get props =>
+      [id, fullName, phone, avatar, role, status, isVerified, email, birthDate, gender];
 }

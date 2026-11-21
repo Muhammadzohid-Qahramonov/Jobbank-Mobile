@@ -116,7 +116,11 @@ class OrderProgressSteps extends StatelessWidget {
 class OrderStatusPill extends StatelessWidget {
   final MyOrderStatus status;
 
-  const OrderStatusPill({super.key, required this.status});
+  /// Serverdagi aniq holat: `in_conversation` → "Usta bog'landi",
+  /// `rejected` → "Rad etildi".
+  final String? serverStatus;
+
+  const OrderStatusPill({super.key, required this.status, this.serverStatus});
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +141,11 @@ class OrderStatusPill extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            status.labelOf(context.s),
+            switch (serverStatus) {
+              'in_conversation' => context.s.statusInConversation,
+              'rejected' => context.s.statusRejected,
+              _ => status.labelOf(context.s),
+            },
             style: context.appTextTheme.labelSmall.copyWith(
               color: color,
               fontWeight: FontWeight.w600,

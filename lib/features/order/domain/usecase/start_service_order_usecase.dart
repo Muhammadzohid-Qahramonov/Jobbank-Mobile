@@ -9,12 +9,6 @@ class ServiceOrderParams extends Equatable {
   /// "+998901234567" formatida.
   final String phone;
 
-  /// Band qilingan kun (faqat sana qismi).
-  final DateTime? date;
-
-  /// Vaqt oralig'i, masalan "09:00–12:00".
-  final String? timeSlot;
-
   /// Qo'shimcha izoh (muammo tavsifi).
   final String? comment;
 
@@ -22,20 +16,30 @@ class ServiceOrderParams extends Equatable {
   /// foydalanuvchi buyurtmasi darhol yuboriladi.
   final bool guest;
 
+  /// Manzil nuqtasi va xonadon ma'lumotlari (bo'lsa).
+  final double? lat;
+  final double? lng;
+  final String? apartment;
+  final String? entrance;
+  final String? floor;
+
   const ServiceOrderParams({
     required this.serviceId,
     required this.name,
     required this.address,
     required this.phone,
-    this.date,
-    this.timeSlot,
     this.comment,
     this.guest = true,
+    this.lat,
+    this.lng,
+    this.apartment,
+    this.entrance,
+    this.floor,
   });
 
   @override
   List<Object?> get props =>
-      [serviceId, name, address, phone, date, timeSlot, comment, guest];
+      [serviceId, name, address, phone, comment, guest, lat, lng, apartment, entrance, floor];
 }
 
 @lazySingleton

@@ -18,4 +18,18 @@ class ChatRepositoryImpl implements ChatRepository {
   @override
   Future<Either<Failure, ChatMessageEntity>> sendMessage(SendChatMessageParams params) =>
       safeCall(() => _remote.sendMessage(params));
+
+  @override
+  Stream<ChatLiveEvent> watchMessages(String orderNumber) =>
+      _remote.watchMessages(orderNumber);
+
+  @override
+  Future<Either<Failure, List<ChatMessageEntity>>> getOlderMessages(
+    String orderNumber,
+    int beforeId,
+  ) =>
+      safeCall(() => _remote.getOlderMessages(orderNumber, beforeId));
+
+  @override
+  Stream<void> watchThreads() => _remote.watchThreads();
 }

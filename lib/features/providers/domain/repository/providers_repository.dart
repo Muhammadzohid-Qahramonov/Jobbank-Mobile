@@ -7,4 +7,7 @@ abstract interface class ProvidersRepository {
 
   /// Ism, yo'nalish yoki xizmat nomi bo'yicha ustalarni qidirish.
   Future<Either<Failure, List<ProviderPreviewEntity>>> search(String keywords);
+
+  /// To'liq portfolio (sahifalab).
+  Future<Either<Failure, PortfolioPage>> getPortfolio(int providerId, int page);
 }

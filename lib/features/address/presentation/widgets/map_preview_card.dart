@@ -54,7 +54,9 @@ class _MapPreviewCardState extends State<MapPreviewCard> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: ym.YandexMap(
+              child: !MapSupport.canRenderMap
+                  ? const MapUnavailableView(compact: true)
+                  : ym.YandexMap(
                 nightModeEnabled: context.isDarkMode,
                 mode2DEnabled: true,
                 logoAlignment: const ym.MapAlignment(

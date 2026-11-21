@@ -13,6 +13,7 @@ abstract interface class MyOrdersRemoteDataSource {
     int rating, {
     String comment = '',
     List<String> photos = const [],
+    List<String> tags = const [],
   });
 
   Future<MyOrderEntity> add(MyOrderEntity order);
@@ -23,8 +24,8 @@ abstract interface class MyOrdersRemoteDataSource {
 /// * Kirgan foydalanuvchi: buyurtmalar, tafsilot va baho serverdan.
 /// * Mehmon: server ro'yxati yo'q — faqat shu sessiyada berilgan buyurtmalar
 ///   ([add]) ko'rinadi.
-/// * Bekor qilish: mobil API'da mijoz uchun endpoint yo'q — UI'da tugma
-///   yashirilgan ([AppConstants.clientCanCancelOrders]).
+/// * Bekor qilish: `POST /user/orders/{id}/cancel {reason, comment}`.
+/// * Baho: `POST /user/reviews` (rasm / teg bo'lsa multipart).
 @LazySingleton(as: MyOrdersRemoteDataSource)
 class MyOrdersRemoteDataSourceImpl implements MyOrdersRemoteDataSource {
   final Dio _dio;
@@ -82,10 +83,24 @@ class MyOrdersRemoteDataSourceImpl implements MyOrdersRemoteDataSource {
   }
 
   @override
-  Future<MyOrderEntity> cancel(CancelMyOrderParams params) async {
-    // Mobil API'da mijoz buyurtmani bekor qila olmaydi (faqat usta statusni
-    // o'zgartiradi). Endpoint qo'shilganda shu yerda chaqiriladi.
-    throw ServerException(AppErrors.cancelUnavailable, statusCode: 501);
+  Future<MyOrderEntity> cancel(CancelMyOrderParams params) {
+    final id = MyOrderApiMapper.idOf(params.number);
+    if (id == null) {
+      return Future.error(ServerException(AppErrors.orderNotFound, statusCode: 404));
+    }
+    // `POST /user/orders/{id}/cancel {reason, comment}` — faqat `pending`,
+    // `accepted`, `in_conversation` holatlarida (aks holda 409).
+    return dioGuard(() async {
+      final response = await _dio.post(
+        ApiConst.userOrderCancel(id),
+        data: {
+          'reason': MyOrderApiMapper.reasonKey(params.reason),
+          if (params.comment.trim().isNotEmpty) 'comment': params.comment.trim(),
+        },
+      );
+      _data(response.data);
+      return getOrder(params.number);
+    });
   }
 
   @override
@@ -94,21 +109,35 @@ class MyOrdersRemoteDataSourceImpl implements MyOrdersRemoteDataSource {
     int rating, {
     String comment = '',
     List<String> photos = const [],
+    List<String> tags = const [],
   }) {
     final id = MyOrderApiMapper.idOf(number);
     if (id == null) {
       return Future.error(ServerException(AppErrors.orderNotFound, statusCode: 404));
     }
-    // Eslatma: API rasmlarni qabul qilmaydi — faqat baho va izoh yuboriladi.
+    // Rasm yoki teg bo'lsa — multipart (`images[]` ≤ 5, `tags[]`), aks holda JSON.
     return dioGuard(() async {
-      final response = await _dio.post(
-        ApiConst.userReviews,
-        data: {
+      final Object data;
+      if (photos.isEmpty && tags.isEmpty) {
+        data = {
           'order_id': id,
           'rating': rating,
           if (comment.trim().isNotEmpty) 'comment': comment.trim(),
-        },
-      );
+        };
+      } else {
+        data = FormData.fromMap({
+          'order_id': id,
+          'rating': rating,
+          if (comment.trim().isNotEmpty) 'comment': comment.trim(),
+          // multiCompatible: `tags[]=…&tags[]=…`, `images[]` — fayllar.
+          'tags': tags,
+          'images': [
+            for (final path in photos.take(5))
+              await MultipartFile.fromFile(path, filename: path.split('/').last),
+          ],
+        }, ListFormat.multiCompatible);
+      }
+      final response = await _dio.post(ApiConst.userReviews, data: data);
       _data(response.data);
       try {
         return await getOrder(number);
@@ -157,6 +186,30 @@ abstract final class MyOrderApiMapper {
         _ => MyOrderStatus.cancelled,
       };
 
+  static String reasonKey(MyOrderCancelReason reason) => switch (reason) {
+        MyOrderCancelReason.masterLate => 'master_late',
+        MyOrderCancelReason.foundAnother => 'found_another',
+        MyOrderCancelReason.wrongOrder => 'wrong_order',
+        MyOrderCancelReason.plansChanged => 'plans_changed',
+        MyOrderCancelReason.other => 'other',
+      };
+
+  static MyOrderCancelReason? reasonOf(String? key) => switch (key) {
+        'master_late' => MyOrderCancelReason.masterLate,
+        'found_another' => MyOrderCancelReason.foundAnother,
+        'wrong_order' => MyOrderCancelReason.wrongOrder,
+        'plans_changed' => MyOrderCancelReason.plansChanged,
+        'other' => MyOrderCancelReason.other,
+        _ => null,
+      };
+
+  /// Buyurtma qabul qilinguncha usta telefoni yashirin (`90 *** ** 12`) —
+  /// bunday raqamga qo'ng'iroq qilib bo'lmaydi.
+  static String _phoneOf(dynamic value) {
+    final phone = jsonString(value);
+    return phone.contains('*') ? '' : phone;
+  }
+
   static MyOrderEntity fromJson(Map<String, dynamic> json) {
     final id = jsonInt(json['id']);
     final rawStatus = jsonString(json['status']);
@@ -180,12 +233,18 @@ abstract final class MyOrderApiMapper {
       placeName(json['region']),
     ].where((part) => part.trim().isNotEmpty).join(', ');
 
-    final price = jsonDoubleOrNull(service['price']) ?? jsonDoubleOrNull(json['price_range']);
+    // Yakuniy narx (usta belgilagan) bo'lsa — shu, aks holda xizmat narxi.
+    final price = jsonDoubleOrNull(json['final_price']) ??
+        jsonDoubleOrNull(service['price']) ??
+        jsonDoubleOrNull(json['price_range']);
+    final canceledBy = jsonStringOrNull(json['canceled_by']);
     // Mutaxassis profilini ochish uchun (u xizmat orqali olinadi).
     ProviderServicesIndex.addRef(jsonInt(provider['id']), jsonInt(service['id']));
     final type = jsonString(json['type']);
 
     return MyOrderEntity(
+      serverStatus: rawStatus,
+      priceRange: jsonString(json['price_range']).trim(),
       id: id,
       number: numberOf(id),
       status: status,
@@ -200,26 +259,55 @@ abstract final class MyOrderApiMapper {
             }),
       serviceId: jsonIntOrNull(service['id']),
       isQuick: type.isNotEmpty && type != 'service',
-      date: jsonDate(json['order_date']) ?? jsonDate(json['created_at']),
+      date: jsonDate(json['preferred_date']) ??
+          jsonDate(json['order_date']) ??
+          jsonDate(json['created_at']),
+      startedAt: jsonDate(json['on_the_way_at']) ?? _historyAt(json, 'on_the_way'),
       address: address,
       fullAddress: fullAddress.isEmpty ? address : fullAddress,
       phone: jsonString(json['additional_phone']),
       comment: jsonString(json['notes']),
       price: price?.round() ?? 0,
+      callFee: jsonDoubleOrNull(json['call_fee'])?.round() ?? 0,
       master: provider.isEmpty
           ? null
           : MyOrderMaster(
               id: jsonIntOrNull(provider['id']),
               name: jsonString(provider['full_name']),
-              phone: jsonString(provider['phone']),
+              phone: _phoneOf(provider['phone']),
+              rating: jsonDoubleOrNull(provider['average_rating']) ?? 0,
+              specialty: jsonString(
+                provider['profession'] ?? category['title'] ?? category['title_uz'],
+              ),
+              verified: jsonBool(provider['is_verified'], true),
             ),
       myRating: review.isEmpty ? null : jsonIntOrNull(review['rating']),
       reviewed: jsonBool(json['has_review']) || review.isNotEmpty,
       canReview: jsonBool(json['can_review'], status == MyOrderStatus.completed),
       cancellation: status == MyOrderStatus.cancelled
-          ? MyOrderCancellation(byMaster: rawStatus == 'rejected', at: updatedAt)
+          ? MyOrderCancellation(
+              // `canceled_by`: client | provider | admin.
+              // Tizim (`admin`) bekor qilsa ham mijoz uchun "boshqa usta topish".
+              byMaster: canceledBy == null
+                  ? rawStatus == 'rejected'
+                  : canceledBy == 'provider' || canceledBy == 'admin',
+              reason: reasonOf(jsonStringOrNull(json['cancel_reason'])),
+              comment: jsonString(json['cancel_comment']),
+              at: jsonDate(json['canceled_at']) ?? updatedAt,
+              bySystem: canceledBy == 'admin',
+              code: jsonStringOrNull(json['cancel_reason']),
+            )
           : null,
       updatedAt: jsonDate(json['updated_at']) ?? jsonDate(json['created_at']),
     );
+  }
+
+  /// `status_history [{status, at}]` dan berilgan holat vaqti.
+  static DateTime? _historyAt(Map<String, dynamic> json, String status) {
+    for (final item in jsonList(json['status_history'])) {
+      final map = jsonMap(item);
+      if (jsonString(map['status']) == status) return jsonDate(map['at']);
+    }
+    return null;
   }
 }

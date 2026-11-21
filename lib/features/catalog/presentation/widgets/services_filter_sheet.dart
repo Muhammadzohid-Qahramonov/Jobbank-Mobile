@@ -493,6 +493,8 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                         for (final e in category.children)
                           _SubOption(
                             label: e.titleOf(lang),
+                            // `services_count` — `GET /public/categories` dan.
+                            count: e.servicesCount > 0 ? e.servicesCount : null,
                             selected: _subCategory == e.id,
                             onTap: () => _changed(() {
                               _subCategory = e.id;

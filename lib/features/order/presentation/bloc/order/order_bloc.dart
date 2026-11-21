@@ -41,6 +41,7 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
           status: RequestStatus.initial,
           step: data.needsVerification ? OrderStep.code : OrderStep.success,
           verifyPhone: data.phone ?? params.phone,
+          orderId: data.orderId,
         ),
       ),
     );
@@ -65,8 +66,12 @@ class OrderBloc extends Bloc<OrderEvent, OrderState> {
       (failure) => emit(
         state.copyWith(status: RequestStatus.failure, error: failure.message),
       ),
-      (_) => emit(
-        state.copyWith(status: RequestStatus.success, step: OrderStep.success),
+      (orderId) => emit(
+        state.copyWith(
+          status: RequestStatus.success,
+          step: OrderStep.success,
+          orderId: orderId,
+        ),
       ),
     );
   }

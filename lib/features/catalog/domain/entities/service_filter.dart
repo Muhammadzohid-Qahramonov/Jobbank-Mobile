@@ -14,6 +14,10 @@ class ServiceFilter extends Equatable {
   /// Xizmat nomi bo'yicha qidiruv (usta profilidagi filtr, dizayn 2.7).
   final String? query;
 
+  /// Server tartibi: `popular | price_asc | price_desc | rating | newest`
+  /// (`null` — standart). Filtr hisoblanmaydi ([isEmpty] ga ta'sir qilmaydi).
+  final String? sort;
+
   const ServiceFilter({
     this.categoryIds = const {},
     this.subCategoryId,
@@ -21,6 +25,7 @@ class ServiceFilter extends Equatable {
     this.maxPrice,
     this.minRating,
     this.query,
+    this.sort,
   });
 
   static const ServiceFilter empty = ServiceFilter();
@@ -50,7 +55,18 @@ class ServiceFilter extends Equatable {
 
   bool get isNotEmpty => !isEmpty;
 
+  /// Shu filtr, boshqa tartib bilan.
+  ServiceFilter withSort(String? value) => ServiceFilter(
+        categoryIds: categoryIds,
+        subCategoryId: subCategoryId,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+        minRating: minRating,
+        query: query,
+        sort: value,
+      );
+
   @override
   List<Object?> get props =>
-      [categoryIds.toList()..sort(), subCategoryId, minPrice, maxPrice, minRating, query];
+      [categoryIds.toList()..sort(), subCategoryId, minPrice, maxPrice, minRating, query, sort];
 }

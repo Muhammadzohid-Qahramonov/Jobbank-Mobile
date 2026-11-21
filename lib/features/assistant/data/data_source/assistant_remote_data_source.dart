@@ -11,7 +11,9 @@ abstract interface class AssistantRemoteDataSource {
 ///   server muammoni tahlil qiladi va kategoriyani (`analysis.category_id`)
 ///   qaytaradi. `confirm` (buyurtma yaratish) avtomatik chaqirilmaydi —
 ///   foydalanuvchi mos xizmatlarni ochadi yoki tezkor ariza beradi.
-/// * Mehmon yoki server xatosi — kalit so'zlar bo'yicha lokal javob.
+/// * Mehmon — `POST /public/assistant` (tokensiz, faqat kategoriyani aniqlaydi).
+/// * Qisqa matn (< 10 belgi) yoki server xatosi — kalit so'zlar bo'yicha
+///   lokal javob.
 @LazySingleton(as: AssistantRemoteDataSource)
 class AssistantRemoteDataSourceImpl implements AssistantRemoteDataSource {
   final Dio _dio;
@@ -39,15 +41,53 @@ class AssistantRemoteDataSourceImpl implements AssistantRemoteDataSource {
 
   @override
   Future<AssistantMessage> reply(AssistantQuery query) async {
-    if (query.message.trim().length >= _minIssueLength && await _tokens.hasToken()) {
+    if (query.message.trim().length >= _minIssueLength) {
       try {
-        final reply = await _serverReply(query);
+        final reply = await _tokens.hasToken()
+            ? await _serverReply(query)
+            : await _publicReply(query);
         if (reply != null) return reply;
       } catch (_) {
-        // Server javob bermasa — lokal javob.
+        // Server javob bermasa (yoki limit — 429) — lokal javob.
       }
     }
     return _localReply(query);
+  }
+
+  /// Mehmon: `POST /public/assistant {message}` — tokensiz, faqat
+  /// kategoriyani aniqlaydi (buyurtma yaratmaydi). Limit: 10/daqiqa.
+  Future<AssistantMessage?> _publicReply(AssistantQuery query) async {
+    final Map<String, dynamic> result;
+    try {
+      final response = await _dio.post(
+        ApiConst.publicAssistant,
+        data: {'message': query.message.trim()},
+      );
+      result = jsonMap(response.data);
+    } on DioException catch (e) {
+      final body = jsonMap(e.response?.data);
+      if (body.isEmpty) rethrow;
+      return null;
+    }
+    if (result['success'] == false) return null;
+    return _fromAnalysis(query, result);
+  }
+
+  /// `analysis.category_id` bo'lsa — mos xizmatlar; aks holda server matni
+  /// va tezkor ariza taklifi.
+  AssistantMessage? _fromAnalysis(AssistantQuery query, Map<String, dynamic> result) {
+    final message = jsonString(result['message']).trim();
+    final analysis = jsonMap(result['analysis']);
+    final categoryId = jsonIntOrNull(analysis['category_id']);
+    if (categoryId != null) {
+      return AssistantMessage(
+        text: _found(query.lang, categoryId),
+        isUser: false,
+        categoryId: categoryId,
+      );
+    }
+    if (message.isEmpty) return null;
+    return AssistantMessage(text: message, isUser: false, suggestQuickOrder: true);
   }
 
   Future<AssistantMessage?> _serverReply(AssistantQuery query) async {
@@ -64,19 +104,8 @@ class AssistantRemoteDataSourceImpl implements AssistantRemoteDataSource {
       return null;
     }
     if (result['success'] == false) return null;
-    final message = jsonString(result['message']).trim();
-    final analysis = jsonMap(result['analysis']);
-    final categoryId = jsonIntOrNull(analysis['category_id']);
-    if (categoryId != null) {
-      return AssistantMessage(
-        // Server tasdiqlashni so'raydi — ilovada mos xizmatlar ko'rsatiladi.
-        text: _found(query.lang, categoryId),
-        isUser: false,
-        categoryId: categoryId,
-      );
-    }
-    if (message.isEmpty) return null;
-    return AssistantMessage(text: message, isUser: false, suggestQuickOrder: true);
+    // Server tasdiqlashni so'raydi — ilovada mos xizmatlar ko'rsatiladi.
+    return _fromAnalysis(query, result);
   }
 
   Future<Map<String, dynamic>> _stage(String stage, {String? value}) async {

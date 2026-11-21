@@ -47,6 +47,17 @@ class _RateOrderPageState extends State<RateOrderPage> {
       rating: _stars,
       comment: _comment.text.trim(),
       photos: List.of(_photos),
+      tags: [
+        for (final l in _liked)
+          switch (l) {
+            _Liked.master => 'master',
+            _Liked.polite => 'polite',
+            _Liked.quality => 'quality',
+            _Liked.fast => 'fast',
+            _Liked.price => 'cheap',
+            _Liked.recommend => 'recommend',
+          },
+      ],
     ));
     if (!mounted) return;
     result.fold(

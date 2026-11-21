@@ -33,6 +33,9 @@ enum AppNotificationKind {
 
   /// Mutaxassis buyurtmani bekor qildi ("Boshqa mutaxassis topish") — ✕ qizil.
   orderCancelled,
+
+  /// "Xabar bering" obunasi: usta bo'shadi — bosilganda xizmat sahifasi.
+  serviceAvailable,
 }
 
 /// Bildirishnomadagi usta (mutaxassis biriktirilganda).
@@ -77,6 +80,9 @@ class NotificationEntity extends Equatable {
   /// Mijoz qo'ygan baho (1..5).
   final int? rating;
 
+  /// Bog'liq xizmat (`service_available`).
+  final int? serviceId;
+
   const NotificationEntity({
     required this.id,
     required this.type,
@@ -92,6 +98,7 @@ class NotificationEntity extends Equatable {
     this.orderNumber,
     this.master,
     this.rating,
+    this.serviceId,
   });
 
   String titleOf(String lang) => _pick(lang, titleUz, titleRu, titleEn);
@@ -120,9 +127,10 @@ class NotificationEntity extends Equatable {
         orderNumber: orderNumber,
         master: master,
         rating: rating,
+        serviceId: serviceId,
       );
 
   @override
   List<Object?> get props =>
-      [id, type, kind, titleUz, bodyUz, createdAt, isRead, orderNumber, master, rating];
+      [id, type, kind, titleUz, bodyUz, createdAt, isRead, orderNumber, master, rating, serviceId];
 }

@@ -4,6 +4,10 @@ import 'src.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
+  // Saqlangan akkauntlar ("Akkauntni almashtirish") — Hive.
+  await Hive.initFlutter();
+  // Push (FCM) — config bo'lmasa ham ilova ishlayveradi.
+  await PushService.initializeFirebase();
   await configureDependencies();
   runApp(
     // Matnlar: assets/translations/{uz,ru,en}.json (kirill — uz.json'dan).
@@ -51,14 +55,15 @@ class MainApp extends StatelessWidget {
               sl<AssistantVisibilityBloc>()..add(const AssistantVisibilityStarted()),
         ),
         BlocProvider(
-          // Bildirishnomalar buyurtmalardan tuziladi (pastdagi listener).
+          // Bildirishnomalar sessiya aniqlangach yuklanadi (pastdagi listener).
           create: (_) => sl<NotificationsBloc>(),
         ),
         BlocProvider(
           create: (_) => sl<MyOrdersBloc>(),
         ),
         BlocProvider(
-          create: (_) => sl<ChatsBloc>()..add(const ChatsStarted()),
+          // Suhbatlar sessiya aniqlangach yuklanadi (pastdagi listener).
+          create: (_) => sl<ChatsBloc>(),
         ),
       ],
       // Maxsus toastlar (AppToast) uchun.
@@ -96,25 +101,15 @@ class MainApp extends StatelessWidget {
                             current.status != AuthStatus.unknown &&
                             (previous.status == AuthStatus.unknown ||
                                 previous.user?.id != current.user?.id),
-                        listener: (context, _) {
+                        listener: (context, state) {
+                          // Push tokeni serverga (ruxsat so'raladi).
+                          if (state.isAuthenticated) sl<PushService>().syncToken();
                           context.read<MyOrdersBloc>().add(const MyOrdersRefreshed());
                           context.read<FavoritesBloc>().add(const FavoritesStarted());
                           context.read<AddressesBloc>().add(const AddressesStarted());
+                          context.read<NotificationsBloc>().add(const NotificationsStarted());
+                          context.read<ChatsBloc>().add(const ChatsStarted(session: true));
                         },
-                      ),
-                      // Buyurtmalar yangilandi — bildirishnomalar ham (alohida so'rovsiz).
-                      BlocListener<MyOrdersBloc, MyOrdersState>(
-                        listenWhen: (previous, current) =>
-                            previous.orders != current.orders ||
-                            previous.status != current.status,
-                        listener: (context, state) =>
-                            context.read<NotificationsBloc>().add(
-                                  NotificationsOrdersChanged(
-                                    state.orders,
-                                    status: state.status,
-                                    error: state.error,
-                                  ),
-                                ),
                       ),
                       // ♡ so'rovi xato bo'ldi — holat qaytarilgan, xabar.
                       BlocListener<FavoritesBloc, FavoritesState>(
@@ -125,9 +120,11 @@ class MainApp extends StatelessWidget {
                         },
                       ),
                     ],
-                    child: AppLocaleScope(
-                      lang: languageState.languageCode,
-                      child: child ?? const SizedBox.shrink(),
+                    child: PushListener(
+                      child: AppLocaleScope(
+                        lang: languageState.languageCode,
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 );

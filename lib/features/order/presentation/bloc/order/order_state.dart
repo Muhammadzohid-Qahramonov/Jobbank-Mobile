@@ -9,6 +9,9 @@ class OrderState extends Equatable {
 
   /// SMS yuborilgan raqam.
   final String? verifyPhone;
+
+  /// Server yaratgan buyurtma ID.
+  final int? orderId;
   final String? error;
 
   const OrderState({
@@ -16,6 +19,7 @@ class OrderState extends Equatable {
     this.status = RequestStatus.initial,
     this.params,
     this.verifyPhone,
+    this.orderId,
     this.error,
   });
 
@@ -27,6 +31,7 @@ class OrderState extends Equatable {
     RequestStatus? status,
     ServiceOrderParams? params,
     String? verifyPhone,
+    int? orderId,
     String? error,
   }) {
     return OrderState(
@@ -34,10 +39,11 @@ class OrderState extends Equatable {
       status: status ?? this.status,
       params: params ?? this.params,
       verifyPhone: verifyPhone ?? this.verifyPhone,
+      orderId: orderId ?? this.orderId,
       error: error,
     );
   }
 
   @override
-  List<Object?> get props => [step, status, params, verifyPhone, error];
+  List<Object?> get props => [step, status, params, verifyPhone, orderId, error];
 }

@@ -12,7 +12,13 @@ class ServiceDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<ServiceDetailBloc>()..add(ServiceDetailStarted(service)),
-      child: _ServiceDetailView(service: service, reviewsMode: reviewsMode),
+      // To'liq xizmat (galereya, mavjudlik, usta statistikasi) kelgach
+      // sahifa shu bilan qayta chiziladi.
+      child: BlocSelector<ServiceDetailBloc, ServiceDetailState, ServiceEntity?>(
+        selector: (state) => state.detail,
+        builder: (context, detail) =>
+            _ServiceDetailView(service: detail ?? service, reviewsMode: reviewsMode),
+      ),
     );
   }
 }
@@ -185,7 +191,7 @@ class _ServiceDetailView extends StatelessWidget {
                 icon: context.appSvgs.notification,
                 variant: AppButtonVariant.neutral,
                 expand: true,
-                onPressed: () => AppToast.success(context, s.notifyMeDone),
+                onPressed: () => _notifyMe(context, service),
               ),
       ),
     );
@@ -479,4 +485,27 @@ class _ReviewsSection extends StatelessWidget {
       },
     );
   }
+}
+
+/// "Xabar bering": usta bo'shaganda push (`POST /user/services/{id}/notify`).
+/// Mehmonga — avval hisobga kirish taklifi.
+Future<void> _notifyMe(BuildContext context, ServiceEntity service) async {
+  final s = context.s;
+  if (!context.read<AuthBloc>().state.isAuthenticated) {
+    final login = await AppConfirmSheet.show(
+      context,
+      title: s.guestLoginTitle,
+      message: s.guestLoginHint,
+      confirmLabel: s.login,
+      destructive: false,
+    );
+    if (login && context.mounted) context.push(AppRoutes.login);
+    return;
+  }
+  final result = await sl<NotifyWhenAvailableUseCase>()(service.id);
+  if (!context.mounted) return;
+  result.fold(
+    (failure) => AppToast.error(context, failure.message),
+    (_) => AppToast.success(context, s.notifyMeDone),
+  );
 }

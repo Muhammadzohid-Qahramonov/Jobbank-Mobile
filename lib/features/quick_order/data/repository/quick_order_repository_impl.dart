@@ -8,11 +8,8 @@ class QuickOrderRepositoryImpl implements QuickOrderRepository {
   QuickOrderRepositoryImpl(this._remote);
 
   @override
-  Future<Either<Failure, Unit>> sendCode(QuickOrderParams params) {
-    return safeCall(() async {
-      await _remote.sendCode(params);
-      return unit;
-    });
+  Future<Either<Failure, int?>> sendCode(QuickOrderParams params) {
+    return safeCall(() => _remote.sendCode(params));
   }
 
   @override

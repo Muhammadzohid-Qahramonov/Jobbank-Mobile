@@ -39,13 +39,13 @@ class QuickOrderParams extends Equatable {
 }
 
 @lazySingleton
-class SendQuickOrderCodeUseCase extends BaseUseCase<Unit, QuickOrderParams> {
+class SendQuickOrderCodeUseCase extends BaseUseCase<int?, QuickOrderParams> {
   final QuickOrderRepository _repository;
 
   SendQuickOrderCodeUseCase(this._repository);
 
   @override
-  Future<Either<Failure, Unit>> call(QuickOrderParams params) {
+  Future<Either<Failure, int?>> call(QuickOrderParams params) {
     return _repository.sendCode(params);
   }
 }

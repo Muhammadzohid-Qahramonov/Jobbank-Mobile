@@ -15,17 +15,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   void initState() {
     super.initState();
-    _bloc = context.read<NotificationsBloc>();
+    // Sahifa ochilganda yangi bildirishnomalar (`GET /user/notifications`).
+    _bloc = context.read<NotificationsBloc>()..add(const NotificationsStarted());
   }
 
-  /// Bildirishnomalar buyurtmalardan tuziladi — yangilash = buyurtmalarni
-  /// qayta olish (`GET /user/orders`). Sahifa ochilganda so'rov yo'q:
-  /// buyurtmalar ilova darajasida allaqachon yuklangan.
   Future<void> _refresh() async {
-    final orders = context.read<MyOrdersBloc>()..add(const MyOrdersRefreshed());
-    await orders.stream
+    _bloc.add(const NotificationsStarted());
+    await _bloc.stream
         .firstWhere((s) => s.status != RequestStatus.loading)
-        .timeout(const Duration(seconds: 20), onTimeout: () => orders.state);
+        .timeout(const Duration(seconds: 20), onTimeout: () => _bloc.state);
   }
 
   @override

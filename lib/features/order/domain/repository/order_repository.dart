@@ -6,5 +6,6 @@ abstract interface class OrderRepository {
   Future<Either<Failure, OrderStartResult>> startOrder(ServiceOrderParams params);
 
   /// SMS kodni tasdiqlab, buyurtmani yakunlaydi.
-  Future<Either<Failure, Unit>> verifyOrder(VerifyServiceOrderParams params);
+  /// Mehmon buyurtmasi; natija — server buyurtma ID si.
+  Future<Either<Failure, int?>> verifyOrder(VerifyServiceOrderParams params);
 }

@@ -4,30 +4,30 @@ abstract interface class ContactRemoteDataSource {
   Future<void> sendMessage(ContactMessageParams params);
 }
 
+/// "Bog'lanish" formasi — `POST /public/contact {name, phone, message}`.
+/// Token ixtiyoriy: kirgan foydalanuvchida xabar uning hisobiga bog'lanadi
+/// (interceptor tokenni o'zi qo'shadi). Server daqiqasiga 10 ta qabul qiladi.
 @LazySingleton(as: ContactRemoteDataSource)
 class ContactRemoteDataSourceImpl implements ContactRemoteDataSource {
-  // API ulanganda ishlatiladi (hozir statik rejim).
-  // ignore: unused_field
   final Dio _dio;
 
   ContactRemoteDataSourceImpl(this._dio);
 
   @override
-  Future<void> sendMessage(ContactMessageParams params) async {
-    // API: backend ulanganda quyidagini yoqing va statik qismni olib tashlang.
-    // return dioGuard(() async {
-    //   await _dio.post(
-    //     ApiConst.contactMessage,
-    //     data: FormData.fromMap({
-    //       'name': params.name,
-    //       'phone': params.phone,
-    //       'notes': params.message,
-    //     }),
-    //     options: WebRequestOptions.multipart(),
-    //   );
-    // });
-
-    // STATIK:
-    await StaticMode.delay();
+  Future<void> sendMessage(ContactMessageParams params) {
+    return dioGuard(() async {
+      final response = await _dio.post(
+        ApiConst.publicContact,
+        data: {
+          'name': params.name.trim(),
+          'phone': PhoneUtils.to998(params.phone),
+          'message': params.message.trim(),
+        },
+      );
+      final map = jsonMap(response.data);
+      if (map['success'] == false) {
+        throw ServerException(jsonStringOrNull(map['message']) ?? AppErrors.server);
+      }
+    });
   }
 }

@@ -78,4 +78,22 @@ class CatalogRepositoryImpl implements CatalogRepository {
       ),
     );
   }
+
+  @override
+  Future<Either<Failure, ServiceEntity>> getService(int id) =>
+      safeCall(() => _remote.getService(id));
+
+  @override
+  Future<Either<Failure, List<ReviewEntity>>> getServiceReviews(int serviceId, {int page = 1}) =>
+      safeCall(() => _remote.getServiceReviews(serviceId, page: page));
+
+  @override
+  Future<Either<Failure, List<String>>> getPopularSearches() =>
+      safeCall(() => _remote.getPopularSearches());
+
+  @override
+  Future<Either<Failure, Unit>> notifyWhenAvailable(int serviceId) => safeCall(() async {
+        await _remote.notifyWhenAvailable(serviceId);
+        return unit;
+      });
 }

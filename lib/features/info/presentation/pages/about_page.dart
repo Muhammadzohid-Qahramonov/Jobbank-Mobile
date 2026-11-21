@@ -63,12 +63,18 @@ class AboutPage extends StatelessWidget {
                   style: context.textTheme.bodyMedium?.copyWith(color: white),
                 ),
                 const SizedBox(height: 14),
-                Row(
+                // Statistika — `GET /public/stats` (kelguncha "—").
+                FutureBuilder<PublicStats?>(
+                  future: PublicStats.load(sl<Dio>()),
+                  initialData: PublicStats.cached,
+                  builder: (context, snapshot) {
+                    final stats = snapshot.data;
+                    return Row(
                   children: [
                     for (final (i, (value, label)) in [
-                      ('1 200+', s.statMasters),
-                      ('15 000+', s.statOrders),
-                      ('4.8', s.statRating),
+                      (stats == null ? '—' : PublicStats.rounded(stats.providersCount), s.statMasters),
+                      (stats == null ? '—' : PublicStats.rounded(stats.ordersCount), s.statOrders),
+                      (stats == null ? '—' : stats.averageRating.toStringAsFixed(1), s.statRating),
                     ].indexed) ...[
                       if (i > 0) const SizedBox(width: 8),
                       Expanded(
@@ -95,6 +101,8 @@ class AboutPage extends StatelessWidget {
                       ),
                     ],
                   ],
+                );
+                  },
                 ),
               ],
             ),

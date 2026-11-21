@@ -9,5 +9,16 @@ sealed class ChatsEvent extends Equatable {
 
 /// Ro'yxatni (qayta) yuklash — chat yopilganda ham chaqiriladi.
 class ChatsStarted extends ChatsEvent {
-  const ChatsStarted();
+  /// Kirish / chiqish (yangi token) — real vaqt obunasi qayta ochiladi.
+  final bool session;
+
+  const ChatsStarted({this.session = false});
+
+  @override
+  List<Object?> get props => [session];
+}
+
+/// Real vaqtda `chat.updated` keldi.
+class _ChatsLiveUpdated extends ChatsEvent {
+  const _ChatsLiveUpdated();
 }
