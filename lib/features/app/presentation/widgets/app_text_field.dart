@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Ustida yorlig'i (label) bo'lgan matn maydoni.
 class AppTextField extends StatelessWidget {

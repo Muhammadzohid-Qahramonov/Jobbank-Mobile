@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// To'liq kenglikdagi asosiy tugma, yuklanish holati bilan.
 class PrimaryButton extends StatelessWidget {

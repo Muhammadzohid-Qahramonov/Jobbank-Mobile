@@ -32,6 +32,30 @@ class _ChatViewState extends State<_ChatView> {
   String? _firstId;
   int _count = 0;
 
+  /// Kirish animatsiyasi (iMessage kabi) uchun: ko'rilgan xabarlar kalitlari,
+  /// eng yangi xabar vaqti va birinchi yuklash tugaganmi.
+  final Set<String> _seen = {};
+  DateTime? _newestSeen;
+  bool _seeded = false;
+
+  /// Barqaror kalit: vaqtinchalik xabar (`local-…`) server xabari bilan
+  /// almashganda ham o'zgarmaydi (server `client_id` ni qaytaradi).
+  String _keyOf(ChatMessageEntity m) {
+    final clientId = m.clientId;
+    return clientId != null && clientId.isNotEmpty ? clientId : m.id;
+  }
+
+  /// Faqat yangi kelgan / yuborilgan xabar animatsiya bilan chiqadi: chat
+  /// ochilgandagi xabarlar va tepaga yuklangan eskilari — animatsiyasiz.
+  bool _shouldAnimate(ChatMessageEntity m) {
+    final key = _keyOf(m);
+    if (!_seen.add(key)) return false;
+    final newest = _newestSeen;
+    if (newest == null || m.sentAt.isAfter(newest)) _newestSeen = m.sentAt;
+    if (!_seeded) return false;
+    return newest == null || !m.sentAt.isBefore(newest);
+  }
+
   /// Yuborishdan oldin tanlangan rasm/videolar (dizayn 5.9c).
   List<ChatAttachment> _media = const [];
 
@@ -141,6 +165,10 @@ class _ChatViewState extends State<_ChatView> {
             return const ChatLoadingSkeleton();
           }
           final quick = [s.chatQuickThanks, s.chatQuickWhen, s.chatQuickAddress];
+          // Shu qurilishdan keyingi yangi xabarlar animatsiya bilan chiqadi.
+          if (state.status == RequestStatus.success) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => _seeded = true);
+          }
           return ListView(
             controller: _scroll,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -157,10 +185,16 @@ class _ChatViewState extends State<_ChatView> {
                     ),
                   ),
                 ),
-              for (final m in state.messages) ...[
-                _MessageView(message: m),
-                const SizedBox(height: 10),
-              ],
+              for (final m in state.messages)
+                _MessageEntrance(
+                  key: ValueKey(_keyOf(m)),
+                  animate: _shouldAnimate(m),
+                  kind: m.kind,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _MessageView(message: m),
+                  ),
+                ),
               if (thread == null ||
                   (thread.status != MyOrderStatus.completed &&
                       thread.status != MyOrderStatus.cancelled))
@@ -436,6 +470,81 @@ class _ChatHeader extends StatelessWidget implements PreferredSizeWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Xabarning kirish animatsiyasi (iMessage kabi): yuborilgan xabar o'ngdan,
+/// kelgan xabar chapdan suzib chiqadi — biroz kattalashib va paydo bo'lib.
+/// Tizim xabari — faqat paydo bo'ladi.
+class _MessageEntrance extends StatefulWidget {
+  final bool animate;
+  final ChatMessageKind kind;
+  final Widget child;
+
+  const _MessageEntrance({
+    super.key,
+    required this.animate,
+    required this.kind,
+    required this.child,
+  });
+
+  @override
+  State<_MessageEntrance> createState() => _MessageEntranceState();
+}
+
+class _MessageEntranceState extends State<_MessageEntrance>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) {
+      _controller = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 420),
+      )..forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    // Animatsiyasiz xabar yoki tizimda "harakatni kamaytirish" yoqilgan.
+    if (controller == null || MediaQuery.disableAnimationsOf(context)) return widget.child;
+
+    final me = widget.kind == ChatMessageKind.me;
+    final system = widget.kind == ChatMessageKind.system;
+    final slide = CurvedAnimation(parent: controller, curve: Curves.easeOutCubic);
+    final scale = CurvedAnimation(parent: controller, curve: Curves.easeOutBack);
+    final fade = CurvedAnimation(parent: controller, curve: const Interval(0, 0.5, curve: Curves.easeOut));
+
+    return AnimatedBuilder(
+      animation: controller,
+      child: widget.child,
+      builder: (context, child) {
+        // O'ngdan (yuborilgan) yoki chapdan (kelgan) 72 px masofadan.
+        final dx = system ? 0.0 : (1 - slide.value) * (me ? 72 : -72);
+        final s = system ? 1.0 : 0.82 + 0.18 * scale.value;
+        return Opacity(
+          opacity: fade.value.clamp(0, 1),
+          child: Transform.translate(
+            offset: Offset(dx, 0),
+            child: Transform.scale(
+              scale: s,
+              alignment: me ? Alignment.bottomRight : Alignment.bottomLeft,
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Bo'sh holat (dizayn: 128px halo + 92px doira + ikonka, sarlavha, izoh
 /// va ixtiyoriy tugma). Masalan: "Hozircha buyurtmalar yo'q".

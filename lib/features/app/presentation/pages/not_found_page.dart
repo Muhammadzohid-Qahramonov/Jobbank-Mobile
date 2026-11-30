@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// 404 sahifasi (dizayn 9.3).
 class NotFoundPage extends StatelessWidget {

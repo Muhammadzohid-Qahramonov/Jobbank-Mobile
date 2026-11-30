@@ -55,11 +55,16 @@ class ServiceImage extends StatelessWidget {
         ? Image.asset(path, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback())
         : url.isEmpty
         ? fallback()
-        : CachedNetworkImage(
-            imageUrl: url,
-            fit: BoxFit.cover,
-            placeholder: (_, __) => ColoredBox(color: colors.surfaceSecondary),
-            errorWidget: (_, __, ___) => fallback(),
+        // Karta o'lchamida dekodlanadi (to'liq o'lchamdagi rasm gridni qotiradi).
+        : LayoutBuilder(
+            builder: (context, constraints) => CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.cover,
+              memCacheWidth: imageDecodeWidth(context, constraints: constraints),
+              fadeInDuration: const Duration(milliseconds: 200),
+              placeholder: (_, __) => ColoredBox(color: colors.surfaceSecondary),
+              errorWidget: (_, __, ___) => fallback(),
+            ),
           );
     return ClipRRect(
       borderRadius: borderRadius ?? BorderRadius.zero,

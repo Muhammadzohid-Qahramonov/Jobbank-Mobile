@@ -1,6 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// "Ha / Yo'q" tasdiqlashlar uchun iOS uslubidagi pastdan chiqadigan oyna
 /// (Figma 6.10 · 6.11 · 6.12 · 7.4): chiqish, hisobni o'chirish,

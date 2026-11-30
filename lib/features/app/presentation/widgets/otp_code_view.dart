@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// SMS kodni kiritish bosqichi (dizayn 8.3 / 8.4; buyurtma, tezkor buyurtma,
 /// kirish va ro'yxatdan o'tish uchun umumiy).

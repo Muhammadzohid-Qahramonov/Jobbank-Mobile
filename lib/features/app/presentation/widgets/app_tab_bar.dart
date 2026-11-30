@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Segmentli tablar (dizayn: `AppTabBar` — kulrang fon, tanlangani oq karta,
 /// ko'k qalin yozuv). 44px balandlik.

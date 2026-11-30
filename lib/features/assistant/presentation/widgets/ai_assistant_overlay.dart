@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 
@@ -235,7 +234,9 @@ class _FloatingRobot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    // Alohida qatlam: ostidagi sahifa scroll qilinganda robot qayta chizilmaydi.
+    return RepaintBoundary(
+      child: SizedBox(
       width: width,
       height: height + 6,
       child: Stack(
@@ -247,13 +248,17 @@ class _FloatingRobot extends StatelessWidget {
             right: 12,
             bottom: 0,
             height: 8,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.rectangle,
-                  borderRadius: const BorderRadius.all(Radius.elliptical(20, 4)),
-                  color: AppColors.c111827.withValues(alpha: 0.22),
+            // Yumshoq soya — blur o'rniga radial gradient (blur har kadrda
+            // qayta hisoblanib, sahifa scroll'ini qotirardi).
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.all(Radius.elliptical(40, 6)),
+                gradient: RadialGradient(
+                  radius: 0.5,
+                  colors: [
+                    AppColors.c111827.withValues(alpha: 0.24),
+                    AppColors.c111827.withValues(alpha: 0),
+                  ],
                 ),
               ),
             ),
@@ -265,6 +270,7 @@ class _FloatingRobot extends StatelessWidget {
             fit: BoxFit.contain,
           ),
         ],
+      ),
       ),
     );
   }

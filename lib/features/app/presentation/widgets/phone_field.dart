@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// "+998" prefiksli telefon maydoni. Qiymat "90 123 45 67" ko'rinishida.
 /// Backendga yuborishdan oldin [PhoneUtils] bilan normallashtiring.

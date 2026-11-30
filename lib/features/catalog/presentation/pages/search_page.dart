@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import '../../../../src.dart';
 
 /// Alohida qidiruv sahifasi (bosh sahifadagi 🔍 tugmasidan ochiladi).
@@ -214,13 +216,15 @@ class _SearchViewState extends State<_SearchView>
           : _Suggestions(
               recent: _recent,
               onSelected: _useSuggestion,
-              onRemoveRecent: (q) async {
-                final items = await _recentStore.remove(q);
-                if (mounted) setState(() => _recent = items);
+              // Qator animatsiya bilan yig'ilgach chaqiriladi: ro'yxat darhol
+              // yangilanadi, xotiraga yozish esa orqada.
+              onRemoveRecent: (q) {
+                setState(() => _recent = [for (final e in _recent) if (e != q) e]);
+                _recentStore.remove(q).ignore();
               },
-              onClearRecent: () async {
-                await _recentStore.clear();
-                if (mounted) setState(() => _recent = const []);
+              onClearRecent: () {
+                setState(() => _recent = const []);
+                _recentStore.clear().ignore();
               },
             ),
     );
@@ -254,42 +258,22 @@ class _Suggestions extends StatelessWidget {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
       children: [
-        if (recent.isNotEmpty) ...[
-          Row(
-            children: [
-              Expanded(child: Text(s.recentSearches, style: sectionTitle)),
-              GestureDetector(
-                onTap: onClearRecent,
-                child: Text(
-                  s.reset,
-                  style: context.appTextTheme.labelLarge.copyWith(color: c.primary),
+        // So'nggi qidiruvlar: o'chirilgan qator animatsiya bilan yig'iladi,
+        // bo'lim butunlay bo'shasa — sarlavha ham silliq yo'qoladi.
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: recent.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : _RecentSearches(
+                  items: recent,
+                  title: Text(s.recentSearches, style: sectionTitle),
+                  onSelected: onSelected,
+                  onRemove: onRemoveRecent,
+                  onClear: onClearRecent,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          for (final q in recent)
-            InkWell(
-              onTap: () => onSelected(q),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Row(
-                  children: [
-                    AppSvgIcon(context.appSvgs.timeCircle, size: 20, color: c.hint),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(q, style: context.textTheme.bodyLarge),
-                    ),
-                    GestureDetector(
-                      onTap: () => onRemoveRecent(q),
-                      child: AppSvgIcon(context.appSvgs.closeSmall, size: 18, color: c.hint),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 24),
-        ],
+        ),
         Row(
           children: [
             AppSvgIcon(context.appSvgs.graph, size: 20, color: c.primary),
@@ -353,6 +337,181 @@ class _Suggestions extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// So'nggi qidiruvlar ro'yxati. ✕ bosilganda qator chapga surilib, xira
+/// tortib yig'iladi — ostidagi qatorlar joyini silliq egallaydi; animatsiya
+/// tugagach [onRemove] chaqiriladi. "Tozalash" — hamma qator birga yig'iladi.
+class _RecentSearches extends StatefulWidget {
+  final List<String> items;
+  final Widget title;
+  final ValueChanged<String> onSelected;
+  final ValueChanged<String> onRemove;
+  final VoidCallback onClear;
+
+  const _RecentSearches({
+    required this.items,
+    required this.title,
+    required this.onSelected,
+    required this.onRemove,
+    required this.onClear,
+  });
+
+  @override
+  State<_RecentSearches> createState() => _RecentSearchesState();
+}
+
+class _RecentSearchesState extends State<_RecentSearches> {
+  /// Yig'ilayotgan qatorlar.
+  final Set<String> _removing = {};
+  bool _clearing = false;
+  bool _cleared = false;
+
+  void _remove(String q) {
+    if (_clearing || _removing.contains(q)) return;
+    HapticFeedback.selectionClick();
+    setState(() => _removing.add(q));
+  }
+
+  void _clear() {
+    if (_clearing) return;
+    HapticFeedback.selectionClick();
+    setState(() => _clearing = true);
+  }
+
+  void _collapsed(String q) {
+    if (!mounted) return;
+    if (_clearing) {
+      // Hammasi bir vaqtda yig'iladi — birinchisi tugaganda ro'yxat tozalanadi.
+      if (!_cleared) {
+        _cleared = true;
+        widget.onClear();
+      }
+      return;
+    }
+    _removing.remove(q);
+    widget.onRemove(q);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.color;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: widget.title),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _clear,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  context.s.reset,
+                  style: context.appTextTheme.labelLarge.copyWith(color: c.primary),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        for (final q in widget.items)
+          _CollapsibleRow(
+            key: ValueKey(q),
+            collapsing: _clearing || _removing.contains(q),
+            onCollapsed: () => _collapsed(q),
+            child: InkWell(
+              onTap: () => widget.onSelected(q),
+              child: Row(
+                children: [
+                  AppSvgIcon(context.appSvgs.timeCircle, size: 20, color: c.hint),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(q, style: context.textTheme.bodyLarge),
+                    ),
+                  ),
+                  // ✕ — kattaroq bosish maydoni (44×44), qator bosilib ketmasin.
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _remove(q),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: AppSvgIcon(context.appSvgs.closeSmall, size: 18, color: c.hint),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+/// Qatorni animatsiya bilan yig'ish: chapga surilish + xiralashish, so'ng
+/// balandlik nolga tushadi (pastdagilar yuqoriga silliq ko'tariladi).
+class _CollapsibleRow extends StatefulWidget {
+  final bool collapsing;
+  final VoidCallback onCollapsed;
+  final Widget child;
+
+  const _CollapsibleRow({
+    super.key,
+    required this.collapsing,
+    required this.onCollapsed,
+    required this.child,
+  });
+
+  @override
+  State<_CollapsibleRow> createState() => _CollapsibleRowState();
+}
+
+class _CollapsibleRowState extends State<_CollapsibleRow> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(covariant _CollapsibleRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.collapsing && !oldWidget.collapsing) {
+      _controller.reverse().whenComplete(() {
+        if (mounted) widget.onCollapsed();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 1 → 0: avval suriladi va xiralashadi, keyin balandlik yig'iladi.
+    final fade = CurvedAnimation(parent: _controller, curve: const Interval(0.45, 1, curve: Curves.easeOut));
+    final slide = Tween<Offset>(begin: const Offset(-0.25, 0), end: Offset.zero).animate(fade);
+    final size = CurvedAnimation(parent: _controller, curve: const Interval(0, 0.6, curve: Curves.easeInOutCubic));
+    return SizeTransition(
+      sizeFactor: size,
+      axisAlignment: -1,
+      child: FadeTransition(
+        opacity: fade,
+        child: SlideTransition(position: slide, child: widget.child),
+      ),
     );
   }
 }

@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Dizayndagi tugma turlari.
 enum AppButtonVariant {

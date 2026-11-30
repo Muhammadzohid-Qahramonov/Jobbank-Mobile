@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Yuklanish holati uchun shimmer (skeletonizer). Ikki xil ishlatiladi:
 ///

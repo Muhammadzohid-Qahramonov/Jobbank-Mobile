@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Placeholder va xato holati bilan tarmoq rasmi.
 class AppNetworkImage extends StatelessWidget {
@@ -23,17 +23,27 @@ class AppNetworkImage extends StatelessWidget {
     final colors = context.color;
     final fallback = fallbackIcon ?? context.appSvgs.wrench;
     if (url.isEmpty) return _fallback(colors, fallback);
-    return CachedNetworkImage(
-      imageUrl: url,
-      fit: fit,
-      width: width,
-      height: height,
-      placeholder: (_, __) => Container(
+    // Rasm ko'rsatiladigan o'lchamda dekodlanadi (scroll qotmasligi uchun).
+    return LayoutBuilder(
+      builder: (context, constraints) => CachedNetworkImage(
+        imageUrl: url,
+        fit: fit,
         width: width,
         height: height,
-        color: colors.primaryLight.withValues(alpha: 0.5),
+        memCacheWidth: imageDecodeWidth(
+          context,
+          constraints: constraints,
+          width: width,
+          height: height,
+        ),
+        fadeInDuration: const Duration(milliseconds: 200),
+        placeholder: (_, __) => Container(
+          width: width,
+          height: height,
+          color: colors.primaryLight.withValues(alpha: 0.5),
+        ),
+        errorWidget: (_, __, ___) => _fallback(colors, fallback),
       ),
-      errorWidget: (_, __, ___) => _fallback(colors, fallback),
     );
   }
 

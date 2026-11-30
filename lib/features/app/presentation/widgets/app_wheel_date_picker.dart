@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// iOS uslubidagi g'ildirakli sana tanlagich (kun · oy · yil), pastdan
 /// chiqadigan oynada (Figma 6.13). Markazdagi qiymat qalin, yonidagilar

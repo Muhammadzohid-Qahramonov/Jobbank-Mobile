@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Xatolik holati (dizayn 9.2): kulrang doira ichida "bulut" ikonkasi,
 /// sarlavha, izoh va "Qayta urinish" tugmasi.

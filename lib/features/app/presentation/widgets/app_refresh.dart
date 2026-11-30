@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Pastga tortib yangilash (pull-to-refresh).
 ///

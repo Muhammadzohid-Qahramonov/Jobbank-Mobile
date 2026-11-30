@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Rasm manbai (dizayn 6.9 — "Profil rasmi" oynasi).
 enum ImageSourceChoice { camera, gallery, delete }

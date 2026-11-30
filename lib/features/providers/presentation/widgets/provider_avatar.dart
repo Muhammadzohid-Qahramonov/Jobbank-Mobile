@@ -26,8 +26,9 @@ class ProviderAvatar extends StatelessWidget {
           CircleAvatar(
             radius: size / 2,
             backgroundColor: colors.primaryLight,
-            backgroundImage:
-                provider.hasAvatar ? CachedNetworkImageProvider(provider.avatarUrl) : null,
+            backgroundImage: provider.hasAvatar
+                ? avatarImage(context, CachedNetworkImageProvider(provider.avatarUrl), size)
+                : null,
             child: provider.hasAvatar
                 ? null
                 : Text(

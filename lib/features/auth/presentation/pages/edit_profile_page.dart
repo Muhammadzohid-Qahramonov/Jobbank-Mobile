@@ -365,13 +365,20 @@ class ProfileAvatar extends StatelessWidget {
               ),
             ),
             child: hasImage
-                ? Image.file(File(path), width: size, height: size, fit: BoxFit.cover)
+                ? Image.file(
+                    File(path),
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                    cacheWidth: imageDecodeWidth(context, width: size, height: size),
+                  )
                 : (url != null && url.isNotEmpty)
                     ? CachedNetworkImage(
                         imageUrl: url,
                         width: size,
                         height: size,
                         fit: BoxFit.cover,
+                        memCacheWidth: imageDecodeWidth(context, width: size, height: size),
                         placeholder: (_, _) => initialsText,
                         errorWidget: (_, _, _) => initialsText,
                       )

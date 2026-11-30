@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Muvaffaqiyat qatori (dizayn: xulosa kartasidagi "Xizmat / Usta / Sana…").
 class SuccessRow {

@@ -132,9 +132,10 @@ class _AccountTile extends StatelessWidget {
     final localPath = current ? sl<ProfileExtrasStore>().read().avatarPath : null;
     final localAvatar =
         localPath != null && localPath.isNotEmpty && File(localPath).existsSync() ? localPath : null;
-    final ImageProvider? image = localAvatar != null
+    final ImageProvider? raw = localAvatar != null
         ? FileImage(File(localAvatar))
         : (user.hasAvatar ? CachedNetworkImageProvider(user.avatarUrl) : null);
+    final image = raw == null ? null : avatarImage(context, raw, 46);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(

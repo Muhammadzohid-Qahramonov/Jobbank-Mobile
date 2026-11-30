@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// SVG ikonka — `Icon` ning o'rnini bosuvchi.
 ///

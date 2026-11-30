@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Bosilganda bolasini biroz kichraytiradigan effekt (tugmalar, tablar,
 /// chiplar, pastki menyu).
 ///
 /// Bosishni o'zi ushlamaydi ([Listener]): ichidagi `InkWell` /
-/// `GestureDetector` odatdagidek ishlaydi. Barmoq siljisa (scroll) effekt
-/// bekor qilinadi. Tez bosishda ham ko'rinishi uchun kamida [_minPress]
-/// davomida kichrayib turadi.
+/// `GestureDetector` odatdagidek ishlaydi.
+///
+/// Scroll'ga xalaqit bermasligi uchun (iOS'dagidek) effekt barmoq tekkan
+/// zahoti emas, [_pressDelay] dan keyin ko'rinadi; shu orada barmoq siljisa
+/// (scroll) — effekt umuman bo'lmaydi. Tez bosishda (tap) ham qisqa
+/// ko'rinadi.
 class Pressable extends StatefulWidget {
   final Widget child;
 
@@ -30,18 +35,25 @@ class Pressable extends StatefulWidget {
 }
 
 class _PressableState extends State<Pressable> {
+  static const Duration _pressDelay = Duration(milliseconds: 60);
   static const Duration _minPress = Duration(milliseconds: 90);
 
   bool _down = false;
   Offset? _start;
   DateTime? _downAt;
+  Timer? _delay;
   int _seq = 0;
+
+  void _show() {
+    _downAt = DateTime.now();
+    if (!_down && mounted) setState(() => _down = true);
+  }
 
   void _press(PointerDownEvent event) {
     _start = event.position;
-    _downAt = DateTime.now();
     _seq++;
-    if (!_down) setState(() => _down = true);
+    _delay?.cancel();
+    _delay = Timer(_pressDelay, _show);
   }
 
   Future<void> _release() async {
@@ -54,18 +66,40 @@ class _PressableState extends State<Pressable> {
     setState(() => _down = false);
   }
 
+  void _up(PointerUpEvent event) {
+    // Tez bosish (kechikish tugamagan): effekt qisqa ko'rsatiladi.
+    if (_delay?.isActive ?? false) {
+      _delay!.cancel();
+      if (_start != null) _show();
+    }
+    _start = null;
+    _release();
+  }
+
+  void _cancel() {
+    _delay?.cancel();
+    _start = null;
+    _release();
+  }
+
   void _move(PointerMoveEvent event) {
     final start = _start;
-    if (start != null && (event.position - start).distance > kTouchSlop) {
-      _start = null;
-      _release();
-    }
+    if (start != null && (event.position - start).distance > kTouchSlop) _cancel();
   }
 
   @override
   void didUpdateWidget(covariant Pressable oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.enabled && _down) _down = false;
+    if (!widget.enabled) {
+      _delay?.cancel();
+      _down = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    super.dispose();
   }
 
   @override
@@ -74,8 +108,8 @@ class _PressableState extends State<Pressable> {
     return Listener(
       onPointerDown: _press,
       onPointerMove: _move,
-      onPointerUp: (_) => _release(),
-      onPointerCancel: (_) => _release(),
+      onPointerUp: _up,
+      onPointerCancel: (_) => _cancel(),
       child: AnimatedScale(
         scale: _down ? widget.scale : 1,
         duration: _down ? const Duration(milliseconds: 90) : const Duration(milliseconds: 180),

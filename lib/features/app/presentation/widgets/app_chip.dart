@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Dizayndagi `Chip` (Selected=On/Off): tanlangani ko'k fonda oq matn,
 /// boshqasi oq fonda hoshiya bilan. 13/500, padding 8×14, radius 20.

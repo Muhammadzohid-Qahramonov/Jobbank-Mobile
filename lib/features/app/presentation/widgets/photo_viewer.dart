@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Rasm: `assets/...` (statik), `http...`, qurilmadagi fayl yoki server yo'li
 /// (`uploads/...` → [ApiConst.imageUrl]).

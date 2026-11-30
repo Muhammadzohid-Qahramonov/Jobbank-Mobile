@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Uzuq chiziqli yumaloq hoshiya (dizayn: "Rasm qo'shish" bloki).
 class DashedBorderPainter extends CustomPainter {

@@ -39,14 +39,25 @@ class ChatMediaImage extends StatelessWidget {
         );
     final thumb = a.thumbnail;
     if (a.isVideo && thumb != null && thumb.isNotEmpty) {
-      return Image.network(thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback());
+      return Image.network(
+        thumb,
+        fit: BoxFit.cover,
+        cacheWidth: 600,
+        errorBuilder: (_, __, ___) => fallback(),
+      );
     }
     if (a.isVideo && a.isNetwork) return fallback();
     if (a.isAsset) {
       return Image.asset(a.path, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback());
     }
     if (a.isNetwork) {
-      return Image.network(a.path, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback());
+      // Suhbatdagi kichik rasm — to'liq o'lchamda emas (ko'rish oynasida asl rasm).
+      return Image.network(
+        a.path,
+        fit: BoxFit.cover,
+        cacheWidth: 600,
+        errorBuilder: (_, __, ___) => fallback(),
+      );
     }
     if (a.isVideo) return fallback();
     return Image.file(

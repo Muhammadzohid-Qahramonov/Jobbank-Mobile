@@ -48,10 +48,11 @@ lib/
 │   ├── network/          # Dio, Bearer token, xatolarni Failure'ga aylantirish
 │   ├── router/           # go_router marshrutlari
 │   ├── theme/ extensions/# ranglar, tipografiya, radiuslar, ikonkalar (tokenlar)
-│   ├── l10n/             # AppStrings (assets/translations/*.json)
-│   └── widgets/          # umumiy widgetlar (tugmalar, maydonlar, toast, OTP ...)
+│   └── l10n/             # AppStrings (assets/translations/*.json)
 └── features/
-    ├── app/              # splash, tanishtiruv
+    ├── app/              # ilova darajasidagi komponentlar: splash, tanishtiruv,
+    │                     # 404 sahifa va umumiy widgetlar (presentation/widgets:
+    │                     # tugmalar, maydonlar, toast, OTP, skeleton, refresh ...)
     ├── shell/            # pastki menyu, AppBar, skeletonlar
     ├── catalog/          # bosh sahifa, xizmatlar, qidiruv
     ├── order/            # xizmatni band qilish

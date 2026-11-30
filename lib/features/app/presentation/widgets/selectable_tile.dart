@@ -1,4 +1,4 @@
-import '../../src.dart';
+import '../../../../src.dart';
 
 /// Tanlanadigan qator (dizayn: `OptionTile` / `AddressTile`): tema, til,
 /// saralash va manzil tanlash oynalarida.

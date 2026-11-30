@@ -280,9 +280,11 @@ class _ProfileHeader extends StatelessWidget {
     final c = context.color;
     final path = sl<ProfileExtrasStore>().read().avatarPath;
     final localAvatar = path != null && File(path).existsSync() ? path : null;
-    final ImageProvider? image = localAvatar != null
+    final ImageProvider? raw = localAvatar != null
         ? FileImage(File(localAvatar))
         : (user.hasAvatar ? CachedNetworkImageProvider(user.avatarUrl) : null);
+    // Kamera fotosi (4000 px) 64 px doirada — avatar o'lchamida dekodlanadi.
+    final image = raw == null ? null : avatarImage(context, raw, 64);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 0, 4, 4),
