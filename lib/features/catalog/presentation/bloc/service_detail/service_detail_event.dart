@@ -11,7 +11,10 @@ sealed class ServiceDetailEvent extends Equatable {
 class ServiceDetailStarted extends ServiceDetailEvent {
   final ServiceEntity service;
 
-  const ServiceDetailStarted(this.service);
+  /// Pastga tortib yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const ServiceDetailStarted(this.service, {this.done});
 
   @override
   List<Object?> get props => [service];

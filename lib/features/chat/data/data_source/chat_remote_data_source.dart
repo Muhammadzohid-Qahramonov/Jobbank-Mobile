@@ -3,10 +3,10 @@ import '../../../../src.dart';
 abstract interface class ChatRemoteDataSource {
   Future<List<ChatThreadEntity>> getThreads();
 
-  Future<List<ChatMessageEntity>> getMessages(String orderNumber);
+  Future<ChatMessagesPage> getMessages(String orderNumber);
 
   /// Eskiroq xabarlar: `?before_id=` (eskidan yangiga tartiblangan).
-  Future<List<ChatMessageEntity>> getOlderMessages(String orderNumber, int beforeId);
+  Future<ChatMessagesPage> getOlderMessages(String orderNumber, int beforeId);
 
   Future<ChatMessageEntity> sendMessage(SendChatMessageParams params);
 
@@ -90,19 +90,33 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
   }
 
   @override
-  Future<List<ChatMessageEntity>> getOlderMessages(String orderNumber, int beforeId) async {
+  Future<ChatMessagesPage> getOlderMessages(String orderNumber, int beforeId) async {
     final id = MyOrderApiMapper.idOf(orderNumber);
-    if (id == null || !await _tokens.hasToken()) return const [];
+    if (id == null || !await _tokens.hasToken()) {
+      return const ChatMessagesPage(messages: [], hasMore: false);
+    }
     return dioGuard(() async {
       final response = await _dio.get(
         ApiConst.orderMessages(id),
         queryParameters: {'before_id': beforeId, 'per_page': olderPageSize},
       );
-      final data = jsonMap(_data(response.data));
-      return [
-        for (final item in jsonList(data['messages'])) _message(jsonMap(item)),
-      ]..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+      return _page(response.data, olderPageSize);
     });
+  }
+
+  /// Server xabarlarni YANGIDAN ESKIGA qaytaradi (`before_id` kursori);
+  /// ilovada eskidan yangiga tartiblanadi. `has_more` bo'lmasa (eski
+  /// server) — sahifa to'lganiga qarab taxmin qilinadi.
+  ChatMessagesPage _page(dynamic body, int perPage) {
+    final data = jsonMap(_data(body));
+    final messages = [
+      for (final item in jsonList(data['messages'])) _message(jsonMap(item)),
+    ]..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+    final hasMore = data['has_more'];
+    return ChatMessagesPage(
+      messages: messages,
+      hasMore: hasMore is bool ? hasMore : messages.length >= perPage,
+    );
   }
 
   @override
@@ -121,21 +135,21 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
   }
 
   @override
-  Future<List<ChatMessageEntity>> getMessages(String orderNumber) async {
+  Future<ChatMessagesPage> getMessages(String orderNumber) async {
     final id = MyOrderApiMapper.idOf(orderNumber);
-    if (id == null || !await _tokens.hasToken()) return const [];
+    if (id == null || !await _tokens.hasToken()) {
+      return const ChatMessagesPage(messages: [], hasMore: false);
+    }
     return dioGuard(() async {
+      // Eng yangi [_perPage] ta xabar (`page` yuborilmaydi — kursor rejimi).
       final response = await _dio.get(
         ApiConst.orderMessages(id),
-        queryParameters: {'per_page': _perPage, ApiConst.pPage: 1},
+        queryParameters: {'per_page': _perPage},
       );
-      final data = jsonMap(_data(response.data));
-      final messages = [
-        for (final item in jsonList(data['messages'])) _message(jsonMap(item)),
-      ]..sort((a, b) => a.sentAt.compareTo(b.sentAt)); // eskidan yangiga
+      final page = _page(response.data, _perPage);
       // Ochilgan suhbat — o'qilgan (xato bo'lsa ham ro'yxat ko'rsatiladi).
       _dio.post(ApiConst.orderMessagesRead(id)).ignore();
-      return messages;
+      return page;
     });
   }
 

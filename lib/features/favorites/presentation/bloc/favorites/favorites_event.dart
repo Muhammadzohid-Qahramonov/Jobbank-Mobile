@@ -9,7 +9,10 @@ sealed class FavoritesEvent extends Equatable {
 
 /// Ilova ishga tushganda saqlangan sevimlilarni yuklash.
 class FavoritesStarted extends FavoritesEvent {
-  const FavoritesStarted();
+  /// Pastga tortib yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const FavoritesStarted({this.done});
 }
 
 /// ♡ bosilganda: qo'shish yoki olib tashlash.

@@ -43,141 +43,147 @@ class _ServiceDetailView extends StatelessWidget {
 
     return Scaffold(
       appBar: JobbankAppBar(title: reviewsMode ? s.orderNow : s.services),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        children: [
-          // ---------- Rasm ----------
-          SizedBox(
-            height: 224,
-            child: ServiceGallery(service: service),
-          ),
-          const SizedBox(height: 14),
-          if (service.category != null) ...[
-            Text(
-              service.category!.titleOf(lang),
-              style: context.appTextTheme.labelMedium.copyWith(color: c.primary),
+      body: AppRefresh(
+        onRefresh: () => refreshAndWait(
+          (done) => context.read<ServiceDetailBloc>().add(ServiceDetailStarted(service, done: done)),
+        ),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          children: [
+            // ---------- Rasm ----------
+            SizedBox(
+              height: 224,
+              child: ServiceGallery(service: service),
             ),
             const SizedBox(height: 14),
-          ],
-          Text(
-            service.titleOf(lang),
-            style: context.appTextTheme.headlineMedium.copyWith(height: 26 / 20),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _InfoChip(
-                icon: context.appSvgs.location,
-                text: district == null ? s.cityTashkent : '${s.cityTashkent}, $district',
+            if (service.category != null) ...[
+              Text(
+                service.category!.titleOf(lang),
+                style: context.appTextTheme.labelMedium.copyWith(color: c.primary),
               ),
-              _InfoChip(icon: context.appSvgs.graph, text: s.viewsCount(service.views)),
-              if (ordered > 0) _InfoChip(icon: context.appSvgs.bag, text: s.orderedTimes(ordered)),
+              const SizedBox(height: 14),
             ],
-          ),
-          const SizedBox(height: 14),
-          // ---------- Narx ----------
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: c.primaryLight.withValues(alpha: 0.6),
-              borderRadius: context.radius.card,
+            Text(
+              service.titleOf(lang),
+              style: context.appTextTheme.headlineMedium.copyWith(height: 26 / 20),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Text(
-                  s.approxPrice,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: c.textSecondary,
-                  ),
+                _InfoChip(
+                  icon: context.appSvgs.location,
+                  text: district == null ? s.cityTashkent : '${s.cityTashkent}, $district',
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  formatApproxSum(service.price, currency: s.sum),
-                  style: context.appTextTheme.headlineLarge.copyWith(color: c.primary),
-                ),
-                const SizedBox(height: 4),
-                // Dizayn: `PriceNote`.
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: c.warning.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(10),
+                _InfoChip(icon: context.appSvgs.graph, text: s.viewsCount(service.views)),
+                if (ordered > 0) _InfoChip(icon: context.appSvgs.bag, text: s.orderedTimes(ordered)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            // ---------- Narx ----------
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: c.primaryLight.withValues(alpha: 0.6),
+                borderRadius: context.radius.card,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.approxPrice,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: c.textSecondary,
+                    ),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppSvgIcon(context.appSvgs.infoBold, size: 16, color: c.warning),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          s.finalPriceNote,
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 17 / 12,
-                            fontWeight: FontWeight.w500,
-                            color: c.textPrimary,
+                  const SizedBox(height: 4),
+                  Text(
+                    formatApproxSum(service.price, currency: s.sum),
+                    style: context.appTextTheme.headlineLarge.copyWith(color: c.primary),
+                  ),
+                  const SizedBox(height: 4),
+                  // Dizayn: `PriceNote`.
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: c.warning.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppSvgIcon(context.appSvgs.infoBold, size: 16, color: c.warning),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            s.finalPriceNote,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 17 / 12,
+                              fontWeight: FontWeight.w500,
+                              color: c.textPrimary,
+                            ),
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (description.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                description,
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: c.textSecondary,
+                  height: 20 / 14,
+                ),
+              ),
+            ],
+            if (provider != null && !reviewsMode) ...[
+              const SizedBox(height: 14),
+              _ProviderCard(service: service, provider: provider),
+            ],
+            if (reviewsMode)
+              _ReviewsSection(service: service)
+            else
+            // ---------- Ustaning boshqa xizmatlari / O'xshash xizmatlar ----------
+            BlocBuilder<ServiceDetailBloc, ServiceDetailState>(
+              builder: (context, state) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (state.providerServices.isNotEmpty && provider != null) ...[
+                      const SizedBox(height: 14),
+                      _ServicesStrip(
+                        title: s.providerOtherServices,
+                        services: state.providerServices,
+                        onSeeAll: () => context.push(AppRoutes.providerPath(provider.id)),
+                      ),
+                    ],
+                    if (state.similar.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      _ServicesStrip(
+                        title: s.similarServices,
+                        services: state.similar,
+                        onSeeAll: () => context.push(
+                          AppRoutes.categoryPath(service.categoryId),
+                          extra: service.category,
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (description.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Text(
-              description,
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: c.textSecondary,
-                height: 20 / 14,
-              ),
-            ),
-          ],
-          if (provider != null && !reviewsMode) ...[
-            const SizedBox(height: 14),
-            _ProviderCard(service: service, provider: provider),
-          ],
-          if (reviewsMode)
-            _ReviewsSection(service: service)
-          else
-          // ---------- Ustaning boshqa xizmatlari / O'xshash xizmatlar ----------
-          BlocBuilder<ServiceDetailBloc, ServiceDetailState>(
-            builder: (context, state) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (state.providerServices.isNotEmpty && provider != null) ...[
-                    const SizedBox(height: 14),
-                    _ServicesStrip(
-                      title: s.providerOtherServices,
-                      services: state.providerServices,
-                      onSeeAll: () => context.push(AppRoutes.providerPath(provider.id)),
-                    ),
                   ],
-                  if (state.similar.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    _ServicesStrip(
-                      title: s.similarServices,
-                      services: state.similar,
-                      onSeeAll: () => context.push(
-                        AppRoutes.categoryPath(service.categoryId),
-                        extra: service.category,
-                      ),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 20),
-        ],
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
       bottomNavigationBar: BottomActionBar(
         child: service.isAvailable

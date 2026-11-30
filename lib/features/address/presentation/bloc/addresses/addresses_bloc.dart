@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'addresses_event.dart';
@@ -21,11 +23,15 @@ class AddressesBloc extends Bloc<AddressesEvent, AddressesState> {
   }
 
   Future<void> _onStarted(AddressesStarted event, Emitter<AddressesState> emit) async {
-    final result = await _get(const NoParams());
-    result.fold(
-      (failure) => emit(state.copyWith(loaded: true, error: failure.message)),
-      (items) => emit(state.copyWith(items: items, loaded: true)),
-    );
+    try {
+      final result = await _get(const NoParams());
+      result.fold(
+        (failure) => emit(state.copyWith(loaded: true, error: failure.message)),
+        (items) => emit(state.copyWith(items: items, loaded: true)),
+      );
+    } finally {
+      event.done.finish();
+    }
   }
 
   Future<void> _onSaved(AddressSaved event, Emitter<AddressesState> emit) async {

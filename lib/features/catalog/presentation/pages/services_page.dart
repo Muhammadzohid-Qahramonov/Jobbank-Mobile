@@ -119,6 +119,14 @@ class _ServicesViewState extends State<_ServicesView> {
   bool get _isCategoryPage => widget.title != null || widget.categoryId != null;
 
   /// Sarlavha: berilgan yoki kategoriyalar ro'yxatidan id bo'yicha.
+  String _shortTitleOf(BuildContext context) {
+    final id = widget.categoryId;
+    for (final c in context.watch<CategoriesBloc>().state.categories) {
+      if (c.id == id) return c.shortTitleOf(context.lang);
+    }
+    return _titleOf(context);
+  }
+
   String _titleOf(BuildContext context) {
     final given = widget.title;
     if (given != null) return given;
@@ -248,21 +256,30 @@ class _ServicesViewState extends State<_ServicesView> {
         if (state.status == ServicesStatus.loading && state.services.isEmpty) {
           return const ServicesGridLoadingSkeleton();
         }
+        Future<void> refresh() => refreshAndWait(
+              (done) => context.read<ServicesBloc>().add(ServicesRefreshed(done: done)),
+            );
         if (state.status == ServicesStatus.failure && state.services.isEmpty) {
-          return ErrorView(
-            message: state.error ?? s.errorGeneric,
-            onRetry: () => context.read<ServicesBloc>().add(
-                  ServicesStarted(
-                    categoryId: state.categoryId,
-                    keywords: state.keywords,
+          return AppRefresh.fill(
+            onRefresh: refresh,
+            child: ErrorView(
+              message: state.error ?? s.errorGeneric,
+              onRetry: () => context.read<ServicesBloc>().add(
+                    ServicesStarted(
+                      categoryId: state.categoryId,
+                      keywords: state.keywords,
+                    ),
                   ),
-                ),
+            ),
           );
         }
         if (state.services.isEmpty) {
-          return EmptyView(
-            icon: context.appSvgs.searchBulk,
-            title: s.servicesNotFound,
+          return AppRefresh.fill(
+            onRefresh: refresh,
+            child: EmptyView(
+              icon: context.appSvgs.searchBulk,
+              title: s.servicesNotFound,
+            ),
           );
         }
 
@@ -272,9 +289,8 @@ class _ServicesViewState extends State<_ServicesView> {
             ? _categoryHeader(context, state, services.length)
             : _tabHeader(context, state);
 
-        return RefreshIndicator(
-          onRefresh: () async =>
-              context.read<ServicesBloc>().add(const ServicesRefreshed()),
+        return AppRefresh(
+          onRefresh: refresh,
           child: LayoutBuilder(
             builder: (context, constraints) => CustomScrollView(
               controller: _scroll,
@@ -398,7 +414,8 @@ class _ServicesViewState extends State<_ServicesView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      s.categoryServicesTitle(_titleOf(context)),
+                      // "Santexnika Xizmati xizmatlari" bo'lmasin — qisqa nom.
+                      s.categoryServicesTitle(_shortTitleOf(context)),
                       style: context.appTextTheme.headlineLarge.copyWith(
                         color: white,
                         height: 29 / 22,
@@ -406,7 +423,10 @@ class _ServicesViewState extends State<_ServicesView> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      s.categoryHeroStats(total, masters.length),
+                      // Tasdiqlangan usta topilmasa "0 ta" yozilmaydi.
+                      masters.isEmpty
+                          ? s.servicesCountLabel(total)
+                          : s.categoryHeroStats(total, masters.length),
                       style: context.textTheme.bodySmall?.copyWith(color: white),
                     ),
                   ],

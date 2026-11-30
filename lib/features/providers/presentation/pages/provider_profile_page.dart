@@ -32,18 +32,32 @@ class _ProfileView extends StatelessWidget {
       builder: (context, state) {
         final profile = state.profile;
 
+        Future<void> refresh() => refreshAndWait(
+              (done) => context
+                  .read<ProviderProfileBloc>()
+                  .add(ProviderProfileRequested(providerId, done: done)),
+            );
+
         Widget body;
         if (profile == null && state.status == RequestStatus.failure) {
-          body = ErrorView(
-            message: state.error ?? s.errorGeneric,
-            onRetry: () => context
-                .read<ProviderProfileBloc>()
-                .add(ProviderProfileRequested(providerId)),
+          body = AppRefresh.fill(
+            onRefresh: refresh,
+            child: ErrorView(
+              message: state.error ?? s.errorGeneric,
+              onRetry: () => context
+                  .read<ProviderProfileBloc>()
+                  .add(ProviderProfileRequested(providerId)),
+            ),
           );
         } else if (profile == null) {
           body = const ProviderProfileLoadingSkeleton();
         } else {
-          body = _ProfileContent(profile: profile);
+          // Sarlavha va tablar (xizmatlar, sharhlar) — butun sahifa tortiladi.
+          body = AppRefresh(
+            onRefresh: refresh,
+            notificationPredicate: AppRefresh.anyVertical,
+            child: _ProfileContent(profile: profile),
+          );
         }
 
         return Scaffold(

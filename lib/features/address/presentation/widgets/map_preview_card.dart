@@ -25,6 +25,12 @@ class _MapPreviewCardState extends State<MapPreviewCard> {
   Future<void> _move({bool animate = false}) async {
     final controller = _controller;
     if (controller == null) return;
+    if (!animate) {
+      // Birinchi ochilish: xarita tayyor bo'lguncha qayta uriniladi
+      // (aks holda butun dunyo ko'rinib qoladi).
+      await moveMapCameraReliably(controller, _target, widget.point == null ? 12 : 16);
+      return;
+    }
     await controller.moveCamera(
       ym.CameraUpdate.newCameraPosition(
         ym.CameraPosition(

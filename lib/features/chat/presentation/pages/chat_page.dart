@@ -28,8 +28,9 @@ class _ChatViewState extends State<_ChatView> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
 
-  /// Ro'yxatdagi oxirgi xabar (yangi xabar yoki eski sahifa farqi uchun).
-  String? _lastId;
+  /// Ro'yxatdagi birinchi xabar va soni (yangi xabar / eski sahifa farqi uchun).
+  String? _firstId;
+  int _count = 0;
 
   /// Yuborishdan oldin tanlangan rasm/videolar (dizayn 5.9c).
   List<ChatAttachment> _media = const [];
@@ -120,10 +121,16 @@ class _ChatViewState extends State<_ChatView> {
           if (error != null && state.status == RequestStatus.success) {
             AppToast.error(context, error);
           }
-          // Oxirgi xabar o'zgarmagan bo'lsa — eskilari tepaga qo'shildi.
-          final prev = _lastId;
-          _lastId = state.messages.isEmpty ? null : state.messages.last.id;
-          if (prev != null && prev == _lastId) {
+          // Ro'yxat o'zgarmagan (faqat xato) — aylantirilmaydi.
+          final count = state.messages.length;
+          if (count == _count) return;
+          final grew = count > _count;
+          _count = count;
+          // Birinchi xabar o'zgardi — eskilari tepaga qo'shildi (joy saqlanadi);
+          // aks holda yangi xabar — pastga.
+          final prevFirst = _firstId;
+          _firstId = state.messages.isEmpty ? null : state.messages.first.id;
+          if (grew && prevFirst != null && prevFirst != _firstId) {
             _keepPosition();
           } else {
             _scrollToEnd();

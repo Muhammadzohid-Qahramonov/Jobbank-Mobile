@@ -1,7 +1,8 @@
 import '../../../../src.dart';
 
 abstract interface class ProvidersRemoteDataSource {
-  Future<ProviderProfileModel> getProfile(int providerId);
+  /// [force] — keshsiz (pastga tortib yangilash).
+  Future<ProviderProfileModel> getProfile(int providerId, {bool force = false});
 
   Future<List<ProviderPreviewModel>> search(String keywords);
 
@@ -28,9 +29,9 @@ class ProvidersRemoteDataSourceImpl implements ProvidersRemoteDataSource {
   final Map<int, Future<ProviderProfileModel>> _profilesInFlight = {};
 
   @override
-  Future<ProviderProfileModel> getProfile(int providerId) {
+  Future<ProviderProfileModel> getProfile(int providerId, {bool force = false}) {
     final cached = _profiles[providerId];
-    if (cached != null && DateTime.now().difference(cached.at) < _profileMaxAge) {
+    if (!force && cached != null && DateTime.now().difference(cached.at) < _profileMaxAge) {
       return Future.value(cached.profile);
     }
     final running = _profilesInFlight[providerId];

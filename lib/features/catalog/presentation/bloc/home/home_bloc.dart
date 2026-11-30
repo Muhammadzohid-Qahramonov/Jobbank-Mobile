@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'home_event.dart';
@@ -34,8 +36,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     await _loadTop(emit, state.selectedId);
   }
 
-  Future<void> _onRefreshed(HomeRefreshed event, Emitter<HomeState> emit) =>
-      _loadTop(emit, state.selectedId);
+  Future<void> _onRefreshed(HomeRefreshed event, Emitter<HomeState> emit) async {
+    try {
+      await _loadTop(emit, state.selectedId);
+    } finally {
+      event.done.finish();
+    }
+  }
 
   Future<void> _onTopFilterChanged(
     HomeTopFilterChanged event,

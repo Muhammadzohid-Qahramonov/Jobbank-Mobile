@@ -302,7 +302,8 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: AppButton(
-                      label: s.showResultsPlain,
+                      // Natijalar soni (serverdan, 400 ms kechikish bilan).
+                      label: _count == null ? s.showResultsPlain : s.showResults(_count!),
                       expand: true,
                       onPressed: () => Navigator.of(context).pop(_filter),
                     ),

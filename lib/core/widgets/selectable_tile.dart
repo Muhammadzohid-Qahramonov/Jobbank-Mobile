@@ -67,7 +67,10 @@ class SelectableTile extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
+      child: Pressable(
+        enabled: onTap != null,
+        scale: 0.98,
+        child: Material(
         color: selected ? c.primary.withValues(alpha: 0.06) : c.surface,
         shape: RoundedRectangleBorder(
           borderRadius: context.radius.card,
@@ -115,6 +118,7 @@ class SelectableTile extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

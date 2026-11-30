@@ -12,7 +12,10 @@ class MyOrdersStarted extends MyOrdersEvent {
 }
 
 class MyOrdersRefreshed extends MyOrdersEvent {
-  const MyOrdersRefreshed();
+  /// Pastga tortib yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const MyOrdersRefreshed({this.done});
 }
 
 class MyOrderCancelled extends MyOrdersEvent {
@@ -42,7 +45,10 @@ class MyOrderRated extends MyOrdersEvent {
 class MyOrderDetailRequested extends MyOrdersEvent {
   final String number;
 
-  const MyOrderDetailRequested(this.number);
+  /// Pastga tortib yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const MyOrderDetailRequested(this.number, {this.done});
 
   @override
   List<Object?> get props => [number];

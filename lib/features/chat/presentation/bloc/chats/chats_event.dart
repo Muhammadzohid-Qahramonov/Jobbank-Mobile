@@ -12,7 +12,10 @@ class ChatsStarted extends ChatsEvent {
   /// Kirish / chiqish (yangi token) — real vaqt obunasi qayta ochiladi.
   final bool session;
 
-  const ChatsStarted({this.session = false});
+  /// Pastga tortib yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const ChatsStarted({this.session = false, this.done});
 
   @override
   List<Object?> get props => [session];

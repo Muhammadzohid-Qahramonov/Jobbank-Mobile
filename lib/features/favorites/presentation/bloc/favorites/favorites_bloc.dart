@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'favorites_event.dart';
@@ -47,11 +49,15 @@ class FavoritesBloc extends Bloc<FavoritesEvent, FavoritesState> {
     FavoritesStarted event,
     Emitter<FavoritesState> emit,
   ) async {
-    final result = await _getFavorites(const NoParams());
-    result.fold(
-      (_) => emit(state.copyWith(loaded: true)),
-      (items) => emit(state.copyWith(items: items, loaded: true)),
-    );
+    try {
+      final result = await _getFavorites(const NoParams());
+      result.fold(
+        (_) => emit(state.copyWith(loaded: true)),
+        (items) => emit(state.copyWith(items: items, loaded: true)),
+      );
+    } finally {
+      event.done.finish();
+    }
   }
 
   /// ♡ bosildi: avval holat darhol o'zgaradi (optimistik), so'ng so'rov

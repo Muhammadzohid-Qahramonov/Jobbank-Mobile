@@ -11,3 +11,4 @@ export 'profile_cache.dart';
 export 'app_config.dart';
 export 'public_stats.dart';
 export 'realtime_client.dart';
+export 'app_pages.dart';

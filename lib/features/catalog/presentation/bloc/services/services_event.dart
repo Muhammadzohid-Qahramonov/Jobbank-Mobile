@@ -32,5 +32,8 @@ class ServicesNextPageRequested extends ServicesEvent {
 
 /// Pull-to-refresh: joriy filtr bilan birinchi sahifadan qayta yuklash.
 class ServicesRefreshed extends ServicesEvent {
-  const ServicesRefreshed();
+  /// Pastga tortib yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const ServicesRefreshed({this.done});
 }

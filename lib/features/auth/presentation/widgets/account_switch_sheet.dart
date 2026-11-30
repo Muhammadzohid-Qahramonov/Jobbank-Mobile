@@ -128,6 +128,13 @@ class _AccountTile extends StatelessWidget {
   Widget _content(BuildContext context) {
     final s = context.s;
     final c = context.color;
+    // Rasm: joriy akkaunt uchun profilda tanlangan mahalliy rasm, aks holda serverdagi.
+    final localPath = current ? sl<ProfileExtrasStore>().read().avatarPath : null;
+    final localAvatar =
+        localPath != null && localPath.isNotEmpty && File(localPath).existsSync() ? localPath : null;
+    final ImageProvider? image = localAvatar != null
+        ? FileImage(File(localAvatar))
+        : (user.hasAvatar ? CachedNetworkImageProvider(user.avatarUrl) : null);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -147,8 +154,11 @@ class _AccountTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: current ? c.primary : c.primary.withValues(alpha: 0.16),
               shape: BoxShape.circle,
+              image: image == null ? null : DecorationImage(image: image, fit: BoxFit.cover),
             ),
-            child: Text(
+            child: image != null
+                ? null
+                : Text(
               user.initials,
               style: TextStyle(
                 fontFamily: AppTextStyles.fontFamily,

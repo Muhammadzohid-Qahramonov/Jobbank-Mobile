@@ -39,10 +39,21 @@ class CategoryEntity extends Equatable {
   String titleOf(String lang) => _pick(lang, titleUz, titleRu, titleEn);
 
   /// Qisqa nom: "Santexnik xizmati" → "Santexnik" (usta yo'nalishi uchun).
+  /// "Santexnika Xizmati" → "Santexnika" (katta-kichik harf farqsiz).
   String shortTitleOf(String lang) {
-    final title = titleOf(lang);
-    for (final suffix in const [' xizmatlari', ' xizmati', ' ustasi', ' mutaxassisi']) {
-      if (title.endsWith(suffix)) return title.substring(0, title.length - suffix.length);
+    final title = titleOf(lang).trim();
+    final lower = title.toLowerCase();
+    for (final suffix in const [
+      ' xizmatlari',
+      ' xizmati',
+      ' ustasi',
+      ' mutaxassisi',
+      ' services',
+      ' service',
+    ]) {
+      if (lower.endsWith(suffix) && lower.length > suffix.length) {
+        return title.substring(0, title.length - suffix.length);
+      }
     }
     return title;
   }

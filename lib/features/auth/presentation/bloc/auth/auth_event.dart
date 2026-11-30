@@ -12,6 +12,15 @@ class AuthCheckRequested extends AuthEvent {
   const AuthCheckRequested();
 }
 
+/// Profil sahifasida pastga tortib yangilash: foydalanuvchi serverdan
+/// qayta olinadi (sessiya "noma'lum" holatiga tushmaydi).
+class AuthRefreshed extends AuthEvent {
+  /// Yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const AuthRefreshed({this.done});
+}
+
 /// Login muvaffaqiyatli bo'ldi.
 class AuthUserChanged extends AuthEvent {
   final UserEntity user;

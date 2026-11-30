@@ -64,7 +64,9 @@ abstract class MyOrderActions {
         bloc.add(MyOrderReplaced(updated));
         AppToast.success(
           context,
-          s.orderCancelledToast(order.number),
+          order.master == null
+              ? s.orderCancelledPlain(order.number)
+              : s.orderCancelledToast(order.number),
           title: s.orderCancelled,
         );
       },

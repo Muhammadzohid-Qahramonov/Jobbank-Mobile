@@ -33,13 +33,13 @@ class GetChatThreadsUseCase extends BaseUseCase<List<ChatThreadEntity>, NoParams
 }
 
 @lazySingleton
-class GetChatMessagesUseCase extends BaseUseCase<List<ChatMessageEntity>, String> {
+class GetChatMessagesUseCase extends BaseUseCase<ChatMessagesPage, String> {
   final ChatRepository _repository;
 
   GetChatMessagesUseCase(this._repository);
 
   @override
-  Future<Either<Failure, List<ChatMessageEntity>>> call(String orderNumber) =>
+  Future<Either<Failure, ChatMessagesPage>> call(String orderNumber) =>
       _repository.getMessages(orderNumber);
 }
 
@@ -77,13 +77,13 @@ class OlderChatMessagesParams extends Equatable {
 /// Eskiroq xabarlar (yuqoriga aylantirilganda).
 @lazySingleton
 class GetOlderChatMessagesUseCase
-    extends BaseUseCase<List<ChatMessageEntity>, OlderChatMessagesParams> {
+    extends BaseUseCase<ChatMessagesPage, OlderChatMessagesParams> {
   final ChatRepository _repository;
 
   GetOlderChatMessagesUseCase(this._repository);
 
   @override
-  Future<Either<Failure, List<ChatMessageEntity>>> call(OlderChatMessagesParams params) =>
+  Future<Either<Failure, ChatMessagesPage>> call(OlderChatMessagesParams params) =>
       _repository.getOlderMessages(params.orderNumber, params.beforeId);
 }
 

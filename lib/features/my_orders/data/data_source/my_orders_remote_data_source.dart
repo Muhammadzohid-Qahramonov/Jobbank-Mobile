@@ -227,11 +227,17 @@ abstract final class MyOrderApiMapper {
       return jsonString(map['name_$lang'] ?? map['name_uz'] ?? map['name']);
     }
 
-    final fullAddress = [
-      address,
-      placeName(json['district']),
-      placeName(json['region']),
-    ].where((part) => part.trim().isNotEmpty).join(', ');
+    // Manzil matnida tuman / viloyat allaqachon bo'lsa takrorlanmaydi
+    // ("Toshkent shahri, Uchtepa, Uchtepa tumani, Toshkent shahri" bo'lmasin).
+    final parts = <String>[if (address.trim().isNotEmpty) address.trim()];
+    for (final place in [placeName(json['district']), placeName(json['region'])]) {
+      final name = place.trim();
+      if (name.isEmpty) continue;
+      final key = name.split(' ').first.toLowerCase();
+      if (parts.any((p) => p.toLowerCase().contains(key))) continue;
+      parts.add(name);
+    }
+    final fullAddress = parts.join(', ');
 
     // Yakuniy narx (usta belgilagan) bo'lsa — shu, aks holda xizmat narxi.
     final price = jsonDoubleOrNull(json['final_price']) ??

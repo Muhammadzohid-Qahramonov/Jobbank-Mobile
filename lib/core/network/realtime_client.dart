@@ -54,8 +54,11 @@ class RealtimeClient {
           await controller.close();
           return;
         }
+        // Har obunaga yangi nusxa: avval `unsubscribe` qilingan (keshdagi)
+        // kanal `subscribeIfNotUnsubscribed` da qayta obuna bo'lmaydi.
         final ch = client.privateChannel(
           channelName,
+          forceCreateNewInstance: true,
           authorizationDelegate:
               EndpointAuthorizableChannelTokenAuthorizationDelegate.forPrivateChannel(
             authorizationEndpoint: Uri.parse(AppConfig.realtimeAuthEndpoint!),

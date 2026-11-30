@@ -23,21 +23,31 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           if (state.status == RequestStatus.loading && state.orders.isEmpty) {
             return const MyOrdersLoadingSkeleton();
           }
+          // Buyurtmalar o'zgarmasa ham spinner so'rov tugashi bilan to'xtaydi.
+          Future<void> refresh() => refreshAndWait(
+                (done) => context.read<MyOrdersBloc>().add(MyOrdersRefreshed(done: done)),
+              );
           if (state.status == RequestStatus.failure && state.orders.isEmpty) {
-            return ErrorView(
-              message: state.error ?? s.errorGeneric,
-              onRetry: () => context.read<MyOrdersBloc>().add(const MyOrdersRefreshed()),
+            return AppRefresh.fill(
+              onRefresh: refresh,
+              child: ErrorView(
+                message: state.error ?? s.errorGeneric,
+                onRetry: () => context.read<MyOrdersBloc>().add(const MyOrdersRefreshed()),
+              ),
             );
           }
           if (state.orders.isEmpty) {
-            return Padding(
-              padding: EdgeInsets.only(bottom: bottomInset),
-              child: EmptyView(
-                icon: context.appSvgs.document,
-                title: s.ordersEmpty,
-                subtitle: s.ordersEmptyHint,
-                actionLabel: s.chooseService,
-                onAction: () => context.go(AppRoutes.services),
+            return AppRefresh.fill(
+              onRefresh: refresh,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: bottomInset),
+                child: EmptyView(
+                  icon: context.appSvgs.document,
+                  title: s.ordersEmpty,
+                  subtitle: s.ordersEmptyHint,
+                  actionLabel: s.chooseService,
+                  onAction: () => context.go(AppRoutes.services),
+                ),
               ),
             );
           }
@@ -45,12 +55,10 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           final lists = [state.active, state.completed, state.cancelled];
           final orders = lists[_tab];
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              final bloc = context.read<MyOrdersBloc>()..add(const MyOrdersRefreshed());
-              await bloc.stream.firstWhere((s) => s.status != RequestStatus.loading);
-            },
+          return AppRefresh(
+            onRefresh: refresh,
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
               children: [
                 AppTabBar.manual(
@@ -69,6 +77,9 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                     child: EmptyView(
                       icon: context.appSvgs.document,
                       title: s.ordersEmpty,
+                      // Faol buyurtma yo'q — yangi buyurtma uchun xizmatlarga.
+                      actionLabel: _tab == 0 ? s.chooseService : null,
+                      onAction: _tab == 0 ? () => context.go(AppRoutes.services) : null,
                     ),
                   )
                 else

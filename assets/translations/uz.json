@@ -1,6 +1,9 @@
 {
   "about": "Biz haqimizda",
   "aboutProvider": "Mutaxassis haqida",
+  "noChargePlain": "To'lov olinmaydi. Buyurtma bekor qilindi.",
+  "orderCancelledPlain": "#{number} · bekor qilindi",
+  "systemCancelled": "Avtomatik bekor qilindi",
   "cancelNoResponse": "Usta javob bermadi",
   "cancelNoProviders": "Bo'sh usta topilmadi",
   "statusInConversation": "Usta bog'landi",
@@ -635,7 +638,7 @@
   "addAnotherAccountHint": "Telefon raqam va SMS kod orqali kiring",
   "ordersHistory": "Buyurtmalar tarixi",
   "appLanguage": "Ilova tili",
-  "roleClient": "MIJOZ",
+  "roleClient": "Mijoz",
   "activeOrders": "Faol buyurtmalar",
   "quickRequest": "Tezkor ariza",
   "guestLoginTitle": "Hisobingizga kiring",

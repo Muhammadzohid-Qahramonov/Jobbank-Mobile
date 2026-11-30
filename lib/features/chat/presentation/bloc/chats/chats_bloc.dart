@@ -25,7 +25,11 @@ class ChatsBloc extends Bloc<ChatsEvent, ChatsState> {
       await _live?.cancel();
       _live = _watchThreads().listen((_) => add(const _ChatsLiveUpdated()));
     }
-    await _load(emit);
+    try {
+      await _load(emit);
+    } finally {
+      event.done.finish();
+    }
   }
 
   /// Yangi xabar / o'qildi — ro'yxat va 💬 badge serverdan yangilanadi.

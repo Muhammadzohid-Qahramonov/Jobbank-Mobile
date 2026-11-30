@@ -74,16 +74,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
             return const NotificationsLoadingSkeleton();
           }
           if (state.status == RequestStatus.failure && state.items.isEmpty) {
-            return ErrorView(
-              message: state.error ?? s.errorGeneric,
-              onRetry: _refresh,
+            return AppRefresh.fill(
+              onRefresh: _refresh,
+              child: ErrorView(
+                message: state.error ?? s.errorGeneric,
+                onRetry: _refresh,
+              ),
             );
           }
           if (state.items.isEmpty) {
-            return EmptyView(
-              icon: context.appSvgs.notification,
-              title: s.notificationsEmpty,
-              subtitle: s.notificationsEmptyHint,
+            return AppRefresh.fill(
+              onRefresh: _refresh,
+              child: EmptyView(
+                icon: context.appSvgs.notification,
+                title: s.notificationsEmpty,
+                subtitle: s.notificationsEmptyHint,
+              ),
             );
           }
 
@@ -112,7 +118,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             ));
           }
 
-          return RefreshIndicator(
+          return AppRefresh(
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

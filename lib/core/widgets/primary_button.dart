@@ -17,7 +17,9 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Pressable(
+      enabled: onPressed != null && !loading,
+      child: SizedBox(
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
@@ -44,6 +46,7 @@ class PrimaryButton extends StatelessWidget {
                   ),
                 ],
               ),
+      ),
       ),
     );
   }

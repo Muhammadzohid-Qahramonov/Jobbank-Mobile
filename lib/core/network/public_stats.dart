@@ -18,9 +18,10 @@ class PublicStats {
 
   static PublicStats? get cached => _cached;
 
-  static Future<PublicStats?> load(Dio dio) {
+  /// [force] — keshsiz (pastga tortib yangilash). Xatoda oxirgi natija qoladi.
+  static Future<PublicStats?> load(Dio dio, {bool force = false}) {
     final cached = _cached;
-    if (cached != null) return Future.value(cached);
+    if (cached != null && !force) return Future.value(cached);
     return _inFlight ??= _fetch(dio).whenComplete(() => _inFlight = null);
   }
 
@@ -28,14 +29,14 @@ class PublicStats {
     try {
       final response = await dio.get(ApiConst.publicStats);
       final data = jsonMap(jsonMap(response.data)['data']);
-      if (data.isEmpty) return null;
+      if (data.isEmpty) return _cached;
       return _cached = PublicStats(
         providersCount: jsonInt(data['providers_count']),
         ordersCount: jsonInt(data['orders_count']),
         averageRating: jsonDoubleOrNull(data['average_rating']) ?? 0,
       );
     } catch (_) {
-      return null;
+      return _cached;
     }
   }
 

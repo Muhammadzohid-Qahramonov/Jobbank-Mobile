@@ -41,6 +41,9 @@ class _MapPickerView extends StatefulWidget {
 class _MapPickerViewState extends State<_MapPickerView> {
   ym.YandexMapController? _controller;
   int _handledMoveId = 0;
+
+  /// Foydalanuvchi xaritani o'zi surdi — boshlang'ich kamera qayta urinishi to'xtaydi.
+  bool _userMoved = false;
   int _handledNotFoundId = 0;
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
@@ -80,7 +83,14 @@ class _MapPickerViewState extends State<_MapPickerView> {
     _controller = controller;
     final state = context.read<MapPickerBloc>().state;
     _handledMoveId = state.moveId;
-    _moveTo(state.moveTarget ?? state.center, animate: false);
+    // Sahifa ochilish animatsiyasi paytida birinchi surish e'tiborsiz
+    // qolishi mumkin (xarita butun dunyoni ko'rsatadi) — qayta uriniladi.
+    moveMapCameraReliably(
+      controller,
+      state.moveTarget ?? state.center,
+      16.5,
+      cancelled: () => _userMoved || !mounted,
+    );
   }
 
   void _onCameraChanged(
@@ -88,6 +98,7 @@ class _MapPickerViewState extends State<_MapPickerView> {
     ym.CameraUpdateReason reason,
     bool finished,
   ) {
+    if (reason == ym.CameraUpdateReason.gestures) _userMoved = true;
     final bloc = context.read<MapPickerBloc>();
     if (finished) {
       bloc.add(MapPickerCameraIdle(

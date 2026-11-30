@@ -57,66 +57,76 @@ class _DetailView extends StatelessWidget {
       appBar: JobbankAppBar(
         title: order.isQuick ? s.requestNumber(order.number) : s.orderNumber(order.number),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        children: [
-          _StatusHero(order: order),
-          const SizedBox(height: 12),
-          if (cancelled && cancellation != null) ...[
-            _CancelReasonCard(order: order, cancellation: cancellation),
+      body: AppRefresh(
+        onRefresh: () => refreshAndWait(
+          (done) => context.read<MyOrdersBloc>().add(MyOrderDetailRequested(order.number, done: done)),
+        ),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            _StatusHero(order: order),
             const SizedBox(height: 12),
-          ],
-          if (order.master != null) ...[
-            // Qo'ng'iroq va chat — faqat mutaxassis buyurtmani tasdiqlagandan keyin.
-            _MasterCard(order: order, actions: order.status.canContactMaster),
-            const SizedBox(height: 12),
-          ],
-          _Section(
-            title: s.orderInfo,
-            children: [
-              _Row(label: s.serviceLabel, value: order.serviceTitle),
-              if (schedule != null) _Row(label: s.orderTime, value: schedule),
-              if (order.fullAddress.isNotEmpty) _Row(label: s.address, value: order.fullAddress),
-              if (order.phone.isNotEmpty) _Row(label: s.phoneLabel, value: order.phone),
-              if (order.comment.isNotEmpty) _Row(label: s.commentLabel, value: order.comment),
+            if (cancelled && cancellation != null) ...[
+              _CancelReasonCard(order: order, cancellation: cancellation),
+              const SizedBox(height: 12),
             ],
-          ),
-          if (!cancelled) ...[
-            const SizedBox(height: 12),
+            if (order.master != null) ...[
+              // Qo'ng'iroq va chat — faqat mutaxassis buyurtmani tasdiqlagandan keyin.
+              _MasterCard(order: order, actions: order.status.canContactMaster),
+              const SizedBox(height: 12),
+            ],
             _Section(
+              title: s.orderInfo,
               children: [
-                _Row(label: s.servicePrice, value: formatApproxSum(order.price, currency: s.sum)),
+                // Tezkor arizada xizmat yo'q — kategoriya nomi.
                 _Row(
-                  label: s.callFee,
-                  value: order.callFee == 0 ? s.free : formatSum(order.callFee, currency: s.sum),
-                  valueColor: order.callFee == 0 ? c.success : null,
+                  label: s.serviceLabel,
+                  value: order.serviceTitle.isEmpty ? order.categoryTitle : order.serviceTitle,
                 ),
-                Divider(height: 1, thickness: 1, color: c.border),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.approxTotal, style: context.textTheme.titleSmall?.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    )),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        formatApproxSum(order.total, currency: s.sum),
-                        textAlign: TextAlign.right,
-                        style: context.appTextTheme.price.copyWith(fontSize: 17),
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  s.approxPaymentNote,
-                  style: context.appTextTheme.labelSmall.copyWith(color: c.textSecondary),
-                ),
+                if (schedule != null) _Row(label: s.orderTime, value: schedule),
+                if (order.fullAddress.isNotEmpty) _Row(label: s.address, value: order.fullAddress),
+                if (order.phone.isNotEmpty) _Row(label: s.phoneLabel, value: PhoneUtils.pretty(order.phone)),
+                if (order.comment.isNotEmpty) _Row(label: s.commentLabel, value: order.comment),
               ],
             ),
+            if (!cancelled) ...[
+              const SizedBox(height: 12),
+              _Section(
+                children: [
+                  _Row(label: s.servicePrice, value: formatApproxSum(order.price, currency: s.sum)),
+                  _Row(
+                    label: s.callFee,
+                    value: order.callFee == 0 ? s.free : formatSum(order.callFee, currency: s.sum),
+                    valueColor: order.callFee == 0 ? c.success : null,
+                  ),
+                  Divider(height: 1, thickness: 1, color: c.border),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.approxTotal, style: context.textTheme.titleSmall?.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      )),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          formatApproxSum(order.total, currency: s.sum),
+                          textAlign: TextAlign.right,
+                          style: context.appTextTheme.price.copyWith(fontSize: 17),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    s.approxPaymentNote,
+                    style: context.appTextTheme.labelSmall.copyWith(color: c.textSecondary),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       bottomNavigationBar: _BottomBar(order: order),
     );
@@ -361,7 +371,10 @@ class _CancelReasonCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    byMaster ? s.noChargeFindAnother : s.noChargeNotified,
+                    byMaster
+                        ? s.noChargeFindAnother
+                        // Usta biriktirilmagan bo'lsa — "mutaxassisga xabar yuborildi" emas.
+                        : (order.master == null ? s.noChargePlain : s.noChargeNotified),
                     style: TextStyle(
                       fontSize: 12,
                       height: 17 / 12,

@@ -83,6 +83,9 @@ class NotificationEntity extends Equatable {
   /// Bog'liq xizmat (`service_available`).
   final int? serviceId;
 
+  /// Kim bekor qildi (`order_cancelled`): `client` / `provider` / `admin`.
+  final String? canceledBy;
+
   const NotificationEntity({
     required this.id,
     required this.type,
@@ -99,6 +102,7 @@ class NotificationEntity extends Equatable {
     this.master,
     this.rating,
     this.serviceId,
+    this.canceledBy,
   });
 
   String titleOf(String lang) => _pick(lang, titleUz, titleRu, titleEn);
@@ -128,9 +132,10 @@ class NotificationEntity extends Equatable {
         master: master,
         rating: rating,
         serviceId: serviceId,
+        canceledBy: canceledBy,
       );
 
   @override
   List<Object?> get props =>
-      [id, type, kind, titleUz, bodyUz, createdAt, isRead, orderNumber, master, rating, serviceId];
+      [id, type, kind, titleUz, bodyUz, createdAt, isRead, orderNumber, master, rating, serviceId, canceledBy];
 }

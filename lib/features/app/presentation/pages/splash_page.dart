@@ -77,14 +77,16 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     context.go(seen ? AppRoutes.home : AppRoutes.onboarding);
   }
 
+  /// Avval DNS (tez), o'xshamasa — serverning o'zi (`app-config`). Sekin
+  /// tarmoqda DNS 4 soniyadan oshib ketsa ham ilova "internet yo'q" demasin.
   Future<bool> _hasInternet() async {
     try {
       final result = await InternetAddress.lookup('jobbank.uz')
           .timeout(const Duration(seconds: 4));
-      return result.isNotEmpty && result.first.rawAddress.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
+      if (result.isNotEmpty && result.first.rawAddress.isNotEmpty) return true;
+    } catch (_) {}
+    await AppConfig.load(sl<Dio>()).timeout(const Duration(seconds: 10), onTimeout: () {});
+    return AppConfig.loaded;
   }
 
   /// `app-config`: `force_update` yoki joriy versiya `min_version` dan past.

@@ -73,7 +73,10 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
           for (final label in labels)
             Tab(
               height: 36,
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Pressable(
+                scale: 0.95,
+                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
             ),
         ],
       );
@@ -83,7 +86,9 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
           for (var i = 0; i < labels.length; i++) ...[
             if (i > 0) const SizedBox(width: 4),
             Expanded(
-              child: GestureDetector(
+              child: Pressable(
+                scale: 0.96,
+                child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged?.call(i),
                 child: AnimatedContainer(
@@ -100,6 +105,7 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
                     style: _style(context, i == selected),
                   ),
                 ),
+              ),
               ),
             ),
           ],

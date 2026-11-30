@@ -17,6 +17,7 @@ class NotificationModel extends NotificationEntity {
     super.master,
     super.rating,
     super.serviceId,
+    super.canceledBy,
   });
 
   /// Backend / push `kind` kaliti → [AppNotificationKind].

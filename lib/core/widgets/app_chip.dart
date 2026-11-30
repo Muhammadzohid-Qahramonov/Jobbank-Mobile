@@ -20,7 +20,10 @@ class AppChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.color;
     final fg = selected ? c.onPrimary : c.textPrimary;
-    return GestureDetector(
+    return Pressable(
+      enabled: onTap != null,
+      scale: 0.95,
+      child: GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -49,6 +52,7 @@ class AppChip extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

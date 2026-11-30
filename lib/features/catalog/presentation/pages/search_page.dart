@@ -373,16 +373,25 @@ class _ServicesResultsTab extends StatelessWidget {
             (state.status == ServicesStatus.loading && state.services.isEmpty)) {
           return const SearchResultsLoadingSkeleton();
         }
+        Future<void> refresh() => refreshAndWait(
+              (done) => context.read<ServicesBloc>().add(ServicesRefreshed(done: done)),
+            );
         if (state.status == ServicesStatus.failure && state.services.isEmpty) {
-          return ErrorView(
-            message: state.error ?? s.errorGeneric,
-            onRetry: () => context
-                .read<ServicesBloc>()
-                .add(ServicesStarted(keywords: state.keywords)),
+          return AppRefresh.fill(
+            onRefresh: refresh,
+            child: ErrorView(
+              message: state.error ?? s.errorGeneric,
+              onRetry: () => context
+                  .read<ServicesBloc>()
+                  .add(ServicesStarted(keywords: state.keywords)),
+            ),
           );
         }
         if (state.services.isEmpty) {
-          return EmptyView(icon: context.appSvgs.searchBulk, title: s.servicesNotFound);
+          return AppRefresh.fill(
+            onRefresh: refresh,
+            child: EmptyView(icon: context.appSvgs.searchBulk, title: s.servicesNotFound),
+          );
         }
         // Keyingi sahifa oxirgi kartaga yetmasdan (~1.5 ekran qolganda) so'raladi.
         void nextPage() {
@@ -398,49 +407,53 @@ class _ServicesResultsTab extends StatelessWidget {
             return false;
           },
           child: LayoutBuilder(
-            builder: (context, constraints) => CustomScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverToBoxAdapter(
-                  child: _ResultsHeader(s.servicesFound(state.totalCount)),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: ServiceGridCard.delegate(constraints.maxWidth),
-                    itemCount: state.services.length,
-                    itemBuilder: (context, index) {
-                      if (index >= state.services.length - 6) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (context.mounted) nextPage();
-                        });
-                      }
-                      return ServiceGridCard(service: state.services[index]);
-                    },
-                  ),
-                ),
-                if (state.hasMore && state.loadMoreFailed)
+            builder: (context, constraints) => AppRefresh(
+              onRefresh: refresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      child: Center(
-                        child: TextButton(
-                          onPressed: () => context
-                              .read<ServicesBloc>()
-                              .add(const ServicesNextPageRequested(retry: true)),
-                          child: Text(s.retry),
+                    child: _ResultsHeader(s.servicesFound(state.totalCount)),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    sliver: SliverGrid.builder(
+                      gridDelegate: ServiceGridCard.delegate(constraints.maxWidth),
+                      itemCount: state.services.length,
+                      itemBuilder: (context, index) {
+                        if (index >= state.services.length - 6) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (context.mounted) nextPage();
+                          });
+                        }
+                        return ServiceGridCard(service: state.services[index]);
+                      },
+                    ),
+                  ),
+                  if (state.hasMore && state.loadMoreFailed)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        child: Center(
+                          child: TextButton(
+                            onPressed: () => context
+                                .read<ServicesBloc>()
+                                .add(const ServicesNextPageRequested(retry: true)),
+                            child: Text(s.retry),
+                          ),
                         ),
                       ),
+                    )
+                  else if (state.hasMore)
+                    const SliverToBoxAdapter(
+                      child: ServiceGridSkeleton(
+                        count: 2,
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      ),
                     ),
-                  )
-                else if (state.hasMore)
-                  const SliverToBoxAdapter(
-                    child: ServiceGridSkeleton(
-                      count: 2,
-                      padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -467,32 +480,47 @@ class _ProvidersResultsTab extends StatelessWidget {
             child: SkeletonList(count: 5, item: SkeletonListTile(avatar: 48)),
           );
         }
+        Future<void> refresh() => refreshAndWait(
+              (done) => context
+                  .read<ProviderSearchBloc>()
+                  .add(ProviderSearchRequested(state.keywords, done: done)),
+            );
         if (state.status == RequestStatus.failure && state.items.isEmpty) {
-          return ErrorView(
-            message: state.error ?? s.errorGeneric,
-            onRetry: () => context
-                .read<ProviderSearchBloc>()
-                .add(ProviderSearchRequested(state.keywords)),
+          return AppRefresh.fill(
+            onRefresh: refresh,
+            child: ErrorView(
+              message: state.error ?? s.errorGeneric,
+              onRetry: () => context
+                  .read<ProviderSearchBloc>()
+                  .add(ProviderSearchRequested(state.keywords)),
+            ),
           );
         }
         if (state.items.isEmpty) {
-          return EmptyView(icon: context.appSvgs.searchBulk, title: s.providersNotFound);
+          return AppRefresh.fill(
+            onRefresh: refresh,
+            child: EmptyView(icon: context.appSvgs.searchBulk, title: s.providersNotFound),
+          );
         }
-        return CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverToBoxAdapter(
-              child: _ResultsHeader(s.providersFound(state.items.length)),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              sliver: SliverList.separated(
-                itemCount: state.items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, index) => ProviderTile(item: state.items[index]),
+        return AppRefresh(
+          onRefresh: refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverToBoxAdapter(
+                child: _ResultsHeader(s.providersFound(state.items.length)),
               ),
-            ),
-          ],
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                sliver: SliverList.separated(
+                  itemCount: state.items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) => ProviderTile(item: state.items[index]),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

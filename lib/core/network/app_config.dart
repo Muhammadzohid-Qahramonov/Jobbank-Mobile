@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import '../../src.dart';
 
 /// Ilova sozlamalari — `GET /public/app-config` (splash'da yuklanadi).

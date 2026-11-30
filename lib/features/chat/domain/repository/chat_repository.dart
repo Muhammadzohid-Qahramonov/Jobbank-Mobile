@@ -6,7 +6,7 @@ abstract interface class ChatRepository {
   Future<Either<Failure, List<ChatThreadEntity>>> getThreads();
 
   /// Suhbat xabarlari (eskisi birinchi). Ochilganda o'qilgan hisoblanadi.
-  Future<Either<Failure, List<ChatMessageEntity>>> getMessages(String orderNumber);
+  Future<Either<Failure, ChatMessagesPage>> getMessages(String orderNumber);
 
   Future<Either<Failure, ChatMessageEntity>> sendMessage(SendChatMessageParams params);
 
@@ -14,7 +14,7 @@ abstract interface class ChatRepository {
   Stream<ChatLiveEvent> watchMessages(String orderNumber);
 
   /// `beforeId` dan eskiroq xabarlar (eskisi birinchi).
-  Future<Either<Failure, List<ChatMessageEntity>>> getOlderMessages(String orderNumber, int beforeId);
+  Future<Either<Failure, ChatMessagesPage>> getOlderMessages(String orderNumber, int beforeId);
 
   /// Suhbatlar ro'yxati o'zgarganda signal (real vaqt).
   Stream<void> watchThreads();

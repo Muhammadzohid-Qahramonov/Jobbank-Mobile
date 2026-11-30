@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'provider_search_event.dart';
@@ -19,16 +21,23 @@ class ProviderSearchBloc extends Bloc<ProviderSearchEvent, ProviderSearchState> 
   ) async {
     final keywords = event.keywords.trim();
     final requestId = ++_requestId;
-    emit(ProviderSearchState(status: RequestStatus.loading, keywords: keywords));
-    final result = await _search(keywords);
-    if (requestId != _requestId) return; // eskirgan javob
+    // Yangilashda (done) eski natijalar skeleton bilan almashtirilmaydi.
+    if (event.done == null) {
+      emit(ProviderSearchState(status: RequestStatus.loading, keywords: keywords));
+    }
+    try {
+      final result = await _search(keywords);
+      if (requestId != _requestId) return; // eskirgan javob
 
-    result.fold(
-      (failure) => emit(state.copyWith(
-        status: RequestStatus.failure,
-        error: failure.message,
-      )),
-      (items) => emit(state.copyWith(status: RequestStatus.success, items: items)),
-    );
+      result.fold(
+        (failure) => emit(state.copyWith(
+          status: RequestStatus.failure,
+          error: failure.message,
+        )),
+        (items) => emit(state.copyWith(status: RequestStatus.success, items: items)),
+      );
+    } finally {
+      event.done.finish();
+    }
   }
 }

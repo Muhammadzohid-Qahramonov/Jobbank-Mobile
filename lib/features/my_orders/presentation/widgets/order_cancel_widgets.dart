@@ -83,7 +83,9 @@ class OrderCancelNote extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                byMaster ? s.masterCancelled : s.youCancelled,
+                cancellation.bySystem
+                    ? s.systemCancelled
+                    : (byMaster ? s.masterCancelled : s.youCancelled),
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent),
               ),
             ],

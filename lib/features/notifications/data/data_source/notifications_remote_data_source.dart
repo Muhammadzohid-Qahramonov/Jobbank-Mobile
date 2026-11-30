@@ -101,6 +101,7 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
             ),
       rating: jsonIntOrNull(extra['rating']),
       serviceId: jsonIntOrNull(extra['service_id']),
+      canceledBy: jsonStringOrNull(extra['canceled_by']),
     );
   }
 

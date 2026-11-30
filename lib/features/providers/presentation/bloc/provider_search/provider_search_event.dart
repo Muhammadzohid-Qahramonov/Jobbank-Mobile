@@ -10,7 +10,11 @@ sealed class ProviderSearchEvent extends Equatable {
 class ProviderSearchRequested extends ProviderSearchEvent {
   final String keywords;
 
-  const ProviderSearchRequested(this.keywords);
+  /// Pastga tortib yangilash: natijalar yangisi kelguncha ko'rinib turadi
+  /// va tugaganda shu bildiriladi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const ProviderSearchRequested(this.keywords, {this.done});
 
   @override
   List<Object?> get props => [keywords];

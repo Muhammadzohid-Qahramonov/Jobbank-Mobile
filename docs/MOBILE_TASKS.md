@@ -85,3 +85,23 @@ Belgi: ✅ qilindi · ⏳ backend / tashqi ishni kutyapti · ☐ qolgan.
   almashtiriladi, qayta yuborishda takrorlanmaydi.
 - ✅ Tizim bekor qilgan buyurtma: "Usta javob bermadi" (`no_response`),
   "Bo'sh usta topilmadi" (`no_providers`), bekor qiluvchi — Jobbank.
+
+## 10. Backend o'zgarishlari (2026-11-27) ✅
+
+Yangi swagger: `https://jobbank.uz/docs` (kod izohlaridan yaratiladi). Eski
+`/swagger/api-docs.json` 2026-11-19 dan beri yangilanmagan.
+
+- ✅ Chat: `GET /user/orders/{id}/messages` — yangidan eskiga, `before_id`
+  kursori, `has_more`. Ilova birinchi so'rovda `page` yubormaydi, "yana bor"
+  serverning `has_more` idan (`ChatMessagesPage`).
+- ✅ `GET /public/pages/{slug}`: "Maxfiylik siyosati" ilova ichida (matn
+  bo'lmasa — saytdagi sahifa), "Biz haqimizda"da missiya o'rniga server matni
+  (bo'lmasa — ilovadagi matn).
+- — `POST /auth/verify-code`, `myid`, `GET /public/cancel-reasons`,
+  `/provider/*` (dashboard, earnings, schedule, work-area, location) — usta
+  ilovasi uchun; mijoz ilovasiga kerak emas.
+- ⏳ SMS kod uzunligi: `/docs` da 6 xonali, eski swagger va ilovada 4 xonali —
+  backenddan aniqlash kerak (`AppConstants.authOtpLength`).
+- ⏳ `/docs` da manzillar, sozlamalar, ustalar qidiruvi, `stats`,
+  `search/popular`, `contact`, `logout` yozilmagan (serverda ishlaydi) —
+  hujjatga qo'shilsin.

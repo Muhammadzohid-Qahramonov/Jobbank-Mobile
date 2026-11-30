@@ -29,53 +29,63 @@ class FavoritesPage extends StatelessWidget {
           if (!state.loaded) {
             return const FavoritesLoadingSkeleton();
           }
+          Future<void> refresh() => refreshAndWait(
+                (done) => context.read<FavoritesBloc>().add(FavoritesStarted(done: done)),
+              );
           if (state.items.isEmpty) {
-            return EmptyView(
-              icon: context.appSvgs.heart,
-              color: c.favorite,
-              title: s.favoritesEmpty,
-              subtitle: s.favoritesEmptyHint,
-              actionLabel: s.viewServices,
-              onAction: () => context.go(AppRoutes.services),
+            return AppRefresh.fill(
+              onRefresh: refresh,
+              child: EmptyView(
+                icon: context.appSvgs.heart,
+                color: c.favorite,
+                title: s.favoritesEmpty,
+                subtitle: s.favoritesEmptyHint,
+                actionLabel: s.viewServices,
+                onAction: () => context.go(AppRoutes.services),
+              ),
             );
           }
           return LayoutBuilder(
-            builder: (context, constraints) => CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  sliver: SliverToBoxAdapter(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            s.savedServicesCount(state.items.length),
-                            style: context.appTextTheme.labelLarge.copyWith(
-                              color: c.textSecondary,
+            builder: (context, constraints) => AppRefresh(
+              onRefresh: refresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    sliver: SliverToBoxAdapter(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s.savedServicesCount(state.items.length),
+                              style: context.appTextTheme.labelLarge.copyWith(
+                                color: c.textSecondary,
+                              ),
                             ),
                           ),
-                        ),
-                        GestureDetector(
-                          onTap: () => _confirmClear(context),
-                          child: Text(
-                            s.reset,
-                            style: context.appTextTheme.labelLarge.copyWith(color: c.danger),
+                          GestureDetector(
+                            onTap: () => _confirmClear(context),
+                            child: Text(
+                              s.reset,
+                              style: context.appTextTheme.labelLarge.copyWith(color: c.danger),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: ServiceGridCard.delegate(constraints.maxWidth),
-                    itemCount: state.items.length,
-                    itemBuilder: (context, index) =>
-                        ServiceGridCard(service: state.items[index]),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    sliver: SliverGrid.builder(
+                      gridDelegate: ServiceGridCard.delegate(constraints.maxWidth),
+                      itemCount: state.items.length,
+                      itemBuilder: (context, index) =>
+                          ServiceGridCard(service: state.items[index]),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },

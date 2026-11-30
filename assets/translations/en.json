@@ -1,6 +1,9 @@
 {
   "about": "About us",
   "aboutProvider": "About",
+  "noChargePlain": "No charge. The order has been cancelled.",
+  "orderCancelledPlain": "#{number} · cancelled",
+  "systemCancelled": "Cancelled automatically",
   "cancelNoResponse": "The master didn't respond",
   "cancelNoProviders": "No available master found",
   "statusInConversation": "Master in touch",

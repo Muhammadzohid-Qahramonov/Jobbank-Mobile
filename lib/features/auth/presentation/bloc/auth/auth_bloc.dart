@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'auth_event.dart';
@@ -17,6 +19,22 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthUserChanged>(_onUserChanged);
     on<AuthLogoutRequested>(_onLogout);
     on<AuthAccountSwitched>(_onSwitched);
+    on<AuthRefreshed>(_onRefreshed);
+  }
+
+  /// Profilni serverdan qayta olish (keshsiz). Xatoda joriy ma'lumot qoladi.
+  Future<void> _onRefreshed(AuthRefreshed event, Emitter<AuthState> emit) async {
+    try {
+      if (!state.isAuthenticated) return;
+      ProfileCache.invalidate();
+      final result = await _getCurrentUser(const NoParams());
+      final user = result.fold((_) => null, (user) => user);
+      if (user == null) return;
+      emit(AuthState.authenticated(user));
+      await _accounts.upsert(user);
+    } finally {
+      event.done.finish();
+    }
   }
 
   /// Saqlangan boshqa akkauntga o'tish: uning tokeni joriy bo'ladi va profil
@@ -30,16 +48,26 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _accounts.remove(event.userId);
       return;
     }
+    final previousToken = await _tokens.read();
     // Push tokeni eski akkauntdan uziladi (yangisiga sessiya tinglovchisi ulaydi).
     await sl<PushService>().unregister();
     await _tokens.save(token);
-    emit(const AuthState());
+    // Joriy holat (profil sahifasi) o'zgarmay turadi — yangi profil kelguncha.
     final result = await _getCurrentUser(const NoParams());
+    // Internet / server xatosi — akkaunt saqlanib qoladi; null — token
+    // yaroqsiz (serverda bekor qilingan), akkaunt ro'yxatdan o'chiriladi.
+    final failed = result.isLeft();
     final user = result.fold((_) => null, (user) => user);
     if (user == null) {
-      await _accounts.remove(event.userId);
-      await _tokens.clear();
-      emit(const AuthState.unauthenticated());
+      if (!failed) await _accounts.remove(event.userId);
+      // Oldingi sessiya tiklanadi.
+      if (previousToken != null && previousToken.isNotEmpty) {
+        await _tokens.save(previousToken);
+        sl<PushService>().syncToken();
+      } else {
+        await _tokens.clear();
+        emit(const AuthState.unauthenticated());
+      }
       return;
     }
     await _accounts.upsert(user);
@@ -51,16 +79,27 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onCheck(AuthCheckRequested event, Emitter<AuthState> emit) async {
     emit(const AuthState());
     final result = await _getCurrentUser(const NoParams());
-    result.fold(
-      (_) => emit(const AuthState.unauthenticated()),
-      (user) => emit(
-        user == null
-            ? const AuthState.unauthenticated()
-            : AuthState.authenticated(user),
-      ),
-    );
-    final user = state.user;
+    if (result.isLeft()) {
+      // Internet / server xatosi — token saqlangan bo'lsa sessiya saqlanib
+      // qoladi: foydalanuvchi oxirgi saqlangan (Hive) ma'lumotlari bilan
+      // ko'rsatiladi, mehmon holatiga tushib qolmaydi.
+      final cached = await _cachedUser();
+      emit(cached == null ? const AuthState.unauthenticated() : AuthState.authenticated(cached));
+      return;
+    }
+    final user = result.fold((_) => null, (user) => user);
+    emit(user == null ? const AuthState.unauthenticated() : AuthState.authenticated(user));
     if (user != null) await _accounts.upsert(user);
+  }
+
+  /// Joriy tokenga tegishli saqlangan akkaunt (oflayn holat uchun).
+  Future<UserEntity?> _cachedUser() async {
+    final token = await _tokens.read();
+    if (token == null || token.isEmpty) return null;
+    for (final account in await _accounts.all()) {
+      if (await _accounts.tokenOf(account.id) == token) return account.asUser;
+    }
+    return null;
   }
 
   /// Kirish, ro'yxatdan o'tish yoki profil tahriri — saqlangan akkaunt ham

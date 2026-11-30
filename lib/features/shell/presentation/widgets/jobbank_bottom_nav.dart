@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import '../../../../src.dart';
 
 /// Pastki menyu (dizayn: `BottomNav`) — suzib turuvchi yumaloq panel va
@@ -145,9 +147,15 @@ class _NavItem extends StatelessWidget {
     final color = selected ? colors.primary : colors.textSecondary;
     final iconPath = selected ? activeIcon : icon;
     return Expanded(
-      child: GestureDetector(
+      child: Pressable(
+        scale: 0.9,
+        child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTap: () {
+          // Boshqa bo'limga o'tishda yengil tebranish.
+          if (!selected) HapticFeedback.selectionClick();
+          onTap();
+        },
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -178,6 +186,7 @@ class _NavItem extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 }
@@ -191,8 +200,13 @@ class _QuickFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.color;
-    return GestureDetector(
-      onTap: onTap,
+    return Pressable(
+      scale: 0.92,
+      child: GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
       child: Container(
         width: 64,
         height: 64,
@@ -217,6 +231,7 @@ class _QuickFab extends StatelessWidget {
           ],
         ),
         child: AppSvgIcon(context.appSvgs.quickBolt, color: AppColors.cFFFFFF, size: 26),
+      ),
       ),
     );
   }

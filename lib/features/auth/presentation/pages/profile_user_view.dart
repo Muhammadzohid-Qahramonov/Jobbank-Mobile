@@ -21,6 +21,13 @@ class _UserProfileView extends StatelessWidget {
     final s = context.s;
     final svgs = context.appSvgs;
     return _ProfileGlowScaffold(
+      // Profil, faol buyurtmalar, manzillar va sevimlilar soni birga yangilanadi.
+      onRefresh: () => Future.wait([
+        refreshAndWait((done) => context.read<AuthBloc>().add(AuthRefreshed(done: done))),
+        refreshAndWait((done) => context.read<MyOrdersBloc>().add(MyOrdersRefreshed(done: done))),
+        refreshAndWait((done) => context.read<AddressesBloc>().add(AddressesStarted(done: done))),
+        refreshAndWait((done) => context.read<FavoritesBloc>().add(FavoritesStarted(done: done))),
+      ]),
       children: [
         _ProfileHeader(user: user),
         const SizedBox(height: 14),
@@ -71,13 +78,21 @@ class _UserProfileView extends StatelessWidget {
 class _ProfileGlowScaffold extends StatelessWidget {
   final List<Widget> children;
 
-  const _ProfileGlowScaffold({required this.children});
+  /// Pastga tortib yangilash (faqat kirgan foydalanuvchi profilida).
+  final Future<void> Function()? onRefresh;
+
+  const _ProfileGlowScaffold({required this.children, this.onRefresh});
 
   @override
   Widget build(BuildContext context) {
     final c = context.color;
     final dark = context.isDarkMode;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final list = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16, 14, 16, 24 + bottomInset),
+      children: children,
+    );
     return Scaffold(
       backgroundColor: dark ? c.background : AppColors.cEEF3FA,
       body: Stack(
@@ -104,10 +119,9 @@ class _ProfileGlowScaffold extends StatelessWidget {
           ),
           SafeArea(
             bottom: false,
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(16, 14, 16, 24 + bottomInset),
-              children: children,
-            ),
+            child: onRefresh == null
+                ? list
+                : AppRefresh(onRefresh: onRefresh!, child: list),
           ),
         ],
       ),
@@ -217,7 +231,13 @@ class _InfoMenuCard extends StatelessWidget {
         _UserMenuTile(
           icon: svgs.lucideShieldCheck,
           title: s.privacyPolicy,
-          onTap: () => urls.launchInBrowser(AppConfig.privacyUrl),
+          // Server matni (`/public/pages/privacy`); bo'lmasa — saytdagi sahifa.
+          onTap: () => StaticPage.open(
+            context,
+            slug: AppPages.privacy,
+            title: s.privacyPolicy,
+            fallbackUrl: AppConfig.privacyUrl,
+          ),
         ),
         _UserMenuTile(
           icon: svgs.lucideHeadset,
@@ -337,7 +357,8 @@ class _ProfileHeader extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          s.roleClient,
+                          // Kirill yozuvida ham o'giriladi (katta harfli so'z qisqartma deb qolmaydi).
+                          s.roleClient.toUpperCase(),
                           style: TextStyle(
                             fontFamily: AppTextStyles.fontFamily,
                             fontSize: 10,

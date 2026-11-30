@@ -70,8 +70,10 @@ List<String> jsonStringList(dynamic value, {String key = 'path'}) {
   for (final item in value) {
     if (item is String && item.isNotEmpty) {
       out.add(item);
-    } else if (item is Map && item[key] is String && (item[key] as String).isNotEmpty) {
-      out.add(item[key] as String);
+    } else if (item is Map) {
+      // `{path}` yoki `{url}` ko'rinishidagi obyekt.
+      final v = item[key] ?? item['url'] ?? item['path'];
+      if (v is String && v.isNotEmpty) out.add(v);
     }
   }
   return out;

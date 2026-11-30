@@ -11,9 +11,6 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final WatchChatMessagesUseCase _watch;
   final GetOlderChatMessagesUseCase _getOlder;
 
-  /// Birinchi sahifa hajmi (`per_page=50`) — shuncha kelsa, eskirog'i bor.
-  static const int _firstPage = 50;
-
   ChatBloc(this._getMessages, this._send, this._watch, this._getOlder)
       : super(const ChatState()) {
     on<ChatStarted>(_onStarted);
@@ -40,10 +37,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       (failure) => emit(state.copyWith(loadingMore: false)),
       (older) {
         final known = {for (final m in state.messages) m.id};
-        final fresh = [for (final m in older) if (!known.contains(m.id)) m];
+        final fresh = [for (final m in older.messages) if (!known.contains(m.id)) m];
         emit(state.copyWith(
           loadingMore: false,
-          hasMore: older.length >= ChatRemoteDataSourceImpl.olderPageSize,
+          // Server `has_more` beradi; yangi xabar kelmasa — to'xtatiladi.
+          hasMore: older.hasMore && fresh.isNotEmpty,
           messages: [...fresh, ...state.messages],
         ));
       },
@@ -55,10 +53,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final result = await _getMessages(event.orderNumber);
     result.fold(
       (failure) => emit(state.copyWith(status: RequestStatus.failure, error: failure.message)),
-      (messages) => emit(state.copyWith(
+      (page) => emit(state.copyWith(
         status: RequestStatus.success,
-        messages: messages,
-        hasMore: messages.length >= _firstPage,
+        messages: page.messages,
+        hasMore: page.hasMore,
       )),
     );
     if (state.status != RequestStatus.success) return;

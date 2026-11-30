@@ -318,6 +318,7 @@ class AppStrings {
   String get providerBusy => tr('providerBusy');
   String get chatClosed => tr('chatClosed');
   String get cancelNoResponse => tr('cancelNoResponse');
+  String get systemCancelled => tr('systemCancelled');
   String get cancelNoProviders => tr('cancelNoProviders');
   String get statusInConversation => tr('statusInConversation');
   String get statusRejected => tr('statusRejected');
@@ -808,6 +809,10 @@ class AppStrings {
   String get findAnotherMaster => tr('findAnotherMaster');
   String get goToServices => tr('goToServices');
   String orderCancelledToast(String number) => tr('orderCancelledToast', namedArgs: {'number': number});
+
+  /// Usta biriktirilmagan buyurtma bekor qilinganda.
+  String get noChargePlain => tr('noChargePlain');
+  String orderCancelledPlain(String number) => tr('orderCancelledPlain', namedArgs: {'number': number});
 
   // ---- Manzil qidirish (7.2b – 7.2d) ----
   String get searchResults => tr('searchResults');

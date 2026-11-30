@@ -8,7 +8,10 @@ sealed class AddressesEvent extends Equatable {
 }
 
 class AddressesStarted extends AddressesEvent {
-  const AddressesStarted();
+  /// Pastga tortib yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const AddressesStarted({this.done});
 }
 
 /// Qo'shish yoki tahrirlash.

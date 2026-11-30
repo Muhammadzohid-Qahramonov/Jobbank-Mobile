@@ -38,75 +38,81 @@ class _ChatsPageState extends State<ChatsPage> {
                   .where((t) => t.masterName.toLowerCase().contains(q))
                   .toList();
 
-          return ListView(
-            padding: const EdgeInsets.only(top: 8, bottom: 16),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: SizedBox(
-                  height: 46,
-                  child: TextField(
-                    controller: _search,
-                    onChanged: (_) => setState(() {}),
-                    style: TextStyle(fontSize: 13, color: c.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: s.chatsSearchHint,
-                      hintStyle: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: c.hint,
+          return AppRefresh(
+            onRefresh: () => refreshAndWait(
+              (done) => context.read<ChatsBloc>().add(ChatsStarted(done: done)),
+            ),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 8, bottom: 16),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: SizedBox(
+                    height: 46,
+                    child: TextField(
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      style: TextStyle(fontSize: 13, color: c.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: s.chatsSearchHint,
+                        hintStyle: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: c.hint,
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.only(left: 14, right: 10),
+                          child: AppSvgIcon(context.appSvgs.search, size: 18, color: c.hint),
+                        ),
+                        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                       ),
-                      contentPadding: EdgeInsets.zero,
-                      prefixIcon: Padding(
-                        padding: const EdgeInsets.only(left: 14, right: 10),
-                        child: AppSvgIcon(context.appSvgs.search, size: 18, color: c.hint),
-                      ),
-                      prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: c.primaryLight,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      AppSvgIcon(context.appSvgs.infoBold, size: 16, color: c.primary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          s.chatOpensAfterAssign,
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 15 / 12,
-                            fontWeight: FontWeight.w500,
-                            color: c.primary,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: c.primaryLight,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        AppSvgIcon(context.appSvgs.infoBold, size: 16, color: c.primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            s.chatOpensAfterAssign,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 15 / 12,
+                              fontWeight: FontWeight.w500,
+                              color: c.primary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (state.status == RequestStatus.loading && state.threads.isEmpty)
-                const ChatsLoadingSkeleton()
-              else if (threads.isEmpty)
-                EmptyView(icon: context.appSvgs.chat, title: s.noChats)
-              else
-                for (var i = 0; i < threads.length; i++) ...[
-                  if (i > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 84, right: 16),
-                      child: Divider(height: 1, thickness: 1, color: c.border),
-                    ),
-                  _ChatTile(thread: threads[i]),
-                ],
-            ],
+                if (state.status == RequestStatus.loading && state.threads.isEmpty)
+                  const ChatsLoadingSkeleton()
+                else if (threads.isEmpty)
+                  EmptyView(icon: context.appSvgs.chat, title: s.noChats)
+                else
+                  for (var i = 0; i < threads.length; i++) ...[
+                    if (i > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 84, right: 16),
+                        child: Divider(height: 1, thickness: 1, color: c.border),
+                      ),
+                    _ChatTile(thread: threads[i]),
+                  ],
+              ],
+            ),
           );
         },
       ),

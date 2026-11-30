@@ -37,11 +37,12 @@ abstract class AppTheme {
     dividerColor: AppColors.cE5E7EB,
 
     // InkWell bosilganda yaltirab ko‘rinadigan rang
-    splashColor: AppColors.c2563EB.newWithOpacity(.12),
+    // Yumshoq to'lqin (InkRipple); sichqoncha/fokus foni yo'q — mobil ilova.
+    splashColor: AppColors.c2563EB.newWithOpacity(.10),
     highlightColor: AppColors.transparent,
-    hoverColor: AppColors.cE8EFFE,
-    focusColor: AppColors.cE8EFFE,
-    splashFactory: InkSplash.splashFactory,
+    hoverColor: AppColors.transparent,
+    focusColor: AppColors.transparent,
+    splashFactory: InkRipple.splashFactory,
 
     // Disable bo‘lgan (o‘chirilgan) widget rangi
     disabledColor: AppColors.c9CA3AF,
@@ -156,6 +157,9 @@ abstract class AppTheme {
         disabledBackgroundColor: AppColors.c2563EB.newWithOpacity(.5),
         disabledForegroundColor: AppColors.cFFFFFF.newWithOpacity(.7),
         elevation: 0,
+        // Bosilganda yengil oq qatlam (kulrang dog' emas).
+        overlayColor: AppColors.cFFFFFF.newWithOpacity(.14),
+        splashFactory: InkRipple.splashFactory,
         minimumSize: Size(64, 50),
         padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: AppThemeRadius.value().button),
@@ -226,6 +230,9 @@ abstract class AppTheme {
       indicatorSize: TabBarIndicatorSize.tab,
       indicatorColor: AppColors.c2563EB,
       dividerColor: AppColors.transparent,
+      // Kulrang yoyilish o'rniga — faqat ko'rsatkich (indicator) animatsiyasi.
+      overlayColor: WidgetStatePropertyAll(AppColors.transparent),
+      splashFactory: NoSplash.splashFactory,
     ),
 
     // --- CHIP ---
@@ -403,11 +410,12 @@ abstract class AppTheme {
     dividerColor: AppColors.c334360,
 
     // InkWell bosilganda yaltirab ko‘rinadigan rang
-    splashColor: AppColors.c3B82F6.newWithOpacity(.12),
+    // Yumshoq to'lqin (InkRipple); sichqoncha/fokus foni yo'q — mobil ilova.
+    splashColor: AppColors.c3B82F6.newWithOpacity(.10),
     highlightColor: AppColors.transparent,
-    hoverColor: AppColors.c1E3563,
-    focusColor: AppColors.c1E3563,
-    splashFactory: InkSplash.splashFactory,
+    hoverColor: AppColors.transparent,
+    focusColor: AppColors.transparent,
+    splashFactory: InkRipple.splashFactory,
 
     // Disable bo‘lgan (o‘chirilgan) widget rangi
     disabledColor: AppColors.c7D8BA3,
@@ -522,6 +530,9 @@ abstract class AppTheme {
         disabledBackgroundColor: AppColors.c3B82F6.newWithOpacity(.5),
         disabledForegroundColor: AppColors.cFFFFFF.newWithOpacity(.7),
         elevation: 0,
+        // Bosilganda yengil oq qatlam (kulrang dog' emas).
+        overlayColor: AppColors.cFFFFFF.newWithOpacity(.14),
+        splashFactory: InkRipple.splashFactory,
         minimumSize: Size(64, 50),
         padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: AppThemeRadius.value().button),
@@ -592,6 +603,9 @@ abstract class AppTheme {
       indicatorSize: TabBarIndicatorSize.tab,
       indicatorColor: AppColors.c3B82F6,
       dividerColor: AppColors.transparent,
+      // Kulrang yoyilish o'rniga — faqat ko'rsatkich (indicator) animatsiyasi.
+      overlayColor: WidgetStatePropertyAll(AppColors.transparent),
+      splashFactory: NoSplash.splashFactory,
     ),
 
     // --- CHIP ---

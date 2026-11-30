@@ -63,31 +63,70 @@ class _ProviderPortfolioPageState extends State<ProviderPortfolioPage> {
     });
   }
 
+  /// Pastga tortib yangilash: birinchi sahifa qayta olinadi va ro'yxat
+  /// almashadi (eskisi yangisi kelguncha ko'rinib turadi).
+  Future<void> _refresh() async {
+    if (_loading) return;
+    _loading = true;
+    final result = await sl<GetProviderPortfolioUseCase>()(PortfolioParams(widget.provider.id, 1));
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      result.fold(
+        (failure) {
+          if (_items.isEmpty) {
+            _error = failure.message;
+          } else {
+            AppToast.error(context, failure.message);
+          }
+        },
+        (page) {
+          _error = null;
+          _page = 1;
+          _hasMore = page.hasMore;
+          _items
+            ..clear()
+            ..addAll(page.items);
+        },
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final Widget body;
     if (_items.isEmpty && _error != null) {
-      body = ErrorView(message: _error!, onRetry: () => _load(retry: true));
+      body = AppRefresh.fill(
+        onRefresh: _refresh,
+        child: ErrorView(message: _error!, onRetry: () => _load(retry: true)),
+      );
     } else if (_items.isEmpty && _loading) {
       body = const Center(child: CircularProgressIndicator());
     } else if (_items.isEmpty) {
-      body = EmptyView(icon: context.appSvgs.camera, title: s.portfolio);
+      body = AppRefresh.fill(
+        onRefresh: _refresh,
+        child: EmptyView(icon: context.appSvgs.camera, title: s.portfolio),
+      );
     } else {
-      body = ListView.separated(
-        controller: _scroll,
-        padding: const EdgeInsets.all(16),
-        itemCount: _items.length + (_hasMore ? 1 : 0),
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (context, i) {
-          if (i >= _items.length) {
-            return const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          return _PortfolioTile(item: _items[i], providerName: widget.provider.fullName);
-        },
+      body = AppRefresh(
+        onRefresh: _refresh,
+        child: ListView.separated(
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          itemCount: _items.length + (_hasMore ? 1 : 0),
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (context, i) {
+            if (i >= _items.length) {
+              return const Padding(
+                padding: EdgeInsets.all(12),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return _PortfolioTile(item: _items[i], providerName: widget.provider.fullName);
+          },
+        ),
       );
     }
     return Scaffold(

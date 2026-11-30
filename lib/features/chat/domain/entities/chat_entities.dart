@@ -88,6 +88,20 @@ class ChatMessageEntity extends Equatable {
 }
 
 /// Real vaqt hodisasi: yangi xabar yoki "o'qildi".
+/// Xabarlar sahifasi: `GET /user/orders/{id}/messages` (yangidan eskiga,
+/// `before_id` kursori bilan). [messages] — eskidan yangiga tartiblangan.
+class ChatMessagesPage extends Equatable {
+  final List<ChatMessageEntity> messages;
+
+  /// Bundan eskiroq xabarlar bormi (serverning `has_more` i).
+  final bool hasMore;
+
+  const ChatMessagesPage({required this.messages, required this.hasMore});
+
+  @override
+  List<Object?> get props => [messages, hasMore];
+}
+
 sealed class ChatLiveEvent {
   const ChatLiveEvent();
 }

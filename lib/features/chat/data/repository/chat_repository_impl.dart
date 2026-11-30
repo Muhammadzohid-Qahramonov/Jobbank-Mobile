@@ -12,7 +12,7 @@ class ChatRepositoryImpl implements ChatRepository {
       safeCall(() => _remote.getThreads());
 
   @override
-  Future<Either<Failure, List<ChatMessageEntity>>> getMessages(String orderNumber) =>
+  Future<Either<Failure, ChatMessagesPage>> getMessages(String orderNumber) =>
       safeCall(() => _remote.getMessages(orderNumber));
 
   @override
@@ -24,7 +24,7 @@ class ChatRepositoryImpl implements ChatRepository {
       _remote.watchMessages(orderNumber);
 
   @override
-  Future<Either<Failure, List<ChatMessageEntity>>> getOlderMessages(
+  Future<Either<Failure, ChatMessagesPage>> getOlderMessages(
     String orderNumber,
     int beforeId,
   ) =>

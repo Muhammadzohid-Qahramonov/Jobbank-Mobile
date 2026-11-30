@@ -48,25 +48,9 @@ class AddressesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final c = context.color;
     return Scaffold(
-      appBar: JobbankAppBar(
-        title: s.myAddresses,
-        actions: [
-          GestureDetector(
-            onTap: () => context.push(AppRoutes.addressForm),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: c.primary.withValues(alpha: 0.1),
-                borderRadius: context.radius.small,
-              ),
-              child: AppSvgIcon(context.appSvgs.plus, size: 20, color: c.primary),
-            ),
-          ),
-        ],
-      ),
+      // Yangi manzil — pastdagi "Yangi manzil qo'shish" tugmasi orqali.
+      appBar: JobbankAppBar(title: s.myAddresses),
       bottomNavigationBar: BottomActionBar(
         child: PrimaryButton(
           label: s.addNewAddress,
@@ -78,25 +62,35 @@ class AddressesPage extends StatelessWidget {
           if (!state.loaded) {
             return const AddressesLoadingSkeleton();
           }
+          Future<void> refresh() => refreshAndWait(
+                (done) => context.read<AddressesBloc>().add(AddressesStarted(done: done)),
+              );
           if (state.items.isEmpty) {
-            return EmptyView(
-              icon: context.appSvgs.location,
-              title: s.addressesEmpty,
-              subtitle: s.addressesEmptyHint,
+            return AppRefresh.fill(
+              onRefresh: refresh,
+              child: EmptyView(
+                icon: context.appSvgs.location,
+                title: s.addressesEmpty,
+                subtitle: s.addressesEmptyHint,
+              ),
             );
           }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              for (final address in state.items) ...[
-                AddressCard(
-                  address: address,
-                  onTap: () => context.push(AppRoutes.addressForm, extra: address),
-                  onMenu: (action) => _onMenu(context, address, action),
-                ),
-                const SizedBox(height: 12),
+          return AppRefresh(
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                for (final address in state.items) ...[
+                  AddressCard(
+                    address: address,
+                    onTap: () => context.push(AppRoutes.addressForm, extra: address),
+                    onMenu: (action) => _onMenu(context, address, action),
+                  ),
+                  const SizedBox(height: 12),
+                ],
               ],
-            ],
+            ),
           );
         },
       ),

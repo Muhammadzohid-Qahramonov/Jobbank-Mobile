@@ -3,7 +3,8 @@ import '../../../../src.dart';
 
 abstract interface class ProvidersRepository {
   /// Ustaning to'liq profili.
-  Future<Either<Failure, ProviderProfileEntity>> getProfile(int providerId);
+  /// [force] — keshsiz (pastga tortib yangilash).
+  Future<Either<Failure, ProviderProfileEntity>> getProfile(int providerId, {bool force = false});
 
   /// Ism, yo'nalish yoki xizmat nomi bo'yicha ustalarni qidirish.
   Future<Either<Failure, List<ProviderPreviewEntity>>> search(String keywords);

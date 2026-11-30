@@ -1,6 +1,9 @@
 {
   "about": "О нас",
   "aboutProvider": "О мастере",
+  "noChargePlain": "Оплата не списывается. Заказ отменён.",
+  "orderCancelledPlain": "#{number} · отменён",
+  "systemCancelled": "Отменено автоматически",
   "cancelNoResponse": "Мастер не ответил",
   "cancelNoProviders": "Свободный мастер не найден",
   "statusInConversation": "Мастер на связи",

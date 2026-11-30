@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'my_orders_event.dart';
@@ -18,7 +20,13 @@ class MyOrdersBloc extends Bloc<MyOrdersEvent, MyOrdersState> {
     on<MyOrderDetailRequested>(_onDetailRequested);
     on<MyOrderReplaced>((event, emit) => emit(state.copyWith(orders: _upsert(event.order))));
     on<MyOrdersStarted>(_onLoad);
-    on<MyOrdersRefreshed>(_onLoad);
+    on<MyOrdersRefreshed>((event, emit) async {
+      try {
+        await _onLoad(event, emit);
+      } finally {
+        event.done.finish();
+      }
+    });
     on<MyOrderCancelled>(_onCancelled);
     on<MyOrderRated>(_onRated);
     on<MyOrderAdded>(_onAdded);
@@ -74,9 +82,13 @@ class MyOrdersBloc extends Bloc<MyOrdersEvent, MyOrdersState> {
     MyOrderDetailRequested event,
     Emitter<MyOrdersState> emit,
   ) async {
-    final result = await _getOrder(event.number);
-    // Xatoda ro'yxatdagi ma'lumot ko'rsatilaveradi.
-    result.fold((_) {}, (order) => emit(state.copyWith(orders: _upsert(order))));
+    try {
+      final result = await _getOrder(event.number);
+      // Xatoda ro'yxatdagi ma'lumot ko'rsatilaveradi.
+      result.fold((_) {}, (order) => emit(state.copyWith(orders: _upsert(order))));
+    } finally {
+      event.done.finish();
+    }
   }
 
   List<MyOrderEntity> _replace(MyOrderEntity order) =>

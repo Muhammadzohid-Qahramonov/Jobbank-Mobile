@@ -643,7 +643,6 @@ class ServicesGridLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.color;
     // ignore: unused_local_variable
     final s = context.s;
     return FigmaShimmer(
@@ -6931,7 +6930,6 @@ class ChatLoadingSkeleton extends StatelessWidget {
 }
 
 Widget _sk1(BuildContext context) {
-  final c = context.color;
   return Container(
     width: double.infinity,
     child: LayoutBuilder(
@@ -7409,7 +7407,6 @@ Widget _sk10(BuildContext context) {
 }
 
 Widget _sk11(BuildContext context) {
-  final c = context.color;
   return Container(
     width: double.infinity,
     child: Row(

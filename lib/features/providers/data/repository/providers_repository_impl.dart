@@ -8,8 +8,8 @@ class ProvidersRepositoryImpl implements ProvidersRepository {
   ProvidersRepositoryImpl(this._remote);
 
   @override
-  Future<Either<Failure, ProviderProfileEntity>> getProfile(int providerId) {
-    return safeCall(() => _remote.getProfile(providerId));
+  Future<Either<Failure, ProviderProfileEntity>> getProfile(int providerId, {bool force = false}) {
+    return safeCall(() => _remote.getProfile(providerId, force: force));
   }
 
   @override

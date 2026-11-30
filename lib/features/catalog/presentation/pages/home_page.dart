@@ -54,11 +54,10 @@ class _HomeView extends StatelessWidget {
             bottom: false,
             // Sahifaning o'zi statik: faqat "Ommabop xizmatlar" (o'z
             // skeleton'i bilan) va joylashuv ("Yuklanmoqda...") kutiladi.
-            child: RefreshIndicator(
-              onRefresh: () async {
-                final bloc = context.read<HomeBloc>()..add(const HomeRefreshed());
-                await bloc.stream.firstWhere((st) => st.topStatus != RequestStatus.loading);
-              },
+            child: AppRefresh(
+              onRefresh: () => refreshAndWait(
+                (done) => context.read<HomeBloc>().add(HomeRefreshed(done: done)),
+              ),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.only(bottom: bottomInset + 16),

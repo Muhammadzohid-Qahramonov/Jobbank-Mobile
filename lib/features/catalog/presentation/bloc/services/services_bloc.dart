@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'services_event.dart';
@@ -45,7 +47,11 @@ class ServicesBloc extends Bloc<ServicesEvent, ServicesState> {
     Emitter<ServicesState> emit,
   ) async {
     _generation++;
-    await _fetch(emit, page: 1, replace: true);
+    try {
+      await _fetch(emit, page: 1, replace: true);
+    } finally {
+      event.done.finish();
+    }
   }
 
   Future<void> _onNextPage(

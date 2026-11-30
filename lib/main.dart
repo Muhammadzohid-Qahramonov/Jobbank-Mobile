@@ -70,11 +70,10 @@ class MainApp extends StatelessWidget {
       child: ToastificationWrapper(
         child: BlocBuilder<ThemeBloc, ThemeState>(
           builder: (context, themeState) {
-            return BlocConsumer<LanguageBloc, LanguageState>(
-              // Til o'zgarsa (yoki saqlangan til yuklansa) — easy_localization'ga.
-              listener: (context, languageState) =>
-                  context.setLocale(AppLocale.toLocale(languageState.languageCode)),
-              builder: (context, languageState) {
+            // Til o'zgarsa (yoki saqlangan til yuklansa) — easy_localization'ga;
+            // matnlar tarjimalar yuklangandan keyin yangilanadi (_LocaleSync).
+            return _LocaleSync(
+              builder: (context, lang) {
                 return MaterialApp.router(
                   debugShowCheckedModeBanner: false,
                   localizationsDelegates: context.localizationDelegates,
@@ -122,7 +121,7 @@ class MainApp extends StatelessWidget {
                     ],
                     child: PushListener(
                       child: AppLocaleScope(
-                        lang: languageState.languageCode,
+                        lang: lang,
                         child: child ?? const SizedBox.shrink(),
                       ),
                     ),
@@ -133,6 +132,49 @@ class MainApp extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Tilni easy_localization'ga uzatadi va [AppLocaleScope] tilini faqat
+/// tarjimalar yuklangandan keyin yangilaydi. Aks holda sahifalar yangi til
+/// kodi bilan, lekin hali eski tarjimalar bilan qayta chiziladi va matnlar
+/// eski tilda qolib ketadi.
+class _LocaleSync extends StatefulWidget {
+  final Widget Function(BuildContext context, String lang) builder;
+
+  const _LocaleSync({required this.builder});
+
+  @override
+  State<_LocaleSync> createState() => _LocaleSyncState();
+}
+
+class _LocaleSyncState extends State<_LocaleSync> {
+  String _lang = AppLocale.uz;
+  String? _requested;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _apply(context.read<LanguageBloc>().state.languageCode);
+    });
+  }
+
+  Future<void> _apply(String code) async {
+    _requested = code;
+    await context.setLocale(AppLocale.toLocale(code));
+    // Shu orada boshqa til tanlangan bo'lsa — o'sha qo'llanadi.
+    if (!mounted || _requested != code || _lang == code) return;
+    setState(() => _lang = code);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<LanguageBloc, LanguageState>(
+      listenWhen: (previous, current) => previous.languageCode != current.languageCode,
+      listener: (_, state) => _apply(state.languageCode),
+      child: widget.builder(context, _lang),
     );
   }
 }

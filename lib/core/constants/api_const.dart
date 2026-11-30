@@ -109,6 +109,9 @@ abstract class ApiConst {
   static const String publicStats = "$mobileApi/public/stats";
   static const String popularSearches = "$mobileApi/public/search/popular";
   static const String publicContact = "$mobileApi/public/contact";
+
+  /// Statik sahifa matni: `privacy`, `about`, `provider-terms`.
+  static String publicPage(String slug) => "$mobileApi/public/pages/$slug";
   static const String publicProviders = "$mobileApi/public/providers";
   static String publicProvider(int id) => "$mobileApi/public/providers/$id";
   static String publicProviderServices(int id) => "$mobileApi/public/providers/$id/services";

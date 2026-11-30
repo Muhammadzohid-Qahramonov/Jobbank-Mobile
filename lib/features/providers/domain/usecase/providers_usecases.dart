@@ -8,8 +8,9 @@ class GetProviderProfileUseCase extends BaseUseCase<ProviderProfileEntity, int> 
   GetProviderProfileUseCase(this._repository);
 
   @override
-  Future<Either<Failure, ProviderProfileEntity>> call(int providerId) =>
-      _repository.getProfile(providerId);
+  /// [force] — keshsiz (pastga tortib yangilash).
+  Future<Either<Failure, ProviderProfileEntity>> call(int providerId, {bool force = false}) =>
+      _repository.getProfile(providerId, force: force);
 }
 
 @lazySingleton

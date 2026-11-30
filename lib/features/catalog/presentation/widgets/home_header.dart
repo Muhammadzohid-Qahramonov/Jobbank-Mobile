@@ -109,14 +109,12 @@ class HomeHeader extends StatelessWidget {
 class _GlassPill extends StatelessWidget {
   final Widget child;
   final VoidCallback onTap;
-  final EdgeInsets padding;
   final double? width;
   final double height;
 
   const _GlassPill({
     required this.child,
     required this.onTap,
-    this.padding = EdgeInsets.zero,
     this.width,
     this.height = 36,
   });
@@ -130,7 +128,6 @@ class _GlassPill extends StatelessWidget {
       child: Container(
         height: height,
         width: width,
-        padding: padding,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isDark

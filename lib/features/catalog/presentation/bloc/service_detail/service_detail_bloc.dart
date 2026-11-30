@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'service_detail_event.dart';
@@ -16,7 +18,13 @@ class ServiceDetailBloc extends Bloc<ServiceDetailEvent, ServiceDetailState> {
 
   ServiceDetailBloc(this._getServices, this._getProfile, this._getService, this._getReviews)
       : super(const ServiceDetailState()) {
-    on<ServiceDetailStarted>(_onStarted);
+    on<ServiceDetailStarted>((event, emit) async {
+      try {
+        await _onStarted(event, emit);
+      } finally {
+        event.done.finish();
+      }
+    });
   }
 
   Future<void> _onStarted(
@@ -32,7 +40,9 @@ class ServiceDetailBloc extends Bloc<ServiceDetailEvent, ServiceDetailState> {
     final detailFuture = _getService(service.id);
     final reviewsFuture = _getReviews(service.id);
     final similarFuture = _getServices(GetServicesParams(categoryId: service.categoryId));
-    final profileFuture = providerId == null ? null : _getProfile(providerId);
+    // Pastga tortib yangilashda (done) usta profili keshsiz olinadi.
+    final profileFuture =
+        providerId == null ? null : _getProfile(providerId, force: event.done != null);
 
     final detail = (await detailFuture).fold((_) => null, (d) => d);
     final reviews = (await reviewsFuture).fold((_) => const <ReviewEntity>[], (r) => r);

@@ -80,6 +80,9 @@ class _NotificationTileState extends State<NotificationTile> {
     final (icon, accent) = _visualOf(context);
     final unread = !item.isRead;
     final master = item.master;
+    final number = item.orderNumber;
+    final text = item.bodyOf(lang).trim();
+    final body = text.isNotEmpty ? text : (number == null ? '' : context.s.orderNumber(number));
 
     final extras = <Widget>[];
     if (item.kind == AppNotificationKind.rateRequest) {
@@ -102,7 +105,8 @@ class _NotificationTileState extends State<NotificationTile> {
           ),
         ],
       ));
-    } else if (item.kind == AppNotificationKind.orderCancelled) {
+    } else if (item.kind == AppNotificationKind.orderCancelled && item.canceledBy != 'client') {
+      // Mijozning o'zi bekor qilgan bo'lsa "boshqa usta topish" taklif qilinmaydi.
       // Dizayn 1.5: "🔍 Boshqa mutaxassis topish" tugmasi.
       extras.add(Align(
         alignment: Alignment.centerLeft,
@@ -182,11 +186,14 @@ class _NotificationTileState extends State<NotificationTile> {
                             color: c.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.bodyOf(lang),
-                          style: TextStyle(fontSize: 12.5, height: 18 / 12.5, color: c.textSecondary),
-                        ),
+                        // Matn bo'lmasa — buyurtma raqami (bo'sh joy qolmasin).
+                        if (body.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            body,
+                            style: TextStyle(fontSize: 12.5, height: 18 / 12.5, color: c.textSecondary),
+                          ),
+                        ],
                         for (final e in extras) ...[const SizedBox(height: 6), e],
                         const SizedBox(height: 6),
                         Text(

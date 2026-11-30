@@ -14,7 +14,10 @@ class HomeStarted extends HomeEvent {
 
 /// Pull-to-refresh (tanlangan filtr saqlanadi).
 class HomeRefreshed extends HomeEvent {
-  const HomeRefreshed();
+  /// Pastga tortib yangilash tugaganini bildiradi ([refreshAndWait]).
+  final Completer<void>? done;
+
+  const HomeRefreshed({this.done});
 }
 
 /// "Eng ko'p chaqirilayotgan xizmatlar" filtri: `null` — barchasi.
