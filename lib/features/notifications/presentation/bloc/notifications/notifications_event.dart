@@ -12,6 +12,16 @@ class NotificationsStarted extends NotificationsEvent {
   const NotificationsStarted();
 }
 
+/// Ilova ochiq paytda push keldi (`notification_id`).
+class NotificationPushed extends NotificationsEvent {
+  final int id;
+
+  const NotificationPushed(this.id);
+
+  @override
+  List<Object?> get props => [id];
+}
+
 /// Barchasini o'qilgan deb belgilash.
 class NotificationsAllRead extends NotificationsEvent {
   const NotificationsAllRead();

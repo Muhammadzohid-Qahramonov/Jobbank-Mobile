@@ -15,7 +15,7 @@ class ImageSourceSheet extends StatelessWidget {
     required String title,
     bool showDelete = false,
   }) {
-    return showModalBottomSheet<ImageSourceChoice>(
+    return showGlassSheet<ImageSourceChoice>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,

@@ -136,6 +136,12 @@ class ChatThreadEntity extends Equatable {
   final String lastMessage;
   final bool lastFromMe;
 
+  /// So'nggi xabar ID si (serverdagi) — "o'qildi" hodisasini solishtirish uchun.
+  final int? lastMessageId;
+
+  /// So'nggi xabarimizni usta o'qidimi — ro'yxatda "✓✓".
+  final bool lastRead;
+
   /// So'nggi xabardagi rasm va videolar soni (ro'yxatda "2 ta rasm, 1 ta video").
   final int lastPhotos;
   final int lastVideos;
@@ -153,6 +159,8 @@ class ChatThreadEntity extends Equatable {
     this.verified = true,
     this.lastMessage = '',
     this.lastFromMe = false,
+    this.lastMessageId,
+    this.lastRead = false,
     this.lastPhotos = 0,
     this.lastVideos = 0,
     required this.lastAt,
@@ -160,6 +168,9 @@ class ChatThreadEntity extends Equatable {
   });
 
   bool get lastHasMedia => lastPhotos + lastVideos > 0;
+
+  /// So'nggi xabar bizniki va hali o'qilmagan — "o'qildi"ni kutyapmiz.
+  bool get awaitingRead => lastFromMe && !lastRead && lastMessageId != null;
 
   /// "Akmal Karimov" → "AK".
   String get initials {
@@ -170,6 +181,7 @@ class ChatThreadEntity extends Equatable {
   ChatThreadEntity copyWith({
     String? lastMessage,
     bool? lastFromMe,
+    bool? lastRead,
     int? lastPhotos,
     int? lastVideos,
     DateTime? lastAt,
@@ -186,6 +198,8 @@ class ChatThreadEntity extends Equatable {
       verified: verified,
       lastMessage: lastMessage ?? this.lastMessage,
       lastFromMe: lastFromMe ?? this.lastFromMe,
+      lastMessageId: lastMessageId,
+      lastRead: lastRead ?? this.lastRead,
       lastPhotos: lastPhotos ?? this.lastPhotos,
       lastVideos: lastVideos ?? this.lastVideos,
       lastAt: lastAt ?? this.lastAt,
@@ -205,6 +219,8 @@ class ChatThreadEntity extends Equatable {
         verified,
         lastMessage,
         lastFromMe,
+        lastMessageId,
+        lastRead,
         lastPhotos,
         lastVideos,
         lastAt,

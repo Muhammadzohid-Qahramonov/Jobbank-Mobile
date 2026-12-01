@@ -57,7 +57,12 @@ class _ChatViewState extends State<_ChatView> {
   }
 
   /// Yuborishdan oldin tanlangan rasm/videolar (dizayn 5.9c).
-  List<ChatAttachment> _media = const [];
+  final _draft = ChatDraftMediaCubit();
+  List<ChatAttachment> get _media => _draft.state;
+
+  /// Ilova darajasidagi ro'yxat — o'qilmaganlar sonini yangilash uchun
+  /// (`dispose` da `context` ishlatib bo'lmaydi).
+  late final ChatsBloc _chats = context.read<ChatsBloc>();
 
   @override
   void initState() {
@@ -65,11 +70,15 @@ class _ChatViewState extends State<_ChatView> {
     _scroll.addListener(_onScroll);
     // Ochiq suhbat xabari push sifatida ko'rsatilmaydi.
     PushService.activeChat = widget.orderNumber;
+    // Ochiq suhbat — o'qilmaganlar soni darhol 0 (💬 va "Buyurtmalar" badge'i).
+    _chats.add(ChatsThreadFocused(widget.orderNumber));
   }
 
   @override
   void dispose() {
+    _draft.close();
     if (PushService.activeChat == widget.orderNumber) PushService.activeChat = null;
+    if (!_chats.isClosed) _chats.add(const ChatsThreadFocused(null));
     _scroll.removeListener(_onScroll);
     _input.dispose();
     _scroll.dispose();
@@ -104,7 +113,7 @@ class _ChatViewState extends State<_ChatView> {
     context.read<ChatBloc>().add(ChatMessageSent(value, attachments: media));
     if (text == null) {
       _input.clear();
-      setState(() => _media = const []);
+      _draft.clear();
     }
   }
 
@@ -112,7 +121,7 @@ class _ChatViewState extends State<_ChatView> {
     if (_media.length >= kChatMediaLimit) return;
     FocusScope.of(context).unfocus();
     final picked = await ChatMediaPickerSheet.show(context, initial: _media);
-    if (picked != null && mounted) setState(() => _media = picked);
+    if (picked != null && mounted) _draft.set(picked);
   }
 
   void _scrollToEnd() {
@@ -127,7 +136,12 @@ class _ChatViewState extends State<_ChatView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<ChatDraftMediaCubit, List<ChatAttachment>>(
+        bloc: _draft,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     final thread = context.select<ChatsBloc, ChatThreadEntity?>(
@@ -241,7 +255,7 @@ class _ChatViewState extends State<_ChatView> {
                 if (_media.isNotEmpty) ...[
                   ChatMediaPreview(
                     items: _media,
-                    onRemove: (i) => setState(() => _media = [..._media]..removeAt(i)),
+                    onRemove: _draft.removeAt,
                   ),
                   const SizedBox(height: 10),
                 ],

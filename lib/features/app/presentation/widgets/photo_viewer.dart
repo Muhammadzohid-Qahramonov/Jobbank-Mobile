@@ -118,12 +118,15 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
   static const _thumb = 54.0;
   static const _thumbGap = 8.0;
 
-  late int _index = widget.initialIndex;
+  /// Ko'rinib turgan rasm.
+  late final _indexCubit = IndexCubit(widget.initialIndex);
+  int get _index => _indexCubit.state;
   late final PageController _pages = PageController(initialPage: widget.initialIndex);
   final _thumbs = ScrollController();
 
   @override
   void dispose() {
+    _indexCubit.close();
     _pages.dispose();
     _thumbs.dispose();
     super.dispose();
@@ -139,7 +142,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
   }
 
   void _onPage(int index) {
-    setState(() => _index = index);
+    _indexCubit.set(index);
     if (!_thumbs.hasClients) return;
     final target = (index * (_thumb + _thumbGap)) -
         (_thumbs.position.viewportDimension - _thumb) / 2;
@@ -151,7 +154,12 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<IndexCubit, int>(
+        bloc: _indexCubit,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     const white = AppColors.cFFFFFF;
     final photos = widget.photos;
     final padding = MediaQuery.paddingOf(context);

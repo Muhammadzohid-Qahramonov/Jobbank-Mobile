@@ -645,6 +645,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i937.WatchChatThreadsUseCase>(
       () => _i937.WatchChatThreadsUseCase(gh<_i503.ChatRepository>()),
     );
+    gh.lazySingleton<_i937.WatchChatReadsUseCase>(
+      () => _i937.WatchChatReadsUseCase(gh<_i503.ChatRepository>()),
+    );
     gh.factory<_i626.ContactBloc>(
       () => _i626.ContactBloc(gh<_i503.SendContactMessageUseCase>()),
     );
@@ -678,6 +681,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i440.ChatsBloc(
         gh<_i503.GetChatThreadsUseCase>(),
         gh<_i503.WatchChatThreadsUseCase>(),
+        gh<_i503.WatchChatReadsUseCase>(),
       ),
     );
     gh.factory<_i557.NotificationsBloc>(

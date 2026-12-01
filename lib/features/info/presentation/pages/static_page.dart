@@ -3,7 +3,7 @@ import '../../../../src.dart';
 /// Server matnidan olingan statik sahifa (masalan "Maxfiylik siyosati"):
 /// `GET /public/pages/{slug}`. Matn hali kiritilmagan bo'lsa (404) yoki
 /// yuklab bo'lmasa — sahifa yopiladi va [fallbackUrl] brauzerda ochiladi.
-class StaticPage extends StatefulWidget {
+class StaticPage extends StatelessWidget {
   final String slug;
   final String title;
   final String fallbackUrl;
@@ -28,40 +28,32 @@ class StaticPage extends StatefulWidget {
       );
 
   @override
-  State<StaticPage> createState() => _StaticPageState();
-}
-
-class _StaticPageState extends State<StaticPage> {
-  AppPage? _page;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_page == null) _load(context.lang);
-  }
-
-  Future<void> _load(String lang) async {
-    final page = await AppPages.load(sl<Dio>(), widget.slug, lang);
-    if (!mounted) return;
-    if (page == null) {
-      // Matn yo'q — saytdagi sahifa.
-      Navigator.of(context).pop();
-      sl<UrlLauncherService>().launchInBrowser(widget.fallbackUrl);
-      return;
-    }
-    setState(() => _page = page);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final page = _page;
+    final lang = context.lang;
+    return BlocProvider(
+      create: (_) => StaticPageCubit(sl<Dio>(), slug)..load(lang),
+      child: BlocConsumer<StaticPageCubit, StaticPageState>(
+        listenWhen: (a, b) => !a.missing && b.missing,
+        listener: (context, _) {
+          // Matn yo'q — saytdagi sahifa.
+          Navigator.of(context).pop();
+          sl<UrlLauncherService>().launchInBrowser(fallbackUrl);
+        },
+        builder: (context, state) => _view(context, state.page),
+      ),
+    );
+  }
+
+  Widget _view(BuildContext context, AppPage? page) {
     final c = context.color;
     return Scaffold(
-      appBar: JobbankAppBar(title: page?.title.isNotEmpty == true ? page!.title : widget.title),
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
+      appBar: JobbankAppBar(title: page?.title.isNotEmpty == true ? page!.title : title),
       body: page == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, 12 + JobbankAppBar.topInset(context), 16, 24 + MediaQuery.paddingOf(context).bottom),
               children: [
                 if (page.updatedAt.isNotEmpty) ...[
                   Text(

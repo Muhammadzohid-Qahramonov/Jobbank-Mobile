@@ -49,6 +49,8 @@ dependencies:
 
   #maps
   yandex_mapkit: ^4.3.0
+  # iOS 26 Liquid Glass tab bar (shisha linza bilan; Impeller kerak).
+  liquidum: ^0.2.2
   injectable: ^2.5.2
 
   #helpers

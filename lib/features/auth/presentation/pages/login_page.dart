@@ -59,11 +59,11 @@ class _LoginViewState extends State<_LoginView> {
             }
           },
           child: Scaffold(
+            // Liquid Glass: kontent shisha panel ortidan o'tadi.
+            extendBodyBehindAppBar: true,
             appBar: JobbankAppBar(title: s.login),
             body: SingleChildScrollView(
-              padding: codeStep
-                  ? const EdgeInsets.fromLTRB(24, 28, 24, 16)
-                  : const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              padding: EdgeInsets.fromLTRB(24, (codeStep ? 28 : 24) + JobbankAppBar.topInset(context), 24, 16),
               child: codeStep
                   ? OtpCodeView(
                       length: AppConstants.authOtpLength,

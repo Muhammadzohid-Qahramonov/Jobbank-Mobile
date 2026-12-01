@@ -63,7 +63,12 @@ class _ServicesViewState extends State<_ServicesView> {
 
   /// Kategoriya sahifasidagi subkategoriya chipi (`null` — Barchasi).
   int? _subId;
-  _ServicesSort _sort = _ServicesSort.popular;
+  /// Joriy tartib — [ServicesBloc] filtridan (`sort`).
+  _ServicesSort get _sort => switch (context.read<ServicesBloc>().state.filter.sort) {
+        'price_asc' => _ServicesSort.cheap,
+        'price_desc' => _ServicesSort.expensive,
+        _ => _ServicesSort.popular,
+      };
 
   @override
   void initState() {
@@ -139,7 +144,7 @@ class _ServicesViewState extends State<_ServicesView> {
 
   Future<void> _pickSort() async {
     final s = context.s;
-    final result = await showModalBottomSheet<_ServicesSort>(
+    final result = await showGlassSheet<_ServicesSort>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,
@@ -168,8 +173,7 @@ class _ServicesViewState extends State<_ServicesView> {
         ),
       ),
     );
-    if (result == null || result == _sort || !mounted) return;
-    setState(() => _sort = result);
+    if (result == null || !mounted || result == _sort) return;
     // Tartib serverda (`sort`): butun ro'yxat qaytadan, birinchi sahifadan.
     final bloc = context.read<ServicesBloc>();
     bloc.add(ServicesStarted(

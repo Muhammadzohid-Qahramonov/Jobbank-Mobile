@@ -35,12 +35,12 @@ class _OrderViewState extends State<_OrderView> {
   final _phone = TextEditingController();
   final _comment = TextEditingController();
 
-  /// Kirgan foydalanuvchining saqlangan manzili.
-  AddressEntity? _address;
-
-  /// Mehmon xaritadan tanlagan joy.
-  PickedLocation? _picked;
-  bool _addressError = false;
+  /// Manzil: kirgan foydalanuvchining saqlangan manzili yoki mehmon
+  /// xaritadan tanlagan joy.
+  late final _addressCubit = OrderAddressCubit(context.read<AddressesBloc>().state.defaultAddress);
+  AddressEntity? get _address => _addressCubit.state.address;
+  PickedLocation? get _picked => _addressCubit.state.picked;
+  bool get _addressError => _addressCubit.state.error;
 
   /// Buyurtma berilgan vaqt (muvaffaqiyat ekrani va "Buyurtmalarim" uchun).
   DateTime? _orderedAt;
@@ -66,11 +66,11 @@ class _OrderViewState extends State<_OrderView> {
             '${local.substring(5, 7)} ${local.substring(7)}';
       }
     }
-    _address = context.read<AddressesBloc>().state.defaultAddress;
   }
 
   @override
   void dispose() {
+    _addressCubit.close();
     _name.dispose();
     _phone.dispose();
     _comment.dispose();
@@ -86,7 +86,7 @@ class _OrderViewState extends State<_OrderView> {
   void _submit() {
     final formValid = _formKey.currentState?.validate() ?? false;
     final address = _addressText;
-    setState(() => _addressError = address == null);
+    _addressCubit.validate(hasAddress: address != null);
     if (!formValid || address == null) return;
     FocusScope.of(context).unfocus();
     final comment = _comment.text.trim();
@@ -120,12 +120,7 @@ class _OrderViewState extends State<_OrderView> {
         confirmLabel: context.s.useThisAddress,
       ),
     );
-    if (result != null && mounted) {
-      setState(() {
-        _picked = result;
-        _addressError = false;
-      });
-    }
+    if (result != null && mounted) _addressCubit.pick(result);
   }
 
   /// Muvaffaqiyatdan keyin "Buyurtmalarim"ga yangi buyurtma qo'shiladi.
@@ -164,7 +159,12 @@ class _OrderViewState extends State<_OrderView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<OrderAddressCubit, OrderAddressState>(
+        bloc: _addressCubit,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     return BlocConsumer<OrderBloc, OrderState>(
       listenWhen: (a, b) =>
@@ -189,6 +189,8 @@ class _OrderViewState extends State<_OrderView> {
       builder: (context, state) {
         final isSuccess = state.step == OrderStep.success;
         return Scaffold(
+          // Liquid Glass: kontent shisha panel ortidan o'tadi.
+          extendBodyBehindAppBar: true,
           appBar: JobbankAppBar(
             title: s.bookingTitle,
             onBack: state.step == OrderStep.code
@@ -198,7 +200,7 @@ class _OrderViewState extends State<_OrderView> {
           body: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               isSuccess ? 20 : (state.step == OrderStep.code ? 24 : 16),
-              isSuccess ? 24 : (state.step == OrderStep.code ? 28 : 12),
+              (isSuccess ? 24 : (state.step == OrderStep.code ? 28 : 12)) + JobbankAppBar.topInset(context),
               isSuccess ? 20 : (state.step == OrderStep.code ? 24 : 16),
               24,
             ),
@@ -340,15 +342,12 @@ class _OrderViewState extends State<_OrderView> {
                 for (final item in state.items) {
                   if (item.id == _address?.id) next = item;
                 }
-                setState(() => _address = next ?? state.defaultAddress);
+                _addressCubit.sync(next ?? state.defaultAddress);
               },
               child: AddressSelector(
                 selected: _address,
                 errorText: _addressError ? s.locationRequired : null,
-                onChanged: (address) => setState(() {
-                  _address = address;
-                  _addressError = false;
-                }),
+                onChanged: _addressCubit.select,
               ),
             ),
           if (guest) ...[

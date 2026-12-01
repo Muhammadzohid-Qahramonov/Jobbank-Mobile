@@ -30,6 +30,12 @@ class MapPickerBloc extends Bloc<MapPickerEvent, MapPickerState> {
           events.debounceTime(const Duration(milliseconds: 350)).switchMap(mapper),
     );
     on<MapPickerSuggestionSelected>(_onSelected);
+    on<MapPickerSearchTextChanged>(
+      (event, emit) => emit(state.copyWith(searchText: event.text)),
+    );
+    on<MapPickerSearchFocusChanged>(
+      (event, emit) => emit(state.copyWith(searchFocused: event.focused)),
+    );
     on<MapPickerSearchClosed>(
       (event, emit) => emit(state.copyWith(
         suggestions: const [],

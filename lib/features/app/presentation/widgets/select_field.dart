@@ -45,7 +45,7 @@ class SelectField<T> extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context) async {
-    final selected = await showModalBottomSheet<T>(
+    final selected = await showGlassSheet<T>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,

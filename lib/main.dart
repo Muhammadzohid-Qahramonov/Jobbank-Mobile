@@ -9,6 +9,8 @@ Future<void> main() async {
   // Push (FCM) — config bo'lmasa ham ilova ishlayveradi.
   await PushService.initializeFirebase();
   await configureDependencies();
+  // Liquid Glass tab bar shaderlari — bar birinchi kadrdayoq tayyor.
+  await JobbankBottomNav.precache();
   runApp(
     // Matnlar: assets/translations/{uz,ru,en}.json (kirill — uz.json'dan).
     // Tanlangan til LanguageBloc'da saqlanadi va pastda setLocale qilinadi.
@@ -140,19 +142,30 @@ class MainApp extends StatelessWidget {
 /// tarjimalar yuklangandan keyin yangilaydi. Aks holda sahifalar yangi til
 /// kodi bilan, lekin hali eski tarjimalar bilan qayta chiziladi va matnlar
 /// eski tilda qolib ketadi.
-class _LocaleSync extends StatefulWidget {
+class _LocaleSync extends StatelessWidget {
   final Widget Function(BuildContext context, String lang) builder;
 
   const _LocaleSync({required this.builder});
 
   @override
-  State<_LocaleSync> createState() => _LocaleSyncState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => AppliedLocaleCubit(),
+      child: _LocaleSyncView(builder: builder),
+    );
+  }
 }
 
-class _LocaleSyncState extends State<_LocaleSync> {
-  String _lang = AppLocale.uz;
-  String? _requested;
+class _LocaleSyncView extends StatefulWidget {
+  final Widget Function(BuildContext context, String lang) builder;
 
+  const _LocaleSyncView({required this.builder});
+
+  @override
+  State<_LocaleSyncView> createState() => _LocaleSyncViewState();
+}
+
+class _LocaleSyncViewState extends State<_LocaleSyncView> {
   @override
   void initState() {
     super.initState();
@@ -162,11 +175,11 @@ class _LocaleSyncState extends State<_LocaleSync> {
   }
 
   Future<void> _apply(String code) async {
-    _requested = code;
+    final applied = context.read<AppliedLocaleCubit>()..request(code);
     await context.setLocale(AppLocale.toLocale(code));
+    if (!mounted) return;
     // Shu orada boshqa til tanlangan bo'lsa — o'sha qo'llanadi.
-    if (!mounted || _requested != code || _lang == code) return;
-    setState(() => _lang = code);
+    applied.loaded(code);
   }
 
   @override
@@ -174,7 +187,9 @@ class _LocaleSyncState extends State<_LocaleSync> {
     return BlocListener<LanguageBloc, LanguageState>(
       listenWhen: (previous, current) => previous.languageCode != current.languageCode,
       listener: (_, state) => _apply(state.languageCode),
-      child: widget.builder(context, _lang),
+      child: BlocBuilder<AppliedLocaleCubit, String>(
+        builder: (context, lang) => widget.builder(context, lang),
+      ),
     );
   }
 }

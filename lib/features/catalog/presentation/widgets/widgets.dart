@@ -8,3 +8,4 @@ export 'category_visuals.dart';
 export 'home_header.dart';
 export 'service_gallery.dart';
 export 'main_services_grid.dart';
+export 'service_notify.dart';

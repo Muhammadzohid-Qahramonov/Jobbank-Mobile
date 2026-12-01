@@ -2,12 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSCameraUsageDescription</key>
-	<string>Profil rasmi va bajarilgan ish suratlarini olish uchun kamera kerak.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Profil rasmi va ish suratlarini galereyadan tanlash uchun ruxsat kerak.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Buyurtma uchun manzilingizni xaritada aniqlash uchun joylashuvingiz kerak.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -32,6 +26,14 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Profil rasmi va bajarilgan ish suratlarini olish uchun kamera kerak.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Buyurtma uchun manzilingizni xaritada aniqlash uchun joylashuvingiz kerak.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Chatga video yozib yuborish uchun mikrofon kerak.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Profil rasmi va ish suratlarini galereyadan tanlash uchun ruxsat kerak.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -55,6 +57,8 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -72,12 +76,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-	</array>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Chatga video yozib yuborish uchun mikrofon kerak.</string>
 	<key>YandexMapKitApiKey</key>
 	<string>$(YANDEX_MAPKIT_API_KEY)</string>
 </dict>

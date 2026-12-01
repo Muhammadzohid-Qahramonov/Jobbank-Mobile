@@ -1,6 +1,15 @@
+import 'package:flutter/services.dart';
+
 import '../../../../src.dart';
 
-/// Saytdagi header: logo, qidiruv (alohida sahifa) va bildirishnomalar tugmasi.
+/// Liquid Glass navigation bar (iOS 26 uslubi): panel shisha (ortidan
+/// o'tayotgan kontent xiralashadi), "orqaga" tugmasi — shisha doira, o'ngdagi
+/// tugmalar — bitta shisha kapsulada.
+///
+/// Kontent panel ortidan o'tishi uchun sahifada
+/// `Scaffold(extendBodyBehindAppBar: true)` va ro'yxatning yuqori
+/// bo'shlig'iga [JobbankAppBar.topInset] qo'shiladi (scroll bo'lmaydigan
+/// holatlar — [BelowAppBar] ichida).
 class JobbankAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Berilsa logo o'rniga sarlavha ko'rsatiladi.
   final String? title;
@@ -14,34 +23,170 @@ class JobbankAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const JobbankAppBar({super.key, this.title, this.actions, this.onBack});
 
+  /// Panel egallagan balandlik (status bar + panel): kontent shu masofadan
+  /// boshlanadi. Sahifaning `context`i bilan ham, body ichidagi `context`
+  /// (BlocBuilder, LayoutBuilder) bilan ham bir xil qiymat beradi:
+  ///
+  /// * Scaffold tashqarisida `padding.top` = status bar, shuning uchun
+  ///   status bar + [kToolbarHeight] olinadi;
+  /// * appBar'li Scaffold body ichida esa Flutter yuqori `padding` va
+  ///   `viewPadding`ni nolga tushiradi (`MediaQuery.removePadding`), keyin
+  ///   `extendBodyBehindAppBar` `padding.top`ga panelning to'liq
+  ///   balandligini yozadi — shu qiymat olinadi. (Faqat `viewPadding`ga
+  ///   tayanilsa, body ichida status bar balandligi yo'qolib, birinchi
+  ///   element panel ostida qolardi.)
+  static double topInset(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context).top;
+    final view = MediaQuery.viewPaddingOf(context).top;
+    return padding > view ? padding : padding + kToolbarHeight;
+  }
+
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
   @override
   Widget build(BuildContext context) {
+    final c = context.color;
+    final route = ModalRoute.of(context);
+    final canPop = onBack != null || (route?.impliesAppBarDismissal ?? false);
+    final items = title != null
+        ? [...?actions]
+        : <Widget>[
+            IconButton(
+              tooltip: context.s.search,
+              icon: AppSvgIcon(context.appSvgs.search),
+              onPressed: () => context.push(AppRoutes.search),
+            ),
+            // Qidiruv va bildirishnomalar faqat bosh sahifada (logo rejimida).
+            const NotificationButton(),
+          ];
+
     return AppBar(
       centerTitle: title != null,
-      leading: onBack == null
+      // Shisha fon flexibleSpace'da; AppBar'ning o'z rangi va soyasi yo'q.
+      backgroundColor: AppColors.transparent,
+      surfaceTintColor: AppColors.transparent,
+      shadowColor: AppColors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      automaticallyImplyLeading: false,
+      flexibleSpace: _GlassBarBackground(dividerColor: c.border),
+      // Fon shaffof bo'lgani uchun status bar ikonkalari rangini Flutter
+      // o'zi to'g'ri aniqlay olmaydi — mavzuga qarab aniq beriladi.
+      systemOverlayStyle: (context.isDarkMode
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: AppColors.transparent),
+      leadingWidth: canPop ? 60 : null,
+      leading: !canPop
           ? null
-          : IconButton(
-              icon: AppSvgIcon(context.appSvgs.arrowLeft),
-              onPressed: onBack,
+          : Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Center(
+                child: _GlassCircleButton(
+                  icon: context.appSvgs.arrowLeft,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onTap: onBack ?? () => Navigator.maybePop(context),
+                ),
+              ),
             ),
       title: title == null ? const JobbankLogo() : Text(title!),
-      // Qidiruv va bildirishnomalar faqat bosh sahifada (logo rejimida).
-      actions: title != null
-          ? [...?actions, if (actions != null) const SizedBox(width: 4)]
+      actions: items.isEmpty
+          ? null
           : [
-              IconButton(
-                tooltip: context.s.search,
-                icon: AppSvgIcon(context.appSvgs.search),
-                onPressed: () => context.push(AppRoutes.search),
+              Center(
+                child: GlassSurface(
+                  borderRadius: BorderRadius.circular(22),
+                  opacity: context.isDarkMode ? 0.45 : 0.55,
+                  blur: 0,
+                  shadow: false,
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: SizedBox(
+                    height: 44,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: items),
+                  ),
+                ),
               ),
-              const NotificationButton(),
-              const SizedBox(width: 4),
+              const SizedBox(width: 12),
             ],
     );
   }
+}
+
+/// Panel foni: blur + yarim shaffof rang, pastda ingichka chiziq.
+class _GlassBarBackground extends StatelessWidget {
+  final Color dividerColor;
+
+  const _GlassBarBackground({required this.dividerColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassSurface(
+      opacity: context.isDarkMode ? 0.55 : 0.62,
+      blur: 20,
+      shadow: false,
+      rim: false,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: dividerColor.withValues(alpha: 0.6), width: 0.5),
+          ),
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+/// Shisha doira tugma (← orqaga).
+class _GlassCircleButton extends StatelessWidget {
+  final String icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _GlassCircleButton({required this.icon, required this.tooltip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Pressable(
+        scale: 0.9,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: GlassSurface(
+            circle: true,
+            opacity: context.isDarkMode ? 0.45 : 0.55,
+            blur: 0,
+            shadow: false,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: AppSvgIcon(icon, size: 22, color: context.color.textPrimary),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// AppBar ortiga o'tmaydigan kontent (yuklanish, bo'sh holat, xato,
+/// qotirilgan sarlavha) — panel ostidan boshlanadi.
+/// `Scaffold(extendBodyBehindAppBar: true)` bilan ishlatiladi.
+class BelowAppBar extends StatelessWidget {
+  final Widget child;
+
+  const BelowAppBar({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: JobbankAppBar.topInset(context)),
+        child: child,
+      );
 }
 
 class JobbankLogo extends StatelessWidget {

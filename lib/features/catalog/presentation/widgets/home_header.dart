@@ -121,24 +121,24 @@ class _GlassPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.color;
     final isDark = context.isDarkMode;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: height,
-        width: width,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isDark
-              ? c.surface.withValues(alpha: 0.7)
-              : AppColors.cFFFFFF.withValues(alpha: 0.55),
+    // Liquid Glass kapsula (sahifa bilan birga aylanadi — blur'siz).
+    return Pressable(
+      scale: 0.94,
+      child: GestureDetector(
+        onTap: onTap,
+        child: GlassSurface(
           borderRadius: BorderRadius.circular(height / 2),
-          border: Border.all(
-            color: isDark ? c.border : AppColors.cFFFFFF.withValues(alpha: 0.9),
+          tint: isDark ? null : AppColors.cFFFFFF,
+          opacity: isDark ? 0.55 : 0.45,
+          blur: 0,
+          shadow: false,
+          child: SizedBox(
+            height: height,
+            width: width,
+            child: Center(widthFactor: width == null ? 1 : null, child: child),
           ),
         ),
-        child: child,
       ),
     );
   }
@@ -318,23 +318,17 @@ class HomeSearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.color;
+    // Liquid Glass qidiruv paneli (sahifa bilan birga aylanadi — blur'siz).
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        height: 46,
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(23),
+        opacity: context.isDarkMode ? 0.7 : 0.78,
+        blur: 0,
         padding: const EdgeInsets.only(left: 16, right: 6),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(23),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.c1F3B8A.withValues(alpha: context.isDarkMode ? 0.24 : 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
+        child: SizedBox(
+          height: 46,
+          child: Row(
           children: [
             AppSvgIcon(context.appSvgs.search, size: 20, color: c.primary),
             const SizedBox(width: 10),
@@ -359,6 +353,7 @@ class HomeSearchBar extends StatelessWidget {
               ),
             ),
           ],
+          ),
         ),
       ),
     );

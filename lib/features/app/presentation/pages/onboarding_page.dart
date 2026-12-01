@@ -20,10 +20,13 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   static const int _count = 3;
   final _pages = PageController();
-  int _index = 0;
+  /// Ko'rinib turgan sahifa.
+  final _indexCubit = IndexCubit();
+  int get _index => _indexCubit.state;
 
   @override
   void dispose() {
+    _indexCubit.close();
     _pages.dispose();
     super.dispose();
   }
@@ -43,7 +46,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<IndexCubit, int>(
+        bloc: _indexCubit,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     final dark = context.isDarkMode;
@@ -109,7 +117,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   child: PageView.builder(
                     controller: _pages,
                     itemCount: _count,
-                    onPageChanged: (i) => setState(() => _index = i),
+                    onPageChanged: _indexCubit.set,
                     itemBuilder: (context, i) => Column(
                       children: [
                         SizedBox(

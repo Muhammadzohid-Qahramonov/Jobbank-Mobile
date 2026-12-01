@@ -6,7 +6,7 @@ class AssistantChatSheet extends StatelessWidget {
 
   static Future<void> show(BuildContext context) {
     final greeting = context.s.aiGreeting;
-    return showModalBottomSheet<void>(
+    return showGlassSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,

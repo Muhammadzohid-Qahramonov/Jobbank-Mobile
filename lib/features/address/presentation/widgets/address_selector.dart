@@ -15,7 +15,7 @@ class AddressSelector extends StatelessWidget {
   });
 
   Future<void> _open(BuildContext context) async {
-    final result = await showModalBottomSheet<Object>(
+    final result = await showGlassSheet<Object>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -264,7 +264,7 @@ class AddressEmptyBox extends StatelessWidget {
 abstract final class DefaultAddressPicker {
   static Future<void> show(BuildContext context) async {
     final bloc = context.read<AddressesBloc>();
-    final result = await showModalBottomSheet<Object>(
+    final result = await showGlassSheet<Object>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -308,10 +308,23 @@ class _AddressPickerSheet extends StatefulWidget {
 }
 
 class _AddressPickerSheetState extends State<_AddressPickerSheet> {
-  late String? _selectedId = widget.selectedId;
+  /// Belgilangan manzil.
+  late final _selection = AddressSelectionCubit(widget.selectedId);
+  String? get _selectedId => _selection.state;
 
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _selection.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<AddressSelectionCubit, String?>(
+        bloc: _selection,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     return SafeArea(
@@ -354,7 +367,7 @@ class _AddressPickerSheetState extends State<_AddressPickerSheet> {
                             badge: address.isDefault ? const AddressDefaultBadge() : null,
                             subtitle: AddressTexts.full(context, address),
                             selected: address.id == _selectedId,
-                            onTap: () => setState(() => _selectedId = address.id),
+                            onTap: () => _selection.select(address.id),
                           ),
                         // Xaritadan tanlash.
                         Material(

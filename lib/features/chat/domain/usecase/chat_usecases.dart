@@ -96,3 +96,13 @@ class WatchChatThreadsUseCase {
 
   Stream<void> call() => _repository.watchThreads();
 }
+
+/// Usta suhbatni o'qidi (real vaqt) — "Xabarlar" ro'yxatidagi "✓✓" uchun.
+@lazySingleton
+class WatchChatReadsUseCase {
+  final ChatRepository _repository;
+
+  WatchChatReadsUseCase(this._repository);
+
+  Stream<int> call(String orderNumber) => _repository.watchReads(orderNumber);
+}

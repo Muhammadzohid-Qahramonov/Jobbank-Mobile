@@ -173,24 +173,10 @@ class ServiceGridCard extends StatelessWidget {
                   const SizedBox(height: _gap),
                   SizedBox(
                     height: _providerHeight,
+                    // Usta yo'q — sariq fonli nishon: matn to'q (o'qiladigan) va
+                    // to'liq ko'rinadi (joy tor bo'lsa kesilmaydi, kichrayadi).
                     child: !available
-                        ? Row(
-                            children: [
-                              AppSvgIcon(context.appSvgs.infoBold, size: 14, color: colors.warning),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  s.noMasterYet,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.appTextTheme.labelMedium.copyWith(
-                                    color: colors.warning,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
+                        ? _NoMasterBadge(text: s.noMasterYet)
                         : Row(
                             children: [
                               ProviderAvatar(provider: provider!, size: 18),
@@ -261,7 +247,8 @@ class ServiceGridCard extends StatelessWidget {
                     variant: AppButtonVariant.neutral,
                     height: _buttonHeight,
                     expand: true,
-                    onPressed: () => AppToast.success(context, s.notifyMeDone),
+                    // Serverga obuna (usta bo'shaganda bildirishnoma).
+                    onPressed: () => notifyWhenServiceAvailable(context, service),
                   ),
               ],
             ),
@@ -286,6 +273,50 @@ class _OverlayPill extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(color: context.color.imageOverlay, borderRadius: radius),
       child: child,
+    );
+  }
+}
+
+/// "Hozircha mutaxassis yo'q": sariq fonli nishon, to'q sariq matn.
+class _NoMasterBadge extends StatelessWidget {
+  final String text;
+
+  const _NoMasterBadge({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final warning = context.color.warning;
+    // Yorug' rejimda och sariq oq fonda o'qilmaydi — to'qroq ohang.
+    final fg = context.isDarkMode ? warning : Color.lerp(warning, AppColors.c000000, 0.45)!;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: warning.withValues(alpha: context.isDarkMode ? 0.20 : 0.16),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppSvgIcon(context.appSvgs.infoBold, size: 12, color: fg),
+              const SizedBox(width: 4),
+              Text(
+                text,
+                maxLines: 1,
+                style: context.appTextTheme.labelMedium.copyWith(
+                  color: fg,
+                  fontSize: 11,
+                  height: 18 / 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

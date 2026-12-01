@@ -30,7 +30,7 @@ abstract class LanguageSheet {
   static Future<void> show(BuildContext context) {
     final bloc = context.read<LanguageBloc>();
     final current = bloc.state.languageCode;
-    return showModalBottomSheet<void>(
+    return showGlassSheet<void>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,

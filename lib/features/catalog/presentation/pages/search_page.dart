@@ -55,13 +55,15 @@ class _SearchViewState extends State<_SearchView>
       TextEditingController(text: widget.initialQuery);
   late final TabController _tabs = TabController(length: 2, vsync: this);
   Timer? _timer;
-  late String _query = widget.initialQuery;
-  final RecentSearchesStore _recentStore = sl<RecentSearchesStore>();
-  late List<String> _recent = _recentStore.read();
+  /// Yuborilgan so'rov va oxirgi qidiruvlar.
+  late final _search = SearchQueryCubit(sl<RecentSearchesStore>(), initialQuery: widget.initialQuery);
+  String get _query => _search.state.query;
+  List<String> get _recent => _search.state.recent;
   final FocusNode _focus = FocusNode();
 
   @override
   void dispose() {
+    _search.close();
     _timer?.cancel();
     _controller.dispose();
     _tabs.dispose();
@@ -77,12 +79,7 @@ class _SearchViewState extends State<_SearchView>
   void _submit(String value) {
     _timer?.cancel();
     final q = value.trim();
-    if (q == _query) return;
-    setState(() => _query = q);
-    if (q.isEmpty) return;
-    _recentStore.add(q).then((items) {
-      if (mounted) setState(() => _recent = items);
-    });
+    if (!_search.submit(q) || q.isEmpty) return;
     context.read<ServicesBloc>().add(ServicesStarted(keywords: q));
     context.read<ProviderSearchBloc>().add(ProviderSearchRequested(q));
   }
@@ -96,7 +93,12 @@ class _SearchViewState extends State<_SearchView>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<SearchQueryCubit, SearchQueryState>(
+        bloc: _search,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     final hasQuery = _query.isNotEmpty;
@@ -218,14 +220,8 @@ class _SearchViewState extends State<_SearchView>
               onSelected: _useSuggestion,
               // Qator animatsiya bilan yig'ilgach chaqiriladi: ro'yxat darhol
               // yangilanadi, xotiraga yozish esa orqada.
-              onRemoveRecent: (q) {
-                setState(() => _recent = [for (final e in _recent) if (e != q) e]);
-                _recentStore.remove(q).ignore();
-              },
-              onClearRecent: () {
-                setState(() => _recent = const []);
-                _recentStore.clear().ignore();
-              },
+              onRemoveRecent: _search.removeRecent,
+              onClearRecent: _search.clearRecent,
             ),
     );
   }
@@ -365,20 +361,27 @@ class _RecentSearches extends StatefulWidget {
 
 class _RecentSearchesState extends State<_RecentSearches> {
   /// Yig'ilayotgan qatorlar.
-  final Set<String> _removing = {};
-  bool _clearing = false;
+  final _removal = RecentRemovalCubit();
+  Set<String> get _removing => _removal.state.removing;
+  bool get _clearing => _removal.state.clearing;
   bool _cleared = false;
+
+  @override
+  void dispose() {
+    _removal.close();
+    super.dispose();
+  }
 
   void _remove(String q) {
     if (_clearing || _removing.contains(q)) return;
     HapticFeedback.selectionClick();
-    setState(() => _removing.add(q));
+    _removal.remove(q);
   }
 
   void _clear() {
     if (_clearing) return;
     HapticFeedback.selectionClick();
-    setState(() => _clearing = true);
+    _removal.clear();
   }
 
   void _collapsed(String q) {
@@ -391,12 +394,17 @@ class _RecentSearchesState extends State<_RecentSearches> {
       }
       return;
     }
-    _removing.remove(q);
+    _removal.collapsed(q);
     widget.onRemove(q);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<RecentRemovalCubit, RecentRemovalState>(
+        bloc: _removal,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final c = context.color;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

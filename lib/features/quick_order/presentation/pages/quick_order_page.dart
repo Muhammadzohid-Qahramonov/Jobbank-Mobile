@@ -26,11 +26,15 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
   final _phone = TextEditingController();
   final _phoneFocus = FocusNode();
 
+  /// Tumanlar, telefon qulfi, xatolar va ariza raqami.
+  final _form = QuickOrderFormCubit();
+
   /// Kirgan foydalanuvchining raqami avtomatik qo'yiladi va "Tahrirlash"
   /// bosilguncha qulflangan turadi.
-  bool _phoneLocked = false;
-
-  List<District> _districts = Districts.all;
+  bool get _phoneLocked => _form.state.phoneLocked;
+  List<District> get _districts => _form.state.districts;
+  bool get _showErrors => _form.state.showErrors;
+  String get _requestNumber => _form.state.requestNumber;
 
   @override
   void initState() {
@@ -51,7 +55,7 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
           }
         }
       }
-      setState(() => _districts = list);
+      _form.districtsLoaded(list);
     });
     _fillPhone();
   }
@@ -60,16 +64,16 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
     final user = context.read<AuthBloc>().state.user;
     final local = PhoneUtils.local9(user?.phone ?? '');
     if (local.length != 9) {
-      _phoneLocked = false;
+      _form.phoneLocked(false);
       return;
     }
     _phone.text = '${local.substring(0, 2)} ${local.substring(2, 5)} '
         '${local.substring(5, 7)} ${local.substring(7)}';
-    _phoneLocked = true;
+    _form.phoneLocked(true);
   }
 
   void _unlockPhone() {
-    setState(() => _phoneLocked = false);
+    _form.phoneLocked(false);
     _phoneFocus.requestFocus();
     _phone.selection = TextSelection.collapsed(offset: _phone.text.length);
   }
@@ -85,16 +89,10 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
     }
   }
   final _notes = TextEditingController();
-  bool _showErrors = false;
-
-  /// Server qaytargan raqam (`JB-{order_id}`); bo'lmasa — vaqtinchalik.
-  String _requestNumber = _newNumber();
-
-  static String _newNumber() =>
-      'JB-${20000 + DateTime.now().millisecondsSinceEpoch % 9000}';
 
   @override
   void dispose() {
+    _form.close();
     _phone.dispose();
     _phoneFocus.dispose();
     _notes.dispose();
@@ -102,7 +100,7 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
   }
 
   void _submit(QuickOrderState state) {
-    setState(() => _showErrors = true);
+    _form.showErrors(true);
     final formOk = _formKey.currentState?.validate() ?? false;
     final selectsOk = state.category != null &&
         state.subCategory != null &&
@@ -118,15 +116,18 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
   void _reset() {
     _phone.clear();
     _notes.clear();
-    setState(() {
-      _showErrors = false;
-      _fillPhone();
-    });
+    _form.showErrors(false);
+    _fillPhone();
     context.read<QuickOrderBloc>().add(const QuickOrderReset());
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<QuickOrderFormCubit, QuickOrderFormState>(
+        bloc: _form,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     // Pastki xavfsiz hudud (alohida sahifa — pastki menyu yo'q).
     final navInset = MediaQuery.paddingOf(context).bottom;
@@ -139,8 +140,7 @@ class _QuickOrderViewState extends State<_QuickOrderView> {
         }
         if (state.step == QuickOrderStep.success) {
           final id = state.orderId;
-          setState(() => _requestNumber =
-              id == null ? _newNumber() : MyOrderApiMapper.numberOf(id));
+          _form.submitted(id);
           // Kirgan foydalanuvchida ariza "Buyurtmalarim" da ham chiqadi.
           if (context.read<AuthBloc>().state.isAuthenticated) {
             context.read<MyOrdersBloc>().add(const MyOrdersRefreshed());

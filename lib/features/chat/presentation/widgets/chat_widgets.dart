@@ -1,7 +1,7 @@
 import '../../../../src.dart';
 
-/// Buyurtmalarim app bar'idagi 💬 tugmasi — o'qilmagan suhbatlar soni bilan
-/// (dizayn 5.1, `Messages`).
+/// Buyurtmalarim app bar'idagi 💬 tugmasi — barcha suhbatlardagi o'qilmagan
+/// xabarlar soni bilan (dizayn 5.1, `Messages`).
 class ChatsButton extends StatelessWidget {
   const ChatsButton({super.key});
 
@@ -9,9 +9,9 @@ class ChatsButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.color;
     return BlocBuilder<ChatsBloc, ChatsState>(
-      buildWhen: (a, b) => a.unreadThreads != b.unreadThreads,
+      buildWhen: (a, b) => a.unreadMessages != b.unreadMessages,
       builder: (context, state) {
-        final count = state.unreadThreads;
+        final count = state.unreadMessages;
         return IconButton(
           tooltip: context.s.messages,
           onPressed: () => context.push(AppRoutes.chats),
@@ -23,17 +23,19 @@ class ChatsButton extends StatelessWidget {
                 Positioned(
                   left: 12,
                   top: -5,
+                  // Ko'p xonali son ham sig'adi: doira → kapsula, 99 dan ko'pi "99+".
                   child: Container(
-                    width: 16,
+                    constraints: const BoxConstraints(minWidth: 16),
                     height: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: c.danger,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: c.surfaceSecondary, width: 2),
                     ),
                     child: Text(
-                      '$count',
+                      unreadBadgeLabel(count),
                       style: const TextStyle(
                         fontSize: 9,
                         height: 1,
@@ -50,6 +52,9 @@ class ChatsButton extends StatelessWidget {
     );
   }
 }
+
+/// Badge matni: 1…99, ko'pi "99+".
+String unreadBadgeLabel(int count) => count > 99 ? '99+' : '$count';
 
 /// Suhbat holati: "Mutaxassis biriktirildi", "Ish boshlandi", "Bajarildi".
 class ChatStatusChip extends StatelessWidget {

@@ -29,6 +29,10 @@ class MapPickerState extends Equatable {
   final List<AddressSuggestion> suggestions;
   final AddressSearchStatus searchStatus;
 
+  /// Qidiruv maydonidagi matn (darhol, debounce'siz) va fokus.
+  final String searchText;
+  final bool searchFocused;
+
   const MapPickerState({
     this.center = GeoPoint.tashkent,
     this.address = '',
@@ -42,6 +46,8 @@ class MapPickerState extends Equatable {
     this.query = '',
     this.suggestions = const [],
     this.searchStatus = AddressSearchStatus.idle,
+    this.searchText = '',
+    this.searchFocused = false,
   });
 
   bool get canConfirm => !resolving && address.isNotEmpty;
@@ -59,6 +65,8 @@ class MapPickerState extends Equatable {
     String? query,
     List<AddressSuggestion>? suggestions,
     AddressSearchStatus? searchStatus,
+    String? searchText,
+    bool? searchFocused,
   }) {
     return MapPickerState(
       center: center ?? this.center,
@@ -73,6 +81,8 @@ class MapPickerState extends Equatable {
       query: query ?? this.query,
       suggestions: suggestions ?? this.suggestions,
       searchStatus: searchStatus ?? this.searchStatus,
+      searchText: searchText ?? this.searchText,
+      searchFocused: searchFocused ?? this.searchFocused,
     );
   }
 
@@ -91,5 +101,7 @@ class MapPickerState extends Equatable {
         query,
         suggestions,
         searchStatus,
+        searchText,
+        searchFocused,
       ];
 }

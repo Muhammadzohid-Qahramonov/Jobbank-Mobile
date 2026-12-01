@@ -114,7 +114,7 @@ class CancelOrderSheet extends StatefulWidget {
   const CancelOrderSheet({super.key});
 
   static Future<(MyOrderCancelReason, String)?> show(BuildContext context) {
-    return showModalBottomSheet<(MyOrderCancelReason, String)>(
+    return showGlassSheet<(MyOrderCancelReason, String)>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -131,22 +131,29 @@ class _CancelOrderSheetState extends State<CancelOrderSheet> {
   static const _maxLength = 300;
 
   final _comment = TextEditingController();
-  MyOrderCancelReason? _reason;
+  final _form = CancelOrderFormCubit();
+  MyOrderCancelReason? get _reason => _form.state.reason;
 
   @override
   void initState() {
     super.initState();
-    _comment.addListener(() => setState(() {}));
+    _comment.addListener(() => _form.comment(_comment.text));
   }
 
   @override
   void dispose() {
+    _form.close();
     _comment.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<CancelOrderFormCubit, CancelOrderFormState>(
+        bloc: _form,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     final media = MediaQuery.of(context);
@@ -181,7 +188,7 @@ class _CancelOrderSheetState extends State<CancelOrderSheet> {
                 _ReasonTile(
                   label: reason.labelOf(s),
                   selected: _reason == reason,
-                  onTap: () => setState(() => _reason = reason),
+                  onTap: () => _form.reason(reason),
                 ),
               ],
               const SizedBox(height: 10),

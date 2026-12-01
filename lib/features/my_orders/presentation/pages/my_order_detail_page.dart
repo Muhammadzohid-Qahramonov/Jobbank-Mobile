@@ -54,6 +54,8 @@ class _DetailView extends StatelessWidget {
     final cancellation = order.cancellation;
 
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(
         title: order.isQuick ? s.requestNumber(order.number) : s.orderNumber(order.number),
       ),
@@ -63,7 +65,7 @@ class _DetailView extends StatelessWidget {
         ),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          padding: EdgeInsets.fromLTRB(16, 12 + JobbankAppBar.topInset(context), 16, 16),
           children: [
             _StatusHero(order: order),
             const SizedBox(height: 12),

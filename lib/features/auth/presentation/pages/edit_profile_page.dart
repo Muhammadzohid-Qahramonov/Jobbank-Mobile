@@ -14,29 +14,31 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
   final _store = sl<ProfileExtrasStore>();
   /// Email, tug'ilgan sana, jins — serverdagi qiymat (bo'lsa), aks holda
-  /// qurilmada saqlangani.
-  late ProfileExtras _extras = () {
+  /// qurilmada saqlangani; rasm, saqlash va o'chirish holati.
+  late final _edit = () {
     final local = _store.read();
     final user = context.read<AuthBloc>().state.user;
-    return local.copyWith(
-      email: (user?.email ?? '').isNotEmpty ? user!.email : null,
-      birthDate: user?.birthDate,
-      gender: user?.gender,
+    return EditProfileCubit(
+      sl<UpdateProfileUseCase>(),
+      sl<SendDeleteAccountCodeUseCase>(),
+      _store,
+      extras: local.copyWith(
+        email: (user?.email ?? '').isNotEmpty ? user!.email : null,
+        birthDate: user?.birthDate,
+        gender: user?.gender,
+      ),
+      name: user?.fullName ?? '',
     );
   }();
-  late final TextEditingController _name = TextEditingController(
-    text: context.read<AuthBloc>().state.user?.fullName ?? '',
-  );
+  ProfileExtras get _extras => _edit.state.extras;
+  late final TextEditingController _name = TextEditingController(text: _edit.state.name);
   late final TextEditingController _phone = TextEditingController(text: _phoneText());
   late final TextEditingController _email = TextEditingController(text: _extras.email);
-  bool _saving = false;
-  bool _deleting = false;
-
-  /// Yangi tanlangan rasm (saqlashda serverga yuklanadi).
-  String? _pickedAvatar;
+  bool get _saving => _edit.state.saving;
+  bool get _deleting => _edit.state.deleting;
 
   /// Rasm o'chirildi (saqlashda serverdan ham o'chiriladi).
-  bool _removeAvatar = false;
+  bool get _removeAvatar => _edit.state.removeAvatar;
 
   UserEntity? get _user => context.read<AuthBloc>().state.user;
 
@@ -59,6 +61,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _name.dispose();
     _phone.dispose();
     _email.dispose();
+    _edit.close();
     super.dispose();
   }
 
@@ -71,21 +74,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
     if (choice == null || !mounted) return;
     if (choice == ImageSourceChoice.delete) {
-      setState(() {
-        _extras = _extras.copyWith(clearAvatar: true);
-        _pickedAvatar = null;
-        _removeAvatar = true;
-      });
+      _edit.removeAvatar();
       return;
     }
     // Server 2 MB gacha qabul qiladi — rasmni kichraytirib olamiz.
     final file = await pickImageFrom(choice, maxSize: 1080, quality: 85);
     if (file == null || !mounted) return;
-    setState(() {
-      _extras = _extras.copyWith(avatarPath: file.path);
-      _pickedAvatar = file.path;
-      _removeAvatar = false;
-    });
+    _edit.pickAvatar(file.path);
   }
 
   /// iOS uslubidagi g'ildirakli sana tanlagich (kun · oy · yil).
@@ -98,9 +93,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       first: DateTime(1920),
       last: now,
     );
-    if (picked != null && mounted) {
-      setState(() => _extras = _extras.copyWith(birthDate: picked));
-    }
+    if (picked != null && mounted) _edit.birthDate(picked);
   }
 
   Future<void> _deleteAccount() async {
@@ -114,15 +107,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (!ok || !mounted) return;
 
     // 1) SMS kod (`POST /user/security/account/send-code`).
-    setState(() => _deleting = true);
-    final sent = await sl<SendDeleteAccountCodeUseCase>()(const NoParams());
-    if (!mounted) return;
-    setState(() => _deleting = false);
-    final failure = sent.fold((f) => f, (_) => null);
-    if (failure != null) {
-      AppToast.error(context, failure.message);
-      return;
-    }
+    // Xato bo'lsa — xabar (listener).
+    if (!await _edit.sendDeleteCode() || !mounted) return;
 
     // 2) Kod bilan o'chirish (`DELETE /user/security/account {code}`).
     final phone = context.read<AuthBloc>().state.user?.phone ?? '';
@@ -135,52 +121,41 @@ class _EditProfilePageState extends State<EditProfilePage> {
     context.read<AuthBloc>().add(const AuthLogoutRequested());
   }
 
-  Future<void> _save() async {
+  void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    setState(() => _saving = true);
-
-    // Hammasi serverga (`PUT /user/profile`); qurilmada ham nusxa qoladi.
-    final email = _email.text.trim();
-    final result = await sl<UpdateProfileUseCase>()(
-      UpdateProfileParams(
-        fullName: _name.text.trim(),
-        avatarPath: _pickedAvatar,
-        removeAvatar: _removeAvatar,
-        email: email.isEmpty ? null : email,
-        birthDate: _extras.birthDate,
-        gender: _extras.gender,
-      ),
-    );
-    if (!mounted) return;
-
-    await result.fold(
-      (failure) async {
-        setState(() => _saving = false);
-        AppToast.error(context, failure.message);
-      },
-      (user) async {
-        await _store.save(_extras.copyWith(email: _email.text.trim()));
-        if (!mounted) return;
-        context.read<AuthBloc>().add(AuthUserChanged(user));
-        setState(() => _saving = false);
-        AppToast.success(context, context.s.profileSaved);
-        context.pop();
-      },
-    );
+    _edit.save(fullName: _name.text.trim(), email: _email.text.trim());
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocConsumer<EditProfileCubit, EditProfileState>(
+        bloc: _edit,
+        listenWhen: (a, b) => a.errorSeq != b.errorSeq || (a.saved == null && b.saved != null),
+        listener: (context, state) {
+          final user = state.saved;
+          if (user != null) {
+            context.read<AuthBloc>().add(AuthUserChanged(user));
+            AppToast.success(context, context.s.profileSaved);
+            context.pop();
+          } else if (state.error != null) {
+            AppToast.error(context, state.error!);
+          }
+        },
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     final birth = _extras.birthDate;
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: s.editProfile),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          padding: EdgeInsets.fromLTRB(20, 20 + JobbankAppBar.topInset(context), 20, 16),
           children: [
             Center(
               child: GestureDetector(
@@ -211,7 +186,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               requiredMark: true,
               textInputAction: TextInputAction.next,
               prefix: AppSvgIcon(context.appSvgs.profile, size: 20, color: c.textSecondary),
-              onChanged: (_) => setState(() {}),
+              onChanged: _edit.nameChanged,
               validator: (v) => (v == null || v.trim().isEmpty) ? s.requiredField : null,
             ),
             const SizedBox(height: 14),
@@ -262,7 +237,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     child: _GenderOption(
                       label: label,
                       selected: _extras.gender == value,
-                      onTap: () => setState(() => _extras = _extras.copyWith(gender: value)),
+                      onTap: () => _edit.gender(value),
                     ),
                   ),
                 ],
@@ -569,7 +544,7 @@ class _DeleteAccountCodeSheet extends StatefulWidget {
   const _DeleteAccountCodeSheet({required this.phone});
 
   static Future<bool?> show(BuildContext context, {required String phone}) {
-    return showModalBottomSheet<bool>(
+    return showGlassSheet<bool>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -583,13 +558,20 @@ class _DeleteAccountCodeSheet extends StatefulWidget {
 }
 
 class _DeleteAccountCodeSheetState extends State<_DeleteAccountCodeSheet> {
-  bool _loading = false;
+  /// Kod tekshirilmoqda.
+  final _busy = BusyCubit();
+
+  @override
+  void dispose() {
+    _busy.close();
+    super.dispose();
+  }
 
   Future<void> _confirm(String code) async {
-    setState(() => _loading = true);
+    _busy.set(true);
     final result = await sl<DeleteAccountUseCase>()(code);
     if (!mounted) return;
-    setState(() => _loading = false);
+    _busy.set(false);
     result.fold(
       (failure) => AppToast.error(context, failure.message),
       (_) => Navigator.of(context).pop(true),
@@ -603,7 +585,12 @@ class _DeleteAccountCodeSheetState extends State<_DeleteAccountCodeSheet> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<BusyCubit, bool>(
+        bloc: _busy,
+        builder: (context, loading) => _build(context, loading),
+      );
+
+  Widget _build(BuildContext context, bool loading) {
     final local = PhoneUtils.local9(widget.phone);
     return Padding(
       padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
@@ -611,7 +598,7 @@ class _DeleteAccountCodeSheetState extends State<_DeleteAccountCodeSheet> {
         child: OtpCodeView(
           phone: local.length == 9 ? PhoneUtils.pretty(PhoneUtils.toPlus998(local)) : widget.phone,
           length: AppConstants.authOtpLength,
-          loading: _loading,
+          loading: loading,
           buttonLabel: context.s.deleteAccount,
           onConfirm: _confirm,
           onResend: _resend,

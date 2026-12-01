@@ -172,19 +172,11 @@ class MapZoomButtons extends StatelessWidget {
             child: SizedBox(width: 48, height: 48, child: Center(child: icon)),
           ),
         );
-    return Container(
-      width: 48,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.c0F1733.withValues(alpha: 0.14),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    // Liquid Glass kapsula (xarita native view — blur'siz shisha).
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(24),
+      opacity: 0.82,
+      blur: 0,
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(24),

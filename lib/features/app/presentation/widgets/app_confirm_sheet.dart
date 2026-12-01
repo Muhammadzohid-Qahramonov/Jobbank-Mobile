@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import '../../../../src.dart';
 
 /// "Ha / Yo'q" tasdiqlashlar uchun iOS uslubidagi pastdan chiqadigan oyna
@@ -70,13 +68,13 @@ class _ConfirmSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
+          // Liquid Glass (iOS 26 action sheet kabi).
+          GlassSurface(
             borderRadius: BorderRadius.circular(14),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: ColoredBox(
-                color: c.surface.withValues(alpha: 0.96),
-                child: Column(
+            opacity: 0.86,
+            blur: 24,
+            shadow: false,
+            child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -122,21 +120,19 @@ class _ConfirmSheet extends StatelessWidget {
                       onTap: () => Navigator.of(context).pop(true),
                     ),
                   ],
-                ),
-              ),
             ),
           ),
           const SizedBox(height: 8),
-          ClipRRect(
+          GlassSurface(
             borderRadius: BorderRadius.circular(14),
-            child: ColoredBox(
-              color: c.surface,
-              child: _SheetAction(
-                label: cancelLabel,
-                color: c.primary,
-                weight: FontWeight.w700,
-                onTap: () => Navigator.of(context).pop(false),
-              ),
+            opacity: 0.92,
+            blur: 24,
+            shadow: false,
+            child: _SheetAction(
+              label: cancelLabel,
+              color: c.primary,
+              weight: FontWeight.w700,
+              onTap: () => Navigator.of(context).pop(false),
             ),
           ),
         ],

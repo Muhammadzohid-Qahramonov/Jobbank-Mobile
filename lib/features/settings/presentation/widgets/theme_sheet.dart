@@ -41,7 +41,7 @@ abstract class ThemeSheet {
     final bloc = context.read<ThemeBloc>();
     final current = bloc.state.mode;
     const order = [AppThemeMode.light, AppThemeMode.dark, AppThemeMode.system];
-    return showModalBottomSheet<void>(
+    return showGlassSheet<void>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,

@@ -10,50 +10,43 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  static const String _pushKey = 'push_notifications_enabled';
-
-  SharedPreferencesService get _prefs => sl<SharedPreferencesService>();
-
-  late bool _push = _prefs.getBool(key: _pushKey) ?? true;
-
-  UserSettingsRemoteDataSource get _remote => sl<UserSettingsRemoteDataSource>();
+  /// Push yoqilganmi — kirgan foydalanuvchida server qiymati ham olinadi.
+  final _push = PushSettingCubit(
+    sl<SharedPreferencesService>(),
+    sl<UserSettingsRemoteDataSource>(),
+  )..sync();
 
   @override
-  void initState() {
-    super.initState();
-    // Kirgan foydalanuvchida server qiymati (boshqa qurilmada o'zgargan bo'lishi mumkin).
-    _remote.pushEnabled().then((value) {
-      if (value == null || !mounted || value == _push) return;
-      setState(() => _push = value);
-      _prefs.setBool(key: _pushKey, value: value);
-    });
+  void dispose() {
+    _push.close();
+    super.dispose();
   }
 
-  /// Optimistik: darhol o'zgaradi, server xato bersa qaytadi.
-  Future<void> _setPush(bool value) async {
-    setState(() => _push = value);
-    _prefs.setBool(key: _pushKey, value: value);
-    try {
-      await _remote.setPushEnabled(value);
-    } on AppException catch (e) {
-      if (!mounted) return;
-      setState(() => _push = !value);
-      _prefs.setBool(key: _pushKey, value: !value);
-      AppToast.error(context, e.message);
-    }
-  }
+  void _setPush(bool value) => _push.set(value);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocConsumer<PushSettingCubit, PushSettingState>(
+        bloc: _push,
+        listenWhen: (a, b) => a.errorSeq != b.errorSeq,
+        listener: (context, state) {
+          final error = state.error;
+          if (error != null) AppToast.error(context, error);
+        },
+        builder: (context, state) => _build(context, state.enabled),
+      );
+
+  Widget _build(BuildContext context, bool pushEnabled) {
     final s = context.s;
     final c = context.color;
     final svgs = context.appSvgs;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: s.settings),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+        padding: EdgeInsets.fromLTRB(16, 16 + JobbankAppBar.topInset(context), 16, 16 + bottomInset),
         children: [
           ProfileMenuCard(
             children: [
@@ -99,8 +92,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 icon: svgs.notification,
                 iconColor: c.warning,
                 title: s.notifications,
-                onTap: () => _setPush(!_push),
-                trailing: Switch(value: _push, onChanged: _setPush),
+                onTap: () => _setPush(!pushEnabled),
+                trailing: Switch(value: pushEnabled, onChanged: _setPush),
               ),
             ],
           ),

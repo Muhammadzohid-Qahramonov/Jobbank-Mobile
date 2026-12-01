@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 
 import '../../../../src.dart';
@@ -54,7 +52,7 @@ class ServicesFilterSheet extends StatefulWidget {
     int Function(ServiceFilter filter)? localCount,
     int? initialCount,
   }) {
-    return showModalBottomSheet<ServiceFilter>(
+    return showGlassSheet<ServiceFilter>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -88,33 +86,31 @@ class ServicesFilterSheet extends StatefulWidget {
 }
 
 class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
-  late int? _category =
-      widget.initial.categoryIds.isEmpty ? null : widget.initial.categoryIds.first;
-  late int? _subCategory = widget.initial.subCategoryId;
+  /// Tanlovlar va natijalar soni.
+  late final _form = ServicesFilterFormCubit(
+    sl<GetServicesUseCase>(),
+    initial: widget.initial,
+    localCount: widget.localCount,
+    keywords: widget.keywords,
+    initialCount: widget.initialCount,
+  );
+
+  int? get _category => _form.state.category;
+  int? get _subCategory => _form.state.subCategory;
 
   /// Yo'nalishlar ro'yxati ochiqmi (dizayn 2.2c).
-  bool _subOpen = false;
+  bool get _subOpen => _form.state.subOpen;
+  RangeValues get _price => _form.state.price;
+  double? get _rating => _form.state.rating;
+  int? get _count => _form.state.count;
+  ServiceFilter get _filter => _form.state.filter;
 
-  late RangeValues _price = RangeValues(
-    (widget.initial.minPrice ?? 50000).toDouble(),
-    (widget.initial.maxPrice ?? 500000).toDouble(),
-  );
-  late bool _priceTouched =
-      widget.initial.minPrice != null || widget.initial.maxPrice != null;
   late final TextEditingController _minCtrl =
       TextEditingController(text: formatNumber(_price.start));
   late final TextEditingController _maxCtrl =
       TextEditingController(text: formatNumber(_price.end));
-  late double? _rating = widget.initial.minRating;
   late final TextEditingController _query =
       TextEditingController(text: widget.initial.query ?? '');
-
-  late int? _count = widget.localCount?.call(widget.initial) ?? widget.initialCount;
-  int _request = 0;
-
-  /// Filtr o'zgarishlari to'xtagach bitta so'rov (har bosishda emas).
-  static const Duration _countDebounce = Duration(milliseconds: 400);
-  Timer? _countTimer;
 
   CategoryEntity? get _selectedCategory {
     for (final c in widget.categories) {
@@ -123,17 +119,11 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
     return null;
   }
 
-  void _selectCategory(int id) {
-    _changed(() {
-      _category = _category == id ? null : id;
-      _subCategory = null;
-      _subOpen = false;
-    });
-  }
+  void _selectCategory(int id) => _form.selectCategory(id);
 
   @override
   void dispose() {
-    _countTimer?.cancel();
+    _form.close();
     _query.dispose();
     _minCtrl.dispose();
     _maxCtrl.dispose();
@@ -142,54 +132,22 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
 
   /// Figma v9: narx slayderi olib tashlandi — narx "Dan"/"Gacha"
   /// maydonlariga qo'lda kiritiladi.
-  void _setPrice({double? start, double? end}) => _changed(() {
-        _price = RangeValues(start ?? _price.start, end ?? _price.end);
-        _priceTouched = true;
-      });
+  void _setPrice({double? start, double? end}) => _form.setPrice(start: start, end: end);
 
-  ServiceFilter get _filter => ServiceFilter(
-        categoryIds: {if (_category != null) _category!},
-        subCategoryId: _category == null ? null : _subCategory,
-        minPrice: _priceTouched ? _price.start.round() : null,
-        maxPrice: _priceTouched ? _price.end.round() : null,
-        minRating: _rating,
-        query: _query.text.trim().isEmpty ? null : _query.text.trim(),
-      );
-
-  void _changed(VoidCallback change) {
-    setState(change);
-    final local = widget.localCount;
-    if (local != null) {
-      setState(() => _count = local(_filter));
-      return;
-    }
-    _countTimer?.cancel();
-    _countTimer = Timer(_countDebounce, _loadCount);
+  void _reset() {
+    _minCtrl.text = formatNumber(ServicesFilterFormState.defaultPrice.start);
+    _maxCtrl.text = formatNumber(ServicesFilterFormState.defaultPrice.end);
+    _query.clear();
+    _form.reset();
   }
-
-  Future<void> _loadCount() async {
-    final request = ++_request;
-    final result = await sl<GetServicesUseCase>()(
-      GetServicesParams(keywords: widget.keywords, filter: _filter),
-    );
-    if (!mounted || request != _request) return;
-    result.fold((_) {}, (r) => setState(() => _count = r.totalCount));
-  }
-
-  void _reset() => _changed(() {
-        _category = null;
-        _subCategory = null;
-        _subOpen = false;
-        _price = const RangeValues(50000, 500000);
-        _priceTouched = false;
-        _minCtrl.text = formatNumber(_price.start);
-        _maxCtrl.text = formatNumber(_price.end);
-        _rating = null;
-        _query.clear();
-      });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<ServicesFilterFormCubit, ServicesFilterFormState>(
+        bloc: _form,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     return ConstrainedBox(
@@ -232,7 +190,7 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                     if (widget.showSearch) ...[
                       _head(context, s.serviceName, null),
                       const SizedBox(height: 10),
-                      _SearchField(controller: _query, onChanged: () => _changed(() {})),
+                      _SearchField(controller: _query, onChanged: () => _form.setQuery(_query.text)),
                       const SizedBox(height: 18),
                     ],
                     if (widget.categories.isNotEmpty) ...[
@@ -280,7 +238,7 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                             child: _RatingChip(
                               value: value,
                               selected: _rating == value,
-                              onTap: () => _changed(() => _rating = value),
+                              onTap: () => _form.setRating(value),
                             ),
                           ),
                         ],
@@ -418,7 +376,7 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
           ),
           const SizedBox(height: 6),
           GestureDetector(
-            onTap: () => setState(() => _subOpen = !_subOpen),
+            onTap: _form.toggleSubOpen,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               height: 50,
@@ -486,10 +444,7 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                         _SubOption(
                           label: s.allSubCategories,
                           selected: _subCategory == null,
-                          onTap: () => _changed(() {
-                            _subCategory = null;
-                            _subOpen = false;
-                          }),
+                          onTap: () => _form.selectSub(null),
                         ),
                         for (final e in category.children)
                           _SubOption(
@@ -497,10 +452,7 @@ class _ServicesFilterSheetState extends State<ServicesFilterSheet> {
                             // `services_count` — `GET /public/categories` dan.
                             count: e.servicesCount > 0 ? e.servicesCount : null,
                             selected: _subCategory == e.id,
-                            onTap: () => _changed(() {
-                              _subCategory = e.id;
-                              _subOpen = false;
-                            }),
+                            onTap: () => _form.selectSub(e.id),
                           ),
                       ],
                     ),

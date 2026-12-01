@@ -11,8 +11,12 @@ class ChatsState extends Equatable {
     this.error,
   });
 
-  /// O'qilmagan xabari bor suhbatlar soni (badge).
+  /// O'qilmagan xabari bor suhbatlar soni.
   int get unreadThreads => threads.where((t) => t.unread > 0).length;
+
+  /// Barcha suhbatlardagi o'qilmagan xabarlar soni — 💬 va pastki menyudagi
+  /// "Buyurtmalar" badge'i.
+  int get unreadMessages => threads.fold(0, (sum, t) => sum + t.unread);
 
   ChatThreadEntity? threadOf(String orderNumber) {
     for (final t in threads) {

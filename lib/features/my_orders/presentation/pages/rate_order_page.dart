@@ -13,70 +13,56 @@ class RateOrderPage extends StatefulWidget {
   State<RateOrderPage> createState() => _RateOrderPageState();
 }
 
-/// "Nima yoqdi?" — barcha xizmatlar uchun umumiy teglar (dizayn 5.5).
-enum _Liked { master, polite, quality, fast, price, recommend }
-
 class _RateOrderPageState extends State<RateOrderPage> {
   static const int _maxComment = 500;
-  static const int _maxPhotos = 5;
+  static const int _maxPhotos = RateOrderState.maxPhotos;
+
+  /// Yulduzlar, teglar, rasmlar va yuborish holati.
+  late final _rate = RateOrderCubit(
+    sl<RateMyOrderUseCase>(),
+    initialStars: widget.initialStars ?? 0,
+  );
 
   /// Ish natijasi rasmlari (dizayn 5.5) — qurilmadagi fayl yo'llari.
-  final List<String> _photos = [];
+  List<String> get _photos => _rate.state.photos;
+  int get _stars => _rate.state.stars;
+  Set<RateLiked> get _liked => _rate.state.liked;
+  bool get _sending => _rate.state.sending;
+  bool get _done => _rate.state.done;
 
-  late int _stars = widget.initialStars ?? 0;
-  final Set<_Liked> _liked = {};
   final _comment = TextEditingController();
-  bool _sending = false;
-  bool _done = false;
 
   @override
   void dispose() {
+    _rate.close();
     _comment.dispose();
     super.dispose();
   }
 
-  Future<void> _submit(MyOrderEntity order) async {
+  void _submit(MyOrderEntity order) {
     if (_stars == 0) {
       AppToast.warning(context, context.s.rateFirst);
       return;
     }
-    setState(() => _sending = true);
-    // Baho va izoh serverga yuboriladi (POST /user/reviews).
-    final result = await sl<RateMyOrderUseCase>()(RateMyOrderParams(
-      number: order.number,
-      rating: _stars,
-      comment: _comment.text.trim(),
-      photos: List.of(_photos),
-      tags: [
-        for (final l in _liked)
-          switch (l) {
-            _Liked.master => 'master',
-            _Liked.polite => 'polite',
-            _Liked.quality => 'quality',
-            _Liked.fast => 'fast',
-            _Liked.price => 'cheap',
-            _Liked.recommend => 'recommend',
-          },
-      ],
-    ));
-    if (!mounted) return;
-    result.fold(
-      (failure) {
-        setState(() => _sending = false);
-        AppToast.error(context, failure.message);
-      },
-      (updated) {
-        context.read<MyOrdersBloc>().add(MyOrderReplaced(updated));
-        setState(() {
-          _sending = false;
-          _done = true;
-        });
-      },
-    );
+    _rate.submit(number: order.number, comment: _comment.text.trim());
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocConsumer<RateOrderCubit, RateOrderState>(
+        bloc: _rate,
+        listenWhen: (a, b) => a.errorSeq != b.errorSeq || (!a.done && b.done),
+        listener: (context, state) {
+          final updated = state.updated;
+          if (state.done && updated != null) {
+            context.read<MyOrdersBloc>().add(MyOrderReplaced(updated));
+          } else if (state.error != null) {
+            AppToast.error(context, state.error!);
+          }
+        },
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     return BlocBuilder<MyOrdersBloc, MyOrdersState>(
       builder: (context, state) {
@@ -91,9 +77,11 @@ class _RateOrderPageState extends State<RateOrderPage> {
         }
         if (_done) return _SuccessView(order: order, stars: _stars);
         return Scaffold(
+          // Liquid Glass: kontent shisha panel ortidan o'tadi.
+          extendBodyBehindAppBar: true,
           appBar: JobbankAppBar(title: s.rateServiceTitle),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+            padding: EdgeInsets.fromLTRB(16, 20 + JobbankAppBar.topInset(context), 16, 16),
             children: [
               _MasterHeader(order: order),
               const SizedBox(height: 16),
@@ -154,7 +142,7 @@ class _RateOrderPageState extends State<RateOrderPage> {
             value: _stars,
             size: 40,
             spacing: 10,
-            onChanged: (v) => setState(() => _stars = v),
+            onChanged: _rate.stars,
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -173,12 +161,12 @@ class _RateOrderPageState extends State<RateOrderPage> {
     final s = context.s;
     final svgs = context.appSvgs;
     final options = [
-      (_Liked.master, svgs.award, s.likedMaster),
-      (_Liked.polite, svgs.smile, s.likedPoliteShort),
-      (_Liked.quality, svgs.diamond, s.likedQuality),
-      (_Liked.fast, svgs.fast, s.likedFast),
-      (_Liked.price, svgs.priceTag, s.likedCheap),
-      (_Liked.recommend, svgs.thumbsUp, s.likedRecommend),
+      (RateLiked.master, svgs.award, s.likedMaster),
+      (RateLiked.polite, svgs.smile, s.likedPoliteShort),
+      (RateLiked.quality, svgs.diamond, s.likedQuality),
+      (RateLiked.fast, svgs.fast, s.likedFast),
+      (RateLiked.price, svgs.priceTag, s.likedCheap),
+      (RateLiked.recommend, svgs.thumbsUp, s.likedRecommend),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -199,9 +187,7 @@ class _RateOrderPageState extends State<RateOrderPage> {
                       icon: icon,
                       label: label,
                       selected: _liked.contains(value),
-                      onTap: () => setState(() {
-                        if (!_liked.remove(value)) _liked.add(value);
-                      }),
+                      onTap: () => _rate.toggleLiked(value),
                     ),
                   ),
               ],
@@ -235,7 +221,7 @@ class _RateOrderPageState extends State<RateOrderPage> {
                 minLines: 2,
                 maxLines: 5,
                 maxLength: _maxComment,
-                onChanged: (_) => setState(() {}),
+                onChanged: _rate.commentChanged,
                 style: TextStyle(fontSize: 14, height: 20 / 14, color: c.textPrimary),
                 decoration: InputDecoration(
                   isCollapsed: true,
@@ -250,7 +236,7 @@ class _RateOrderPageState extends State<RateOrderPage> {
               ),
               const SizedBox(height: 6),
               Text(
-                '${_comment.text.length}/$_maxComment',
+                '${_rate.state.commentLength}/$_maxComment',
                 textAlign: TextAlign.end,
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.hint),
               ),
@@ -265,7 +251,7 @@ class _RateOrderPageState extends State<RateOrderPage> {
     final left = _maxPhotos - _photos.length;
     if (left <= 0) return;
     FocusScope.of(context).unfocus();
-    final source = await showModalBottomSheet<_PhotoSource>(
+    final source = await showGlassSheet<_PhotoSource>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,
@@ -282,7 +268,7 @@ class _RateOrderPageState extends State<RateOrderPage> {
       picked = files.map((f) => f.path).toList();
     }
     if (picked.isEmpty || !mounted) return;
-    setState(() => _photos.addAll(picked.take(_maxPhotos - _photos.length)));
+    _rate.addPhotos(picked);
   }
 
   /// "Rasmlar" bloki (dizayn 5.5): 64×64 rasmlar, ✕, "Qo'shish".
@@ -322,7 +308,7 @@ class _RateOrderPageState extends State<RateOrderPage> {
                         top: 4,
                         right: 4,
                         child: GestureDetector(
-                          onTap: () => setState(() => _photos.removeAt(i)),
+                          onTap: () => _rate.removePhoto(i),
                           child: Container(
                             width: 20,
                             height: 20,

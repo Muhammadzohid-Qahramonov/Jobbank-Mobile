@@ -52,9 +52,10 @@ class AppWheelDatePicker extends StatefulWidget {
 }
 
 class _AppWheelDatePickerState extends State<AppWheelDatePicker> {
-  late int _day = widget.initial.day;
-  late int _month = widget.initial.month;
-  late int _year = widget.initial.year;
+  late final _date = WheelDateCubit(widget.initial);
+  int get _day => _date.state.day;
+  int get _month => _date.state.month;
+  int get _year => _date.state.year;
 
   late final FixedExtentScrollController _dayCtrl =
       FixedExtentScrollController(initialItem: _day - 1);
@@ -65,23 +66,34 @@ class _AppWheelDatePickerState extends State<AppWheelDatePicker> {
 
   @override
   void dispose() {
+    _date.close();
     _dayCtrl.dispose();
     _monthCtrl.dispose();
     _yearCtrl.dispose();
     super.dispose();
   }
 
-  int get _daysInMonth => DateUtils.getDaysInMonth(_year, _month);
+  int get _daysInMonth => _date.state.daysInMonth;
 
-  /// Kun oy uzunligidan oshib ketsa (31-fevral) — oxirgi kunga tushiriladi.
-  void _clampDay() {
-    final max = _daysInMonth;
-    if (_day > max) {
-      _day = max;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_dayCtrl.hasClients) _dayCtrl.jumpToItem(_day - 1);
-      });
-    }
+  /// Oy / yil o'zgarganda kun oxirgi kunga tushirilgan bo'lsa (31-fevral) —
+  /// kun barabani ham o'sha kunga suriladi.
+  void _syncDayWheel(int before) {
+    if (_day == before) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_dayCtrl.hasClients) _dayCtrl.jumpToItem(_day - 1);
+    });
+  }
+
+  void _setMonth(int month) {
+    final before = _day;
+    _date.setMonth(month);
+    _syncDayWheel(before);
+  }
+
+  void _setYear(int year) {
+    final before = _day;
+    _date.setYear(year);
+    _syncDayWheel(before);
   }
 
   DateTime get _value {
@@ -92,7 +104,12 @@ class _AppWheelDatePickerState extends State<AppWheelDatePicker> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<WheelDateCubit, WheelDateState>(
+        bloc: _date,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     final years = widget.last.year - widget.first.year + 1;
@@ -113,11 +130,9 @@ class _AppWheelDatePickerState extends State<AppWheelDatePicker> {
           ),
         );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-      ),
+    // Liquid Glass sheet.
+    return GlassSurface.sheet(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       child: Padding(
         padding: EdgeInsets.only(bottom: bottom > 0 ? bottom : 34),
         child: Column(
@@ -177,7 +192,7 @@ class _AppWheelDatePickerState extends State<AppWheelDatePicker> {
                             count: _daysInMonth,
                             selected: _day - 1,
                             label: (i) => '${i + 1}',
-                            onChanged: (i) => setState(() => _day = i + 1),
+                            onChanged: (i) => _date.setDay(i + 1),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -188,10 +203,7 @@ class _AppWheelDatePickerState extends State<AppWheelDatePicker> {
                             count: 12,
                             selected: _month - 1,
                             label: (i) => s.monthName(i + 1),
-                            onChanged: (i) => setState(() {
-                              _month = i + 1;
-                              _clampDay();
-                            }),
+                            onChanged: (i) => _setMonth(i + 1),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -202,10 +214,7 @@ class _AppWheelDatePickerState extends State<AppWheelDatePicker> {
                             count: years,
                             selected: _year - widget.first.year,
                             label: (i) => '${widget.first.year + i}',
-                            onChanged: (i) => setState(() {
-                              _year = widget.first.year + i;
-                              _clampDay();
-                            }),
+                            onChanged: (i) => _setYear(widget.first.year + i),
                           ),
                         ),
                       ],

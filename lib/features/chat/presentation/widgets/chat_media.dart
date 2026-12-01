@@ -272,7 +272,7 @@ class ChatMediaPickerSheet extends StatefulWidget {
     BuildContext context, {
     List<ChatAttachment> initial = const [],
   }) {
-    return showModalBottomSheet<List<ChatAttachment>>(
+    return showGlassSheet<List<ChatAttachment>>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -286,13 +286,21 @@ class ChatMediaPickerSheet extends StatefulWidget {
 }
 
 class _ChatMediaPickerSheetState extends State<ChatMediaPickerSheet> {
+  late final _picker = MediaPickerCubit(widget.initial);
+
   /// Sessiyada olingan barcha media (tanlanmaganlari ham).
-  late final List<ChatAttachment> _items = [...widget.initial];
+  List<ChatAttachment> get _items => _picker.state.items;
 
   /// Tanlanganlar tartibi bo'yicha.
-  late final List<ChatAttachment> _selected = [...widget.initial];
+  List<ChatAttachment> get _selected => _picker.state.selected;
 
-  bool get _full => _selected.length >= kChatMediaLimit;
+  bool get _full => _picker.state.full;
+
+  @override
+  void dispose() {
+    _picker.close();
+    super.dispose();
+  }
 
   static int _sizeOf(ChatAttachment a) {
     if (a.isNetwork || a.isAsset) return 0;
@@ -308,12 +316,7 @@ class _ChatMediaPickerSheetState extends State<ChatMediaPickerSheet> {
     final fits = picked.where((a) => _sizeOf(a) <= kChatMaxFileBytes).toList();
     if (fits.length < picked.length) AppToast.warning(context, context.s.chatFileTooLarge);
     if (fits.isEmpty) return;
-    setState(() {
-      for (final a in fits) {
-        if (!_items.contains(a)) _items.add(a);
-        if (!_selected.contains(a) && !_full) _selected.add(a);
-      }
-    });
+    _picker.add(fits);
   }
 
   Future<void> _camera() async {
@@ -330,18 +333,15 @@ class _ChatMediaPickerSheetState extends State<ChatMediaPickerSheet> {
     if (files.isNotEmpty && mounted) _add(files.map(chatAttachmentFromFile).toList());
   }
 
-  void _toggle(ChatAttachment a) {
-    setState(() {
-      if (_selected.contains(a)) {
-        _selected.remove(a);
-      } else if (!_full) {
-        _selected.add(a);
-      }
-    });
-  }
+  void _toggle(ChatAttachment a) => _picker.toggle(a);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<MediaPickerCubit, MediaPickerState>(
+        bloc: _picker,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     final warning = context.color.warning;

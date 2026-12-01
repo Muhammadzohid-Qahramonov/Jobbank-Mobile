@@ -15,6 +15,10 @@ abstract interface class ChatRemoteDataSource {
 
   /// Suhbatlar ro'yxati o'zgardi: `private-user.{id}` → `chat.updated`.
   Stream<void> watchThreads();
+
+  /// Usta suhbatni o'qidi: `private-order.{id}` → `messages.read` —
+  /// `last_read_message_id`. Xabarlarni o'qilgan qilmaydi (ro'yxat uchun).
+  Stream<int> watchReads(String orderNumber);
 }
 
 /// Usta bilan chat (dizayn 5.8 / 5.9) — mobil API (🔒):
@@ -78,6 +82,18 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
     if (me == null) return;
     await for (final _ in _realtime.privateEvents('private-user.$me', const ['chat.updated'])) {
       yield null;
+    }
+  }
+
+  @override
+  Stream<int> watchReads(String orderNumber) async* {
+    final id = MyOrderApiMapper.idOf(orderNumber);
+    if (id == null || !await _tokens.hasToken()) return;
+    final me = await _myId();
+    await for (final event in _realtime.privateEvents('private-order.$id', const ['messages.read'])) {
+      final reader = jsonIntOrNull(event.data['reader_id']);
+      final last = jsonIntOrNull(event.data['last_read_message_id']);
+      if (last != null && (me == null || reader != me)) yield last;
     }
   }
 
@@ -236,6 +252,8 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
       verified: jsonBool(peer['is_verified'], true),
       lastMessage: jsonString(last['text']),
       lastFromMe: jsonBool(last['is_mine']),
+      lastMessageId: jsonIntOrNull(last['id']),
+      lastRead: jsonBool(last['is_read']) || jsonStringOrNull(last['read_at']) != null,
       lastPhotos: files.where((f) => jsonString(f['type']) != 'video').length,
       lastVideos: files.where((f) => jsonString(f['type']) == 'video').length,
       lastAt: jsonDate(last['created_at'] ?? json['updated_at'])?.toLocal() ?? DateTime.now(),

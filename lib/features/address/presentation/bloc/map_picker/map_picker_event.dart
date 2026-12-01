@@ -46,6 +46,26 @@ class MapPickerSearchSubmitted extends MapPickerEvent {
   List<Object?> get props => [query];
 }
 
+/// Qidiruv maydoni: matn (darhol) — tozalash tugmasi uchun.
+class MapPickerSearchTextChanged extends MapPickerEvent {
+  final String text;
+
+  const MapPickerSearchTextChanged(this.text);
+
+  @override
+  List<Object?> get props => [text];
+}
+
+/// Qidiruv maydoni fokusi o'zgardi.
+class MapPickerSearchFocusChanged extends MapPickerEvent {
+  final bool focused;
+
+  const MapPickerSearchFocusChanged(this.focused);
+
+  @override
+  List<Object?> get props => [focused];
+}
+
 /// Qidiruv matni o'zgardi (natijalar 350 ms dan keyin yuklanadi).
 class MapPickerQueryChanged extends MapPickerEvent {
   final String query;

@@ -10,33 +10,33 @@ class AboutPage extends StatefulWidget {
 }
 
 class _AboutPageState extends State<AboutPage> {
-  late Future<PublicStats?> _stats = PublicStats.load(sl<Dio>());
+  final _cubit = AboutCubit(sl<Dio>())..loadStats();
 
   /// Server matni (`/public/pages/about`) — kiritilmagan bo'lsa ilovadagi matn.
-  AppPage? _about;
-  String? _aboutLang;
+  AppPage? get _about => _cubit.state.about;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final lang = context.lang;
-    if (_aboutLang != lang) {
-      _aboutLang = lang;
-      AppPages.load(sl<Dio>(), AppPages.about, lang).then((page) {
-        if (mounted && _aboutLang == lang) setState(() => _about = page);
-      });
-    }
-  }
-
-  /// Pastga tortib yangilash — statistika serverdan qayta olinadi.
-  Future<void> _refresh() async {
-    final next = PublicStats.load(sl<Dio>(), force: true);
-    setState(() => _stats = next);
-    await next;
+    _cubit.loadAbout(context.lang);
   }
 
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
+
+  /// Pastga tortib yangilash — statistika serverdan qayta olinadi.
+  Future<void> _refresh() => _cubit.loadStats(force: true);
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<AboutCubit, AboutState>(
+        bloc: _cubit,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     const white = AppColors.cFFFFFF;
@@ -48,12 +48,14 @@ class _AboutPageState extends State<AboutPage> {
     ];
 
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: s.about),
       body: AppRefresh(
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: EdgeInsets.fromLTRB(16, 12 + JobbankAppBar.topInset(context), 16, 24),
           children: [
             // ---------- Hero ----------
             Container(
@@ -97,11 +99,9 @@ class _AboutPageState extends State<AboutPage> {
                   ),
                   const SizedBox(height: 14),
                   // Statistika — `GET /public/stats` (kelguncha "—").
-                  FutureBuilder<PublicStats?>(
-                    future: _stats,
-                    initialData: PublicStats.cached,
-                    builder: (context, snapshot) {
-                      final stats = snapshot.data;
+                  Builder(
+                    builder: (context) {
+                      final stats = _cubit.state.stats;
                       return Row(
                     children: [
                       for (final (i, (value, label)) in [

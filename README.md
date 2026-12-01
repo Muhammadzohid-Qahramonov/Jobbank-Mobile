@@ -29,7 +29,7 @@ bo'yicha tekshirilgan mutaxassisni topadi, xizmatni band qiladi va buyurtmani ku
 
 - **Flutter** 3.35+ (Dart 3.9+), Material 3, yorug' va qorong'i mavzu
 - **Arxitektura:** Clean Architecture — `data` / `domain` / `presentation` har bir feature ichida
-- **State:** `flutter_bloc` (BLoC), `equatable`
+- **State:** `flutter_bloc` (BLoC, kichik UI holatlari uchun Cubit), `equatable`. `setState` ishlatilmaydi
 - **DI:** `get_it` + `injectable` (`sl<T>()`)
 - **Tarmoq:** `dio` + Laravel Sanctum Bearer token (`flutter_secure_storage`)
 - **Xatolar:** `fpdart` (`Either<Failure, T>`)
@@ -65,6 +65,13 @@ lib/
 ```
 
 Har bir feature: `data/` (API, model, repository) → `domain/` (entity, usecase) → `presentation/` (bloc, sahifa, widget).
+
+Holat faqat `presentation/bloc/` da: ma'lumot va biznes oqimi — Bloc (event → state),
+sahifa ichidagi kichik holatlar (tanlangan tab, forma maydonlari, bosilish effekti,
+taymer) — Cubit. Widget'lar faqat controller'larni (`TextEditingController`,
+`AnimationController`, `ScrollController`) saqlaydi va holatni `BlocBuilder` /
+`BlocConsumer` orqali chizadi. Umumiy cubit'lar `features/app/presentation/bloc/`
+da: `IndexCubit`, `QueryCubit`, `PressCubit`, `BusyCubit`, `OtpCubit`, `WheelDateCubit`.
 
 ## Ishga tushirish
 

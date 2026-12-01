@@ -50,28 +50,35 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Widget build(BuildContext context) {
     final s = context.s;
     return Scaffold(
-      appBar: JobbankAppBar(
-        title: s.notifications,
-        actions: [
-          BlocBuilder<NotificationsBloc, NotificationsState>(
-            buildWhen: (a, b) => a.unreadCount != b.unreadCount,
-            builder: (context, state) => state.unreadCount == 0
-                ? const SizedBox.shrink()
-                : TextButton(
-                    onPressed: () => context
-                        .read<NotificationsBloc>()
-                        .add(const NotificationsAllRead()),
-                    child: Text(s.markAllRead),
-                  ),
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
+      // "Barchasini o'qish" faqat o'qilmagan bo'lsa (aks holda bo'sh shisha
+      // kapsula chiqib qolmasin — panel holatga qarab quriladi).
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: BlocBuilder<NotificationsBloc, NotificationsState>(
+          buildWhen: (a, b) => a.unreadCount != b.unreadCount,
+          builder: (context, state) => JobbankAppBar(
+            title: s.notifications,
+            actions: state.unreadCount == 0
+                ? null
+                : [
+                    TextButton(
+                      onPressed: () => context
+                          .read<NotificationsBloc>()
+                          .add(const NotificationsAllRead()),
+                      child: Text(s.markAllRead),
+                    ),
+                  ],
           ),
-        ],
+        ),
       ),
       body: BlocBuilder<NotificationsBloc, NotificationsState>(
         builder: (context, state) {
           if ((state.status == RequestStatus.loading ||
                   state.status == RequestStatus.initial) &&
               state.items.isEmpty) {
-            return const NotificationsLoadingSkeleton();
+            return const BelowAppBar(child: NotificationsLoadingSkeleton());
           }
           if (state.status == RequestStatus.failure && state.items.isEmpty) {
             return AppRefresh.fill(
@@ -122,7 +129,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(16, 4, 16, 16 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(16, 4 + JobbankAppBar.topInset(context), 16, 16 + MediaQuery.paddingOf(context).bottom),
               children: children,
             ),
           );

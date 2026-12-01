@@ -16,10 +16,9 @@ class SplashPage extends StatefulWidget {
   State<SplashPage> createState() => _SplashPageState();
 }
 
-enum _SplashState { intro, loading, offline }
-
 class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
-  _SplashState _state = _SplashState.intro;
+  final _phase = SplashPhaseCubit();
+  SplashPhase get _state => _phase.state;
 
   late final AnimationController _dots =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
@@ -34,22 +33,23 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _phase.close();
     _dots.dispose();
     _progress.dispose();
     super.dispose();
   }
 
   Future<void> _start() async {
-    setState(() => _state = _SplashState.intro);
+    _phase.set(SplashPhase.intro);
     await Future<void>.delayed(const Duration(milliseconds: 700));
     if (!mounted) return;
 
     if (!await _hasInternet()) {
-      if (mounted) setState(() => _state = _SplashState.offline);
+      if (mounted) _phase.set(SplashPhase.offline);
       return;
     }
     if (!mounted) return;
-    setState(() => _state = _SplashState.loading);
+    _phase.set(SplashPhase.loading);
 
     // Sessiyani tekshirish: login qilingan bo'lsa foydalanuvchi serverdan
     // olinadi. Natija va yuklanish animatsiyasi birga kutiladi.
@@ -93,7 +93,12 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   Future<bool> _needsUpdate() async => AppConfig.needsUpdate(AppConstants.appVersionShort);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<SplashPhaseCubit, SplashPhase>(
+        bloc: _phase,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -110,7 +115,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_state == _SplashState.offline)
+                    if (_state == SplashPhase.offline)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                         child: _OfflineCard(onRetry: _start),
@@ -118,7 +123,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                     else ...[
                       SizedBox(
                         height: 40,
-                        child: _state == _SplashState.loading
+                        child: _state == SplashPhase.loading
                             ? _ProgressLoader(animation: _progress)
                             : _DotsLoader(animation: _dots),
                       ),
@@ -374,7 +379,7 @@ class _OfflineCard extends StatelessWidget {
 /// "Yangi versiya mavjud" (0.4) — yopib bo'lmaydigan pastki oyna.
 abstract final class ForceUpdateSheet {
   static Future<void> show(BuildContext context, {String version = '1.1.0'}) {
-    return showModalBottomSheet<void>(
+    return showGlassSheet<void>(
       context: context,
       useRootNavigator: true,
       isDismissible: false,

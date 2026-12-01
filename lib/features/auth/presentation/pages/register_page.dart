@@ -24,11 +24,13 @@ class _RegisterViewState extends State<_RegisterView> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  bool _acceptTerms = false;
-  bool _showTermsError = false;
+  final _terms = TermsCubit();
+  bool get _acceptTerms => _terms.state.accepted;
+  bool get _showTermsError => _terms.state.showError;
 
   @override
   void dispose() {
+    _terms.close();
     _name.dispose();
     _phone.dispose();
     super.dispose();
@@ -36,8 +38,8 @@ class _RegisterViewState extends State<_RegisterView> {
 
   void _submit() {
     final formOk = _formKey.currentState?.validate() ?? false;
-    setState(() => _showTermsError = !_acceptTerms);
-    if (!formOk || !_acceptTerms) return;
+    final termsOk = _terms.validate();
+    if (!formOk || !termsOk) return;
 
     FocusScope.of(context).unfocus();
     context.read<RegisterBloc>().add(
@@ -51,7 +53,12 @@ class _RegisterViewState extends State<_RegisterView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<TermsCubit, TermsState>(
+        bloc: _terms,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     return BlocConsumer<RegisterBloc, RegisterState>(
       listener: (context, state) {
@@ -75,11 +82,13 @@ class _RegisterViewState extends State<_RegisterView> {
             }
           },
           child: Scaffold(
+            // Liquid Glass: kontent shisha panel ortidan o'tadi.
+            extendBodyBehindAppBar: true,
             appBar: JobbankAppBar(title: s.register),
             body: SingleChildScrollView(
               padding: codeStep
-                  ? const EdgeInsets.fromLTRB(24, 14, 24, 16)
-                  : const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  ? EdgeInsets.fromLTRB(24, 14 + JobbankAppBar.topInset(context), 24, 16)
+                  : EdgeInsets.fromLTRB(20, 16 + JobbankAppBar.topInset(context), 20, 16),
               child: codeStep
                   ? OtpCodeView(
                       length: AppConstants.authOtpLength,
@@ -159,10 +168,7 @@ class _RegisterViewState extends State<_RegisterView> {
               AuthCheckbox(
                 value: _acceptTerms,
                 error: _showTermsError,
-                onChanged: (v) => setState(() {
-                  _acceptTerms = v;
-                  if (_acceptTerms) _showTermsError = false;
-                }),
+                onChanged: _terms.set,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -170,10 +176,7 @@ class _RegisterViewState extends State<_RegisterView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     GestureDetector(
-                      onTap: () => setState(() {
-                        _acceptTerms = !_acceptTerms;
-                        if (_acceptTerms) _showTermsError = false;
-                      }),
+                      onTap: _terms.toggle,
                       child: Text(
                         s.acceptTerms,
                         style: TextStyle(

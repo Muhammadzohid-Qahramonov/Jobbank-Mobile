@@ -32,4 +32,7 @@ class ChatRepositoryImpl implements ChatRepository {
 
   @override
   Stream<void> watchThreads() => _remote.watchThreads();
+
+  @override
+  Stream<int> watchReads(String orderNumber) => _remote.watchReads(orderNumber);
 }

@@ -37,16 +37,28 @@ class AppRefresh extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       notificationPredicate: notificationPredicate,
+      // Kontent shisha AppBar ortidan o'tadigan sahifalarda
+      // (`extendBodyBehindAppBar`) spinner panel ostidan chiqadi; oddiy
+      // sahifalarda bu qiymat 0.
+      edgeOffset: MediaQuery.paddingOf(context).top,
       child: !_fill
           ? child
           : LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: child,
-                ),
-              ),
+              builder: (context, box) {
+                // Shisha AppBar ortiga o'tadigan sahifada — panel ostidan
+                // boshlanadi (oddiy sahifalarda 0).
+                final top = MediaQuery.paddingOf(context).top;
+                return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(top: top),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (box.maxHeight - top).clamp(0, double.infinity),
+                    ),
+                    child: child,
+                  ),
+                );
+              },
             ),
     );
   }

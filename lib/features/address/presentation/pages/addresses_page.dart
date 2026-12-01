@@ -50,6 +50,8 @@ class AddressesPage extends StatelessWidget {
     final s = context.s;
     return Scaffold(
       // Yangi manzil — pastdagi "Yangi manzil qo'shish" tugmasi orqali.
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: s.myAddresses),
       bottomNavigationBar: BottomActionBar(
         child: PrimaryButton(
@@ -60,7 +62,7 @@ class AddressesPage extends StatelessWidget {
       body: BlocBuilder<AddressesBloc, AddressesState>(
         builder: (context, state) {
           if (!state.loaded) {
-            return const AddressesLoadingSkeleton();
+            return const BelowAppBar(child: AddressesLoadingSkeleton());
           }
           Future<void> refresh() => refreshAndWait(
                 (done) => context.read<AddressesBloc>().add(AddressesStarted(done: done)),
@@ -79,7 +81,7 @@ class AddressesPage extends StatelessWidget {
             onRefresh: refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: EdgeInsets.fromLTRB(16, 12 + JobbankAppBar.topInset(context), 16, 24),
               children: [
                 for (final address in state.items) ...[
                   AddressCard(

@@ -27,94 +27,100 @@ class _ChatsPageState extends State<ChatsPage> {
   Widget build(BuildContext context) {
     final s = context.s;
     final c = context.color;
-    return Scaffold(
-      appBar: JobbankAppBar(title: s.messages),
-      body: BlocBuilder<ChatsBloc, ChatsState>(
-        builder: (context, state) {
-          final q = _search.text.trim().toLowerCase();
-          final threads = q.isEmpty
-              ? state.threads
-              : state.threads
-                  .where((t) => t.masterName.toLowerCase().contains(q))
-                  .toList();
+    // Qidiruv matni (usta ismi bo'yicha).
+    return BlocProvider(
+      create: (_) => QueryCubit(),
+      child: Scaffold(
+        // Liquid Glass: kontent shisha panel ortidan o'tadi.
+        extendBodyBehindAppBar: true,
+        appBar: JobbankAppBar(title: s.messages),
+        body: BlocBuilder<ChatsBloc, ChatsState>(
+          builder: (context, state) {
+            final q = context.watch<QueryCubit>().state.trim().toLowerCase();
+            final threads = q.isEmpty
+                ? state.threads
+                : state.threads
+                    .where((t) => t.masterName.toLowerCase().contains(q))
+                    .toList();
 
-          return AppRefresh(
-            onRefresh: () => refreshAndWait(
-              (done) => context.read<ChatsBloc>().add(ChatsStarted(done: done)),
-            ),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 8, bottom: 16),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: SizedBox(
-                    height: 46,
-                    child: TextField(
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      style: TextStyle(fontSize: 13, color: c.textPrimary),
-                      decoration: InputDecoration(
-                        hintText: s.chatsSearchHint,
-                        hintStyle: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: c.hint,
+            return AppRefresh(
+              onRefresh: () => refreshAndWait(
+                (done) => context.read<ChatsBloc>().add(ChatsStarted(done: done)),
+              ),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.only(top: 8 + JobbankAppBar.topInset(context), bottom: 16),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: SizedBox(
+                      height: 46,
+                      child: TextField(
+                        controller: _search,
+                        onChanged: context.read<QueryCubit>().set,
+                        style: TextStyle(fontSize: 13, color: c.textPrimary),
+                        decoration: InputDecoration(
+                          hintText: s.chatsSearchHint,
+                          hintStyle: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: c.hint,
+                          ),
+                          contentPadding: EdgeInsets.zero,
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.only(left: 14, right: 10),
+                            child: AppSvgIcon(context.appSvgs.search, size: 18, color: c.hint),
+                          ),
+                          prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                         ),
-                        contentPadding: EdgeInsets.zero,
-                        prefixIcon: Padding(
-                          padding: const EdgeInsets.only(left: 14, right: 10),
-                          child: AppSvgIcon(context.appSvgs.search, size: 18, color: c.hint),
-                        ),
-                        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: c.primaryLight,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        AppSvgIcon(context.appSvgs.infoBold, size: 16, color: c.primary),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            s.chatOpensAfterAssign,
-                            style: TextStyle(
-                              fontSize: 12,
-                              height: 15 / 12,
-                              fontWeight: FontWeight.w500,
-                              color: c.primary,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: c.primaryLight,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          AppSvgIcon(context.appSvgs.infoBold, size: 16, color: c.primary),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              s.chatOpensAfterAssign,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 15 / 12,
+                                fontWeight: FontWeight.w500,
+                                color: c.primary,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                if (state.status == RequestStatus.loading && state.threads.isEmpty)
-                  const ChatsLoadingSkeleton()
-                else if (threads.isEmpty)
-                  EmptyView(icon: context.appSvgs.chat, title: s.noChats)
-                else
-                  for (var i = 0; i < threads.length; i++) ...[
-                    if (i > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 84, right: 16),
-                        child: Divider(height: 1, thickness: 1, color: c.border),
-                      ),
-                    _ChatTile(thread: threads[i]),
-                  ],
-              ],
-            ),
-          );
-        },
+                  if (state.status == RequestStatus.loading && state.threads.isEmpty)
+                    const ChatsLoadingSkeleton()
+                  else if (threads.isEmpty)
+                    EmptyView(icon: context.appSvgs.chat, title: s.noChats)
+                  else
+                    for (var i = 0; i < threads.length; i++) ...[
+                      if (i > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 84, right: 16),
+                          child: Divider(height: 1, thickness: 1, color: c.border),
+                        ),
+                      _ChatTile(thread: threads[i]),
+                    ],
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -145,8 +151,8 @@ class _ChatTile extends StatelessWidget {
     final body = media ? s.mediaSummary(thread.lastPhotos, thread.lastVideos) : thread.lastMessage;
     return InkWell(
       onTap: () async {
+        // Suhbat yopilganda ro'yxat o'zi yangilanadi (`ChatsThreadFocused`).
         await context.push(AppRoutes.chatPath(thread.orderNumber));
-        if (context.mounted) context.read<ChatsBloc>().add(const ChatsStarted());
       },
       child: SizedBox(
         height: 76,
@@ -230,7 +236,12 @@ class _ChatTile extends StatelessWidget {
                             ),
                           )
                         else if (thread.lastFromMe)
-                          AppSvgIcon(context.appSvgs.check, size: 16, color: c.primary),
+                          // Suhbatdagidek: ✓ yuborildi · ✓✓ usta o'qidi.
+                          Icon(
+                            thread.lastRead ? Icons.done_all : Icons.done,
+                            size: 16,
+                            color: c.primary,
+                          ),
                       ],
                     ),
                   ],

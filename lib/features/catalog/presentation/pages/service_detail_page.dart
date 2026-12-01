@@ -42,6 +42,8 @@ class _ServiceDetailView extends StatelessWidget {
     final ordered = service.ordersCount > 0 ? service.ordersCount : (provider?.ordersCount ?? 0);
 
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: reviewsMode ? s.orderNow : s.services),
       body: AppRefresh(
         onRefresh: () => refreshAndWait(
@@ -49,7 +51,7 @@ class _ServiceDetailView extends StatelessWidget {
         ),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: EdgeInsets.fromLTRB(16, 8 + JobbankAppBar.topInset(context), 16, 0),
           children: [
             // ---------- Rasm ----------
             SizedBox(
@@ -197,7 +199,7 @@ class _ServiceDetailView extends StatelessWidget {
                 icon: context.appSvgs.notification,
                 variant: AppButtonVariant.neutral,
                 expand: true,
-                onPressed: () => _notifyMe(context, service),
+                onPressed: () => notifyWhenServiceAvailable(context, service),
               ),
       ),
     );
@@ -495,23 +497,3 @@ class _ReviewsSection extends StatelessWidget {
 
 /// "Xabar bering": usta bo'shaganda push (`POST /user/services/{id}/notify`).
 /// Mehmonga — avval hisobga kirish taklifi.
-Future<void> _notifyMe(BuildContext context, ServiceEntity service) async {
-  final s = context.s;
-  if (!context.read<AuthBloc>().state.isAuthenticated) {
-    final login = await AppConfirmSheet.show(
-      context,
-      title: s.guestLoginTitle,
-      message: s.guestLoginHint,
-      confirmLabel: s.login,
-      destructive: false,
-    );
-    if (login && context.mounted) context.push(AppRoutes.login);
-    return;
-  }
-  final result = await sl<NotifyWhenAvailableUseCase>()(service.id);
-  if (!context.mounted) return;
-  result.fold(
-    (failure) => AppToast.error(context, failure.message),
-    (_) => AppToast.success(context, s.notifyMeDone),
-  );
-}

@@ -19,10 +19,11 @@ class _AddressFormPageState extends State<AddressFormPage> {
   final _floor = TextEditingController();
   final _comment = TextEditingController();
 
-  PickedLocation? _location;
-  bool _isDefault = false;
-  bool _saving = false;
-  AddressEntity? _pending;
+  late final _form = AddressFormCubit(widget.address);
+  PickedLocation? get _location => _form.state.location;
+  bool get _isDefault => _form.state.isDefault;
+  bool get _saving => _form.state.saving;
+  AddressEntity? get _pending => _form.state.pending;
 
   bool get _isEdit => widget.address != null;
 
@@ -36,20 +37,24 @@ class _AddressFormPageState extends State<AddressFormPage> {
       _entrance.text = a.entrance ?? '';
       _floor.text = a.floor ?? '';
       _comment.text = a.comment ?? '';
-      _location = PickedLocation(point: a.point, address: a.address);
-      _isDefault = a.isDefault;
     } else {
       // Yangi manzil — darhol xaritani ochamiz.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (_title.text.isEmpty) _title.text = context.s.addressHome;
+        if (_title.text.isEmpty) _setTitle(context.s.addressHome);
         _pickOnMap();
       });
     }
   }
 
+  void _setTitle(String value) {
+    _title.text = value;
+    _form.title(value);
+  }
+
   @override
   void dispose() {
+    _form.close();
     _title.dispose();
     _apartment.dispose();
     _entrance.dispose();
@@ -63,7 +68,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
       AppRoutes.mapPicker,
       extra: _location?.point,
     );
-    if (result != null && mounted) setState(() => _location = result);
+    if (result != null && mounted) _form.location(result);
   }
 
   String? _clean(TextEditingController c) {
@@ -92,15 +97,17 @@ class _AddressFormPageState extends State<AddressFormPage> {
       comment: _clean(_comment),
       isDefault: _isDefault,
     );
-    setState(() {
-      _saving = true;
-      _pending = address;
-    });
+    _form.saving(address);
     context.read<AddressesBloc>().add(AddressSaved(address));
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<AddressFormCubit, AddressFormState>(
+        bloc: _form,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final colors = context.color;
 
@@ -110,7 +117,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
           a.actionStatus == RequestStatus.loading &&
           b.actionStatus != RequestStatus.loading,
       listener: (context, state) {
-        setState(() => _saving = false);
+        _form.saved();
         if (state.actionStatus == RequestStatus.success) {
           AppToast.success(context, s.addressSaved);
           context.pop(_pending);
@@ -119,6 +126,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
         }
       },
       child: Scaffold(
+        // Liquid Glass: kontent shisha panel ortidan o'tadi.
+        extendBodyBehindAppBar: true,
         appBar: JobbankAppBar(title: _isEdit ? s.editAddress : s.addAddress),
         bottomNavigationBar: BottomActionBar(
           child: AppButton(
@@ -130,7 +139,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
         body: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: EdgeInsets.fromLTRB(16, 12 + JobbankAppBar.topInset(context), 16, 16),
             children: [
               MapPreviewCard(point: _location?.point, onTap: _pickOnMap),
               const SizedBox(height: 14),
@@ -163,7 +172,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
                 controller: _title,
                 maxLength: 30,
                 textInputAction: TextInputAction.next,
-                onChanged: (_) => setState(() {}),
+                onChanged: _form.title,
                 validator: (v) => (v == null || v.trim().isEmpty) ? s.requiredField : null,
                 style: TextStyle(fontSize: 16, color: colors.textPrimary),
                 decoration: InputDecoration(
@@ -220,8 +229,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
                   for (final t in [s.addressHome, s.addressWork, s.addressParents])
                     AppChip(
                       label: t,
-                      selected: _title.text.trim() == t,
-                      onTap: () => setState(() => _title.text = t),
+                      selected: _form.state.title.trim() == t,
+                      onTap: () => _setTitle(t),
                     ),
                 ],
               ),
@@ -305,7 +314,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
                     ),
                     Switch(
                       value: _isDefault,
-                      onChanged: (v) => setState(() => _isDefault = v),
+                      onChanged: _form.isDefault,
                     ),
                   ],
                 ),

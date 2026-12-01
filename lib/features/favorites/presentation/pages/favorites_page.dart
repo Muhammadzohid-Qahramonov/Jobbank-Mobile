@@ -23,11 +23,13 @@ class FavoritesPage extends StatelessWidget {
     final s = context.s;
     final c = context.color;
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: s.favorites),
       body: BlocBuilder<FavoritesBloc, FavoritesState>(
         builder: (context, state) {
           if (!state.loaded) {
-            return const FavoritesLoadingSkeleton();
+            return const BelowAppBar(child: FavoritesLoadingSkeleton());
           }
           Future<void> refresh() => refreshAndWait(
                 (done) => context.read<FavoritesBloc>().add(FavoritesStarted(done: done)),
@@ -52,7 +54,7 @@ class FavoritesPage extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    padding: EdgeInsets.fromLTRB(16, 12 + JobbankAppBar.topInset(context), 16, 14),
                     sliver: SliverToBoxAdapter(
                       child: Row(
                         children: [

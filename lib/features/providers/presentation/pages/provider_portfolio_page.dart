@@ -17,12 +17,13 @@ class ProviderPortfolioPage extends StatefulWidget {
 }
 
 class _ProviderPortfolioPageState extends State<ProviderPortfolioPage> {
-  final _items = <PortfolioItemEntity>[];
   final _scroll = ScrollController();
-  int _page = 0;
-  bool _hasMore = true;
-  bool _loading = false;
-  String? _error;
+  late final _portfolio = PortfolioCubit(sl<GetProviderPortfolioUseCase>(), widget.provider.id);
+
+  List<PortfolioItemEntity> get _items => _portfolio.state.items;
+  bool get _hasMore => _portfolio.state.hasMore;
+  bool get _loading => _portfolio.state.loading;
+  String? get _error => _portfolio.state.error;
 
   @override
   void initState() {
@@ -35,65 +36,27 @@ class _ProviderPortfolioPageState extends State<ProviderPortfolioPage> {
 
   @override
   void dispose() {
+    _portfolio.close();
     _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _load({bool retry = false}) async {
-    if (_loading || !_hasMore) return;
-    setState(() {
-      _loading = true;
-      if (retry) _error = null;
-    });
-    final next = _page + 1;
-    final result = await sl<GetProviderPortfolioUseCase>()(PortfolioParams(widget.provider.id, next));
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      result.fold(
-        (failure) => _error = failure.message,
-        (page) {
-          _error = null;
-          _page = next;
-          _hasMore = page.hasMore;
-          final known = {for (final e in _items) e.id};
-          _items.addAll(page.items.where((e) => !known.contains(e.id)));
-        },
-      );
-    });
-  }
+  Future<void> _load({bool retry = false}) => _portfolio.loadMore(retry: retry);
 
-  /// Pastga tortib yangilash: birinchi sahifa qayta olinadi va ro'yxat
-  /// almashadi (eskisi yangisi kelguncha ko'rinib turadi).
-  Future<void> _refresh() async {
-    if (_loading) return;
-    _loading = true;
-    final result = await sl<GetProviderPortfolioUseCase>()(PortfolioParams(widget.provider.id, 1));
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      result.fold(
-        (failure) {
-          if (_items.isEmpty) {
-            _error = failure.message;
-          } else {
-            AppToast.error(context, failure.message);
-          }
-        },
-        (page) {
-          _error = null;
-          _page = 1;
-          _hasMore = page.hasMore;
-          _items
-            ..clear()
-            ..addAll(page.items);
-        },
-      );
-    });
-  }
+  Future<void> _refresh() => _portfolio.refresh();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocConsumer<PortfolioCubit, PortfolioState>(
+        bloc: _portfolio,
+        listenWhen: (a, b) => a.toastSeq != b.toastSeq,
+        listener: (context, state) {
+          final message = state.toast;
+          if (message != null) AppToast.error(context, message);
+        },
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final Widget body;
     if (_items.isEmpty && _error != null) {
@@ -114,7 +77,7 @@ class _ProviderPortfolioPageState extends State<ProviderPortfolioPage> {
         child: ListView.separated(
           controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(16, 16 + JobbankAppBar.topInset(context), 16, 16),
           itemCount: _items.length + (_hasMore ? 1 : 0),
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) {
@@ -130,6 +93,8 @@ class _ProviderPortfolioPageState extends State<ProviderPortfolioPage> {
       );
     }
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: '${s.portfolio} · ${widget.provider.fullName}'),
       body: body,
     );

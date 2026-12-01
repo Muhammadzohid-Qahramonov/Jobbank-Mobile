@@ -14,6 +14,12 @@ typedef RealtimeEvent = ({String event, Map<String, dynamic> data});
 /// Bitta umumiy ulanish: birinchi tinglovchi ulaydi, oxirgisi uzadi.
 /// Private kanallar `auth_endpoint` (`POST /broadcasting/auth`) orqali
 /// Bearer token bilan avtorizatsiya qilinadi.
+///
+/// Bir kanalni bir nechta joy tinglashi mumkin (masalan "Xabarlar"
+/// ro'yxati va ochiq suhbat — ikkalasi `private-order.{id}`). Pusher'da
+/// bitta ulanishda kanal bitta: kimdir `unsubscribe` qilsa, boshqalari ham
+/// hodisa olmay qoladi. Shuning uchun kanal tinglovchilar orasida
+/// bo'lishiladi va oxirgi tinglovchi ketgandagina yopiladi.
 @lazySingleton
 class RealtimeClient {
   final Dio _dio;
@@ -24,12 +30,14 @@ class RealtimeClient {
   PusherChannelsClient? _client;
   int _listeners = 0;
 
+  /// Ochiq kanallar (nomi bo'yicha).
+  final Map<String, _SharedChannel> _channels = {};
+
   /// `channelName` (masalan `private-order.45`) dagi `eventNames` hodisalari.
   /// Sozlama yoki token bo'lmasa — oqim darhol yopiladi.
   Stream<RealtimeEvent> privateEvents(String channelName, List<String> eventNames) {
-    StreamSubscription<void>? connectionSub;
-    final eventSubs = <StreamSubscription<ChannelReadEvent>>[];
-    PrivateChannel? channel;
+    _SharedChannel? shared;
+    StreamSubscription<RealtimeEvent>? sub;
     var acquired = false;
     var cancelled = false;
 
@@ -54,46 +62,63 @@ class RealtimeClient {
           await controller.close();
           return;
         }
-        // Har obunaga yangi nusxa: avval `unsubscribe` qilingan (keshdagi)
-        // kanal `subscribeIfNotUnsubscribed` da qayta obuna bo'lmaydi.
-        final ch = client.privateChannel(
-          channelName,
-          forceCreateNewInstance: true,
-          authorizationDelegate:
-              EndpointAuthorizableChannelTokenAuthorizationDelegate.forPrivateChannel(
-            authorizationEndpoint: Uri.parse(AppConfig.realtimeAuthEndpoint!),
-            headers: {
-              'Authorization': 'Bearer $token',
-              'Accept': 'application/json',
-            },
-          ),
-        );
-        channel = ch;
+        final channel = _channel(client, channelName, token);
+        channel.refs++;
+        shared = channel;
         for (final name in eventNames) {
-          eventSubs.add(ch.bind(name).listen((event) {
-            final data = _decode(event.data);
-            if (data != null && !controller.isClosed) {
-              controller.add((event: name, data: data));
-            }
-          }));
+          channel.bind(name);
         }
-        // Qayta ulanganda ham obuna tiklanadi.
-        connectionSub = client.onConnectionEstablished.listen((_) {
-          ch.subscribeIfNotUnsubscribed();
+        sub = channel.events.stream
+            .where((e) => eventNames.contains(e.event))
+            .listen((e) {
+          if (!controller.isClosed) controller.add(e);
         });
-        ch.subscribeIfNotUnsubscribed();
       },
       onCancel: () async {
         cancelled = true;
-        for (final sub in eventSubs) {
-          await sub.cancel();
+        await sub?.cancel();
+        final channel = shared;
+        shared = null;
+        if (channel != null && --channel.refs <= 0) {
+          await _drop(channelName, channel);
         }
-        await connectionSub?.cancel();
-        channel?.unsubscribe();
         if (acquired) _release();
       },
     );
     return controller.stream;
+  }
+
+  /// Kanal — bor bo'lsa o'sha, bo'lmasa yangisi (obuna bilan).
+  _SharedChannel _channel(PusherChannelsClient client, String name, String token) {
+    final existing = _channels[name];
+    if (existing != null && identical(existing.client, client)) return existing;
+    // Har yangi kanalga yangi nusxa: avval `unsubscribe` qilingan (keshdagi)
+    // kanal `subscribeIfNotUnsubscribed` da qayta obuna bo'lmaydi.
+    final channel = client.privateChannel(
+      name,
+      forceCreateNewInstance: true,
+      authorizationDelegate:
+          EndpointAuthorizableChannelTokenAuthorizationDelegate.forPrivateChannel(
+        authorizationEndpoint: Uri.parse(AppConfig.realtimeAuthEndpoint!),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+      ),
+    );
+    final shared = _SharedChannel(client, channel);
+    // Qayta ulanganda ham obuna tiklanadi.
+    shared.connectionSub = client.onConnectionEstablished.listen((_) {
+      channel.subscribeIfNotUnsubscribed();
+    });
+    channel.subscribeIfNotUnsubscribed();
+    _channels[name] = shared;
+    return shared;
+  }
+
+  Future<void> _drop(String name, _SharedChannel channel) async {
+    if (identical(_channels[name], channel)) _channels.remove(name);
+    await channel.close();
   }
 
   Future<PusherChannelsClient?> _acquire() async {
@@ -135,6 +160,10 @@ class RealtimeClient {
     _listeners--;
     if (_listeners > 0) return;
     _listeners = 0;
+    for (final channel in _channels.values) {
+      unawaited(channel.close());
+    }
+    _channels.clear();
     _client?.dispose();
     _client = null;
   }
@@ -146,5 +175,43 @@ class RealtimeClient {
     } catch (_) {
       return null;
     }
+  }
+}
+
+/// Tinglovchilar bo'lishadigan bitta kanal.
+class _SharedChannel {
+  final PusherChannelsClient client;
+  final PrivateChannel channel;
+
+  /// Kanaldagi barcha bog'langan hodisalar.
+  final StreamController<RealtimeEvent> events = StreamController.broadcast();
+  final Map<String, StreamSubscription<ChannelReadEvent>> _binds = {};
+  StreamSubscription<void>? connectionSub;
+
+  /// Nechta tinglovchi.
+  int refs = 0;
+  bool _closed = false;
+
+  _SharedChannel(this.client, this.channel);
+
+  /// `name` hodisasini [events] ga ulaydi (bir marta).
+  void bind(String name) {
+    if (_closed || _binds.containsKey(name)) return;
+    _binds[name] = channel.bind(name).listen((event) {
+      final data = RealtimeClient._decode(event.data);
+      if (data != null && !events.isClosed) events.add((event: name, data: data));
+    });
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    for (final sub in _binds.values) {
+      await sub.cancel();
+    }
+    _binds.clear();
+    await connectionSub?.cancel();
+    channel.unsubscribe();
+    await events.close();
   }
 }

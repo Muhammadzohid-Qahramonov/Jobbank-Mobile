@@ -1,27 +1,36 @@
 import '../../../../src.dart';
 
 /// Pastki menyudagi "Buyurtmalar" tabi — "Buyurtmalarim" (dizayn 5.1, 5.2, 5.4).
-class MyOrdersPage extends StatefulWidget {
+class MyOrdersPage extends StatelessWidget {
   const MyOrdersPage({super.key});
 
   @override
-  State<MyOrdersPage> createState() => _MyOrdersPageState();
+  Widget build(BuildContext context) {
+    // Tanlangan tab: Faol · Bajarilgan · Bekor qilingan.
+    return BlocProvider(
+      create: (_) => IndexCubit(),
+      child: const _MyOrdersView(),
+    );
+  }
 }
 
-class _MyOrdersPageState extends State<MyOrdersPage> {
-  int _tab = 0;
+class _MyOrdersView extends StatelessWidget {
+  const _MyOrdersView();
 
   @override
   Widget build(BuildContext context) {
+    final tab = context.watch<IndexCubit>().state;
     final s = context.s;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: s.myOrders, actions: const [ChatsButton()]),
       body: BlocBuilder<MyOrdersBloc, MyOrdersState>(
         builder: (context, state) {
           if (state.status == RequestStatus.loading && state.orders.isEmpty) {
-            return const MyOrdersLoadingSkeleton();
+            return const BelowAppBar(child: MyOrdersLoadingSkeleton());
           }
           // Buyurtmalar o'zgarmasa ham spinner so'rov tugashi bilan to'xtaydi.
           Future<void> refresh() => refreshAndWait(
@@ -53,13 +62,13 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           }
 
           final lists = [state.active, state.completed, state.cancelled];
-          final orders = lists[_tab];
+          final orders = lists[tab];
 
           return AppRefresh(
             onRefresh: refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+              padding: EdgeInsets.fromLTRB(16, 12 + JobbankAppBar.topInset(context), 16, 16 + bottomInset),
               children: [
                 AppTabBar.manual(
                   labels: [
@@ -67,8 +76,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                     s.completedOrdersTab,
                     s.cancelledOrdersTab,
                   ],
-                  selected: _tab,
-                  onChanged: (i) => setState(() => _tab = i),
+                  selected: tab,
+                  onChanged: context.read<IndexCubit>().set,
                 ),
                 const SizedBox(height: 12),
                 if (orders.isEmpty)
@@ -78,8 +87,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                       icon: context.appSvgs.document,
                       title: s.ordersEmpty,
                       // Faol buyurtma yo'q — yangi buyurtma uchun xizmatlarga.
-                      actionLabel: _tab == 0 ? s.chooseService : null,
-                      onAction: _tab == 0 ? () => context.go(AppRoutes.services) : null,
+                      actionLabel: tab == 0 ? s.chooseService : null,
+                      onAction: tab == 0 ? () => context.go(AppRoutes.services) : null,
                     ),
                   )
                 else

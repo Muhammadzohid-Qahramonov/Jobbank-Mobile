@@ -112,7 +112,11 @@ class _MapPickerViewState extends State<_MapPickerView> {
   @override
   void initState() {
     super.initState();
-    _searchFocus.addListener(() => setState(() {}));
+    _searchFocus.addListener(() {
+      if (mounted) {
+        context.read<MapPickerBloc>().add(MapPickerSearchFocusChanged(_searchFocus.hasFocus));
+      }
+    });
     // Xarita yo'q bo'lsa — boshlang'ich nuqta manzili darhol aniqlanadi.
     if (!MapSupport.canRenderMap) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -139,12 +143,15 @@ class _MapPickerViewState extends State<_MapPickerView> {
   void _select(AddressSuggestion item) {
     _search.text = item.title;
     FocusScope.of(context).unfocus();
-    context.read<MapPickerBloc>().add(MapPickerSuggestionSelected(item));
+    context.read<MapPickerBloc>()
+      ..add(MapPickerSearchTextChanged(item.title))
+      ..add(MapPickerSuggestionSelected(item));
   }
 
   void _clearSearch() {
     _search.clear();
     context.read<MapPickerBloc>()
+      ..add(const MapPickerSearchTextChanged(''))
       ..add(const MapPickerQueryChanged(''))
       ..add(const MapPickerSearchClosed());
     _searchFocus.requestFocus();
@@ -184,7 +191,7 @@ class _MapPickerViewState extends State<_MapPickerView> {
       builder: (context, state) {
         final showPanel = state.searchStatus == AddressSearchStatus.results ||
             state.searchStatus == AddressSearchStatus.empty;
-        final focused = _searchFocus.hasFocus;
+        final focused = state.searchFocused;
         return Scaffold(
           resizeToAvoidBottomInset: false,
           body: Stack(
@@ -231,10 +238,9 @@ class _MapPickerViewState extends State<_MapPickerView> {
                                 focusNode: _searchFocus,
                                 textInputAction: TextInputAction.search,
                                 onSubmitted: _submitSearch,
-                                onChanged: (v) {
-                                  setState(() {});
-                                  context.read<MapPickerBloc>().add(MapPickerQueryChanged(v));
-                                },
+                                onChanged: (v) => context.read<MapPickerBloc>()
+                                  ..add(MapPickerSearchTextChanged(v))
+                                  ..add(MapPickerQueryChanged(v)),
                                 style: TextStyle(fontSize: 16, color: colors.textPrimary),
                                 decoration: InputDecoration(
                                   isCollapsed: true,
@@ -254,7 +260,7 @@ class _MapPickerViewState extends State<_MapPickerView> {
                                 height: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            else if (_search.text.isNotEmpty && focused)
+                            else if (state.searchText.isNotEmpty && focused)
                               GestureDetector(
                                 onTap: _clearSearch,
                                 child: Container(

@@ -12,10 +12,23 @@ class ServiceGallery extends StatefulWidget {
 }
 
 class _ServiceGalleryState extends State<ServiceGallery> {
-  int _index = 0;
+  /// Ko'rinib turgan rasm.
+  final _indexCubit = IndexCubit();
+  int get _index => _indexCubit.state;
 
   @override
-  Widget build(BuildContext context) {
+  void dispose() {
+    _indexCubit.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocBuilder<IndexCubit, int>(
+        bloc: _indexCubit,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     const white = AppColors.cFFFFFF;
     final service = widget.service;
     final photos = service.gallery;
@@ -33,7 +46,7 @@ class _ServiceGalleryState extends State<ServiceGallery> {
         children: [
           PageView.builder(
             itemCount: photos.length,
-            onPageChanged: (i) => setState(() => _index = i),
+            onPageChanged: _indexCubit.set,
             itemBuilder: (_, i) => GestureDetector(
               onTap: () => _open(context, photos),
               child: AppPhoto(photos[i]),

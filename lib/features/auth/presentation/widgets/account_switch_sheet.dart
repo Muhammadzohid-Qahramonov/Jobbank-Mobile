@@ -7,7 +7,7 @@ import '../../../../src.dart';
 /// ro'yxatdan olib tashlanadi.
 abstract final class AccountSwitchSheet {
   static Future<void> show(BuildContext context, {required UserEntity current}) {
-    return showModalBottomSheet<void>(
+    return showGlassSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -57,28 +57,28 @@ class _OtherAccounts extends StatefulWidget {
 }
 
 class _OtherAccountsState extends State<_OtherAccounts> {
-  final SavedAccountsStore _store = sl<SavedAccountsStore>();
-  List<SavedAccount> _accounts = const [];
+  late final _cubit = SavedAccountsCubit(
+    sl<SavedAccountsStore>(),
+    currentId: widget.currentId,
+  )..load();
+
+  List<SavedAccount> get _accounts => _cubit.state;
+
+  Future<void> _remove(SavedAccount account) => _cubit.remove(account);
 
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final all = await _store.all();
-    if (!mounted) return;
-    setState(() => _accounts = [for (final a in all) if (a.id != widget.currentId) a]);
-  }
-
-  Future<void> _remove(SavedAccount account) async {
-    setState(() => _accounts = [for (final a in _accounts) if (a.id != account.id) a]);
-    await _store.remove(account.id);
+  void dispose() {
+    _cubit.close();
+    super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<SavedAccountsCubit, List<SavedAccount>>(
+        bloc: _cubit,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final c = context.color;
     return Column(
       mainAxisSize: MainAxisSize.min,

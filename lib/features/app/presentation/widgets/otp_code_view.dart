@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 
 import '../../../../src.dart';
@@ -48,42 +46,19 @@ class OtpCodeView extends StatefulWidget {
 }
 
 class _OtpCodeViewState extends State<OtpCodeView> {
-  static const int _cooldownSeconds = 60;
-
   final _controller = TextEditingController();
   final _focus = FocusNode();
-  Timer? _timer;
-  int _secondsLeft = _cooldownSeconds;
 
-  @override
-  void initState() {
-    super.initState();
-    _runTimer();
-  }
+  /// Kiritilgan kod va "Qayta yuborish" taymeri.
+  final _otp = OtpCubit();
+  int get _secondsLeft => _otp.state.secondsLeft;
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _otp.close();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
-  }
-
-  /// setState ichida chaqirmasdan ham ishlaydi (initState uchun).
-  void _runTimer() {
-    _timer?.cancel();
-    _secondsLeft = _cooldownSeconds;
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        if (_secondsLeft <= 1) {
-          _secondsLeft = 0;
-          timer.cancel();
-        } else {
-          _secondsLeft--;
-        }
-      });
-    });
   }
 
   void _submit() {
@@ -94,7 +69,12 @@ class _OtpCodeViewState extends State<OtpCodeView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<OtpCubit, OtpState>(
+        bloc: _otp,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final s = context.s;
     final c = context.color;
     final gap = widget.header == null ? 16.0 : 11.0;
@@ -138,7 +118,7 @@ class _OtpCodeViewState extends State<OtpCodeView> {
         FieldLabel(label: s.enterCode, requiredMark: true),
         const SizedBox(height: 8),
         _CodeBox(length: widget.length, controller: _controller, focusNode: _focus, onChanged: (value) {
-          setState(() {});
+          _otp.codeChanged(value);
           if (value.length == widget.length) _submit();
         }, onSubmitted: _submit),
         SizedBox(height: gap),
@@ -154,7 +134,7 @@ class _OtpCodeViewState extends State<OtpCodeView> {
               onTap: _secondsLeft == 0 && !widget.loading
                   ? () {
                       widget.onResend!();
-                      setState(_runTimer);
+                      _otp.startCooldown();
                     }
                   : null,
               child: Text(

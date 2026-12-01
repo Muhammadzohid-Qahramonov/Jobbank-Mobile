@@ -38,9 +38,11 @@ class _PushListenerState extends State<PushListener> {
 
   static String _type(Map<String, dynamic> data) => jsonString(data['type'] ?? data['kind']);
 
-  /// Bildirishnomalar, buyurtmalar va suhbatlar serverdan yangilanadi.
+  /// Buyurtmalar va suhbatlar serverdan yangilanadi. Bildirishnomalar
+  /// so'ralmaydi — 🔔 soni push'ning `notification_id` si bo'yicha
+  /// ([NotificationPushed] / [NotificationRead]), ro'yxat esa sahifa
+  /// ochilganda yangilanadi.
   void _refresh(String type) {
-    context.read<NotificationsBloc>().add(const NotificationsStarted());
     if (type == 'chat_message') {
       context.read<ChatsBloc>().add(const ChatsStarted());
     } else if (type != 'promo' && type != 'system' && type != 'service_available') {
@@ -51,6 +53,8 @@ class _PushListenerState extends State<PushListener> {
   void _onForeground(PushMessage message) {
     if (!mounted) return;
     final type = _type(message.data);
+    final id = jsonIntOrNull(message.data['notification_id']);
+    if (id != null) context.read<NotificationsBloc>().add(NotificationPushed(id));
     _refresh(type);
     final number = jsonStringOrNull(message.data['order_number']);
     if (type == 'chat_message' && number != null && number == PushService.activeChat) return;

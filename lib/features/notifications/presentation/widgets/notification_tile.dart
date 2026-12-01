@@ -10,9 +10,6 @@ class NotificationTile extends StatefulWidget {
 }
 
 class _NotificationTileState extends State<NotificationTile> {
-  /// "Baholash" bildirishnomasidagi tanlangan yulduzlar.
-  int _stars = 0;
-
   NotificationEntity get item => widget.item;
 
   (String, Color) _visualOf(BuildContext context) {
@@ -56,10 +53,10 @@ class _NotificationTileState extends State<NotificationTile> {
     return s.dayMonth(t);
   }
 
-  void _rate() {
+  void _rate(int stars) {
     final number = item.orderNumber;
     if (number == null) return;
-    context.push(AppRoutes.rateOrderPath(number), extra: _stars == 0 ? null : _stars);
+    context.push(AppRoutes.rateOrderPath(number), extra: stars == 0 ? null : stars);
   }
 
   /// Bekor qilingan buyurtma kategoriyasidagi boshqa mutaxassislar.
@@ -86,25 +83,7 @@ class _NotificationTileState extends State<NotificationTile> {
 
     final extras = <Widget>[];
     if (item.kind == AppNotificationKind.rateRequest) {
-      extras.add(Row(
-        children: [
-          OrderRatingStars(
-            value: _stars,
-            size: 22,
-            spacing: 4,
-            onChanged: (v) => setState(() => _stars = v),
-          ),
-          const Spacer(),
-          AppButton(
-            label: context.s.rate,
-            variant: AppButtonVariant.warningSolid,
-            height: 36,
-            radius: 10,
-            fontSize: 13,
-            onPressed: _rate,
-          ),
-        ],
-      ));
+      extras.add(_RateRow(onRate: _rate));
     } else if (item.kind == AppNotificationKind.orderCancelled && item.canceledBy != 'client') {
       // Mijozning o'zi bekor qilgan bo'lsa "boshqa usta topish" taklif qilinmaydi.
       // Dizayn 1.5: "🔍 Boshqa mutaxassis topish" tugmasi.
@@ -325,6 +304,42 @@ class NotificationButton extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// "Baholash" bildirishnomasi: yulduzlar + "Baholash" tugmasi (tanlangan
+/// yulduzlar baholash sahifasiga uzatiladi).
+class _RateRow extends StatelessWidget {
+  final ValueChanged<int> onRate;
+
+  const _RateRow({required this.onRate});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => RatingStarsCubit(),
+      child: BlocBuilder<RatingStarsCubit, int>(
+        builder: (context, stars) => Row(
+          children: [
+            OrderRatingStars(
+              value: stars,
+              size: 22,
+              spacing: 4,
+              onChanged: context.read<RatingStarsCubit>().set,
+            ),
+            const Spacer(),
+            AppButton(
+              label: context.s.rate,
+              variant: AppButtonVariant.warningSolid,
+              height: 36,
+              radius: 10,
+              fontSize: 13,
+              onPressed: () => onRate(stars),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

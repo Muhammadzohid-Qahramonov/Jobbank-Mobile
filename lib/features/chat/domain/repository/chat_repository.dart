@@ -18,4 +18,7 @@ abstract interface class ChatRepository {
 
   /// Suhbatlar ro'yxati o'zgarganda signal (real vaqt).
   Stream<void> watchThreads();
+
+  /// Usta suhbatni o'qidi — oxirgi o'qilgan xabar ID si (real vaqt).
+  Stream<int> watchReads(String orderNumber);
 }

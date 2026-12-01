@@ -424,34 +424,45 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _ServicesTab extends StatefulWidget {
+class _ServicesTab extends StatelessWidget {
   final List<ServiceEntity> services;
 
   const _ServicesTab({required this.services});
 
   @override
-  State<_ServicesTab> createState() => _ServicesTabState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ServiceFilterCubit(),
+      child: BlocBuilder<ServiceFilterCubit, ServiceFilter>(
+        builder: (context, filter) => _ServicesTabView(all: services, filter: filter),
+      ),
+    );
+  }
 }
 
-class _ServicesTabState extends State<_ServicesTab> {
-  ServiceFilter _filter = ServiceFilter.empty;
+class _ServicesTabView extends StatelessWidget {
+  final List<ServiceEntity> all;
+  final ServiceFilter filter;
 
-  Future<void> _openFilter() async {
+  const _ServicesTabView({required this.all, required this.filter});
+
+  Future<void> _openFilter(BuildContext context) async {
+    final cubit = context.read<ServiceFilterCubit>();
     final result = await ServicesFilterSheet.show(
       context,
       categories: const [],
-      initial: _filter,
+      initial: filter,
       title: context.s.filterServicesTitle,
       showSearch: true,
-      localCount: (f) => widget.services.where(f.matches).length,
+      localCount: (f) => all.where(f.matches).length,
     );
-    if (result != null && mounted) setState(() => _filter = result);
+    if (result != null && !cubit.isClosed) cubit.set(result);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.color;
-    final services = widget.services.where(_filter.matches).toList();
+    final services = all.where(filter.matches).toList();
     return Builder(
       builder: (context) => LayoutBuilder(
         builder: (context, constraints) => CustomScrollView(
@@ -471,7 +482,7 @@ class _ServicesTabState extends State<_ServicesTab> {
                     ),
                     const Spacer(),
                     GestureDetector(
-                      onTap: _openFilter,
+                      onTap: () => _openFilter(context),
                       behavior: HitTestBehavior.opaque,
                       child: Row(
                         children: [
@@ -484,7 +495,7 @@ class _ServicesTabState extends State<_ServicesTab> {
                             clipBehavior: Clip.none,
                             children: [
                               AppSvgIcon(context.appSvgs.filter, size: 16, color: c.primary),
-                              if (_filter.isNotEmpty)
+                              if (filter.isNotEmpty)
                                 Positioned(
                                   right: -3,
                                   top: -3,

@@ -62,6 +62,8 @@ class _ContactViewState extends State<_ContactView> {
     final urls = sl<UrlLauncherService>();
 
     return Scaffold(
+      // Liquid Glass: kontent shisha panel ortidan o'tadi.
+      extendBodyBehindAppBar: true,
       appBar: JobbankAppBar(title: s.contact),
       body: BlocConsumer<ContactBloc, ContactState>(
         listener: (context, state) {
@@ -76,7 +78,7 @@ class _ContactViewState extends State<_ContactView> {
         },
         builder: (context, state) {
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(16, 16 + JobbankAppBar.topInset(context), 16, 16),
             children: [
               Text(
                 s.contactSubtitle,

@@ -38,7 +38,9 @@ class _PressableState extends State<Pressable> {
   static const Duration _pressDelay = Duration(milliseconds: 60);
   static const Duration _minPress = Duration(milliseconds: 90);
 
-  bool _down = false;
+  /// Bosilish effekti ko'rinib turibdi.
+  final _pressed = PressCubit();
+  bool get _down => _pressed.state;
   Offset? _start;
   DateTime? _downAt;
   Timer? _delay;
@@ -46,7 +48,7 @@ class _PressableState extends State<Pressable> {
 
   void _show() {
     _downAt = DateTime.now();
-    if (!_down && mounted) setState(() => _down = true);
+    if (mounted) _pressed.set(true);
   }
 
   void _press(PointerDownEvent event) {
@@ -63,7 +65,7 @@ class _PressableState extends State<Pressable> {
     if (held < _minPress) await Future<void>.delayed(_minPress - held);
     // Shu orada yana bosilgan bo'lsa — o'sha bosish boshqaradi.
     if (!mounted || seq != _seq) return;
-    setState(() => _down = false);
+    _pressed.set(false);
   }
 
   void _up(PointerUpEvent event) {
@@ -92,28 +94,36 @@ class _PressableState extends State<Pressable> {
     super.didUpdateWidget(oldWidget);
     if (!widget.enabled) {
       _delay?.cancel();
-      _down = false;
+      _pressed.set(false);
     }
   }
 
   @override
   void dispose() {
     _delay?.cancel();
+    _pressed.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
+    return BlocBuilder<PressCubit, bool>(
+      bloc: _pressed,
+      builder: (context, down) => _build(down),
+    );
+  }
+
+  Widget _build(bool down) {
     return Listener(
       onPointerDown: _press,
       onPointerMove: _move,
       onPointerUp: _up,
       onPointerCancel: (_) => _cancel(),
       child: AnimatedScale(
-        scale: _down ? widget.scale : 1,
-        duration: _down ? const Duration(milliseconds: 90) : const Duration(milliseconds: 180),
-        curve: _down ? Curves.easeOut : Curves.easeOutBack,
+        scale: down ? widget.scale : 1,
+        duration: down ? const Duration(milliseconds: 90) : const Duration(milliseconds: 180),
+        curve: down ? Curves.easeOut : Curves.easeOutBack,
         child: widget.child,
       ),
     );

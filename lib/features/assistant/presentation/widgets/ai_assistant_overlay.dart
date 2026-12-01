@@ -34,17 +34,26 @@ class _AiAssistantOverlayState extends State<AiAssistantOverlay> {
   static const double _targetBottomGap = 18;
   static const double _hitRadius = 58;
 
+  /// Sudrash holati va tugma joyi.
+  final _drag = AssistantDragCubit();
+
   /// Tugma joyi ekran o'lchamiga nisbatan (0..1) saqlanadi — burilish
   /// (orientation) yoki klaviatura ochilganda ham joyida qoladi.
   /// `null` — standart joy (o'ng tomonda, pastki menyudan yuqoriroq).
-  Offset? _relative;
+  Offset? get _relative => _drag.state.relative;
 
-  bool _dragging = false;
-  bool _overTarget = false;
-  Offset _grabOffset = Offset.zero;
+  bool get _dragging => _drag.state.dragging;
+  bool get _overTarget => _drag.state.overTarget;
+  Offset get _grabOffset => _drag.state.grabOffset;
 
   /// Sudrash paytidagi aniq joy (piksel).
-  Offset _dragPosition = Offset.zero;
+  Offset get _dragPosition => _drag.state.dragPosition;
+
+  @override
+  void dispose() {
+    _drag.close();
+    super.dispose();
+  }
 
   EdgeInsets _safe(BuildContext context) => MediaQuery.paddingOf(context);
 
@@ -83,12 +92,7 @@ class _AiAssistantOverlayState extends State<AiAssistantOverlay> {
 
   void _onPanStart(DragStartDetails d, Size area, EdgeInsets safe) {
     HapticFeedback.mediumImpact();
-    setState(() {
-      _dragging = true;
-      _overTarget = false;
-      _grabOffset = d.localPosition;
-      _dragPosition = _positionOf(area, safe);
-    });
+    _drag.start(grabOffset: d.localPosition, position: _positionOf(area, safe));
   }
 
   void _onPanUpdate(DragUpdateDetails d, Size area, EdgeInsets safe) {
@@ -99,10 +103,7 @@ class _AiAssistantOverlayState extends State<AiAssistantOverlay> {
     final center = next + const Offset(_w / 2, _h / 2);
     final over = (center - _targetCenter(area, safe)).distance < _hitRadius;
     if (over && !_overTarget) HapticFeedback.selectionClick();
-    setState(() {
-      _dragPosition = next;
-      _overTarget = over;
-    });
+    _drag.move(position: next, overTarget: over);
   }
 
   void _onPanEnd(DragEndDetails d, Size area, EdgeInsets safe) {
@@ -115,11 +116,7 @@ class _AiAssistantOverlayState extends State<AiAssistantOverlay> {
           .read<AssistantVisibilityBloc>()
           .add(const AssistantVisibilityChanged(false));
       AppToast.info(context, context.s.aiHidden);
-      setState(() {
-        _dragging = false;
-        _overTarget = false;
-        _relative = null; // qayta yoqilganda standart joyda chiqadi
-      });
+      _drag.hidden(); // qayta yoqilganda standart joyda chiqadi
       return;
     }
     // WhatsApp kabi: eng yaqin chetga yopishadi; tez otilsa — o'sha tomonga.
@@ -131,22 +128,21 @@ class _AiAssistantOverlayState extends State<AiAssistantOverlay> {
     // Vertikal otishni biroz davom ettiramiz (0.12 s inersiya).
     final y = (_dragPosition.dy + vy * 0.12).clamp(b.top, b.bottom);
     final snapped = Offset(toRight ? b.right : b.left, y);
-    setState(() {
-      _dragging = false;
-      _relative = Offset(snapped.dx / area.width, snapped.dy / area.height);
-    });
+    _drag.drop(Offset(snapped.dx / area.width, snapped.dy / area.height));
   }
 
   void _onPanCancel() {
     if (!_dragging) return;
-    setState(() {
-      _dragging = false;
-      _overTarget = false;
-    });
+    _drag.cancel();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<AssistantDragCubit, AssistantDragState>(
+        bloc: _drag,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     return BlocBuilder<AssistantVisibilityBloc, AssistantVisibilityState>(
       builder: (context, visibility) {
         if (!widget.enabled || !visibility.loaded || !visibility.visible) {
