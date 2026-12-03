@@ -58,18 +58,52 @@ class _PushListenerState extends State<PushListener> {
     _refresh(type);
     final number = jsonStringOrNull(message.data['order_number']);
     if (type == 'chat_message' && number != null && number == PushService.activeChat) return;
-    final title = (message.title ?? '').trim();
+    final data = message.data;
+    var title = (message.title ?? '').trim();
     final body = (message.body ?? '').trim();
     if (title.isEmpty && body.isEmpty) return;
-    // Toast navigator ichidagi kontekstni talab qiladi.
-    final toastContext = rootNavigatorKey.currentContext;
-    if (toastContext == null) return;
-    AppToast.info(
-      toastContext,
-      body.isEmpty ? title : body,
-      title: body.isEmpty || title.isEmpty ? null : title,
+    // Banner navigator ichidagi kontekstdan (mavzu, til) chiziladi.
+    final bannerContext = rootNavigatorKey.currentContext;
+    if (bannerContext == null) return;
+
+    final isChat = type == 'chat_message';
+    String? image = _url(data['sender_avatar'] ?? data['image'] ?? data['master_avatar']);
+    String? initials;
+    if (isChat) {
+      // Kimdan: push'dagi ism, bo'lmasa suhbatlar ro'yxatidagi usta.
+      final thread = number == null ? null : context.read<ChatsBloc>().state.threadOf(number);
+      final sender = jsonStringOrNull(data['sender_name'])?.trim() ?? thread?.masterName ?? '';
+      if (sender.isNotEmpty) title = sender;
+      image ??= thread?.masterAvatar;
+      initials = _initials(sender.isNotEmpty ? sender : title);
+    }
+
+    PushBanner.show(
+      bannerContext,
+      title: title.isEmpty ? (isChat ? bannerContext.s.newMessage : '') : title,
+      body: body,
+      kind: NotificationModel.kindOf(type),
+      isChat: isChat,
+      imageUrl: image,
+      initials: initials,
+      // Bosilganda — push bosilgandek: o'qilgan qilinadi va sahifa ochiladi.
+      onTap: () => _onOpened(data),
     );
   }
+
+  static String? _url(dynamic value) {
+    final raw = jsonStringOrNull(value)?.trim();
+    return raw == null || raw.isEmpty ? null : ApiConst.imageUrl(raw);
+  }
+
+  /// "Akmal Karimov" → "AK".
+  static String _initials(String name) => name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((e) => e.isNotEmpty)
+      .take(2)
+      .map((e) => e[0].toUpperCase())
+      .join();
 
   Future<void> _onOpened(Map<String, dynamic> data) async {
     if (!mounted) return;
@@ -86,15 +120,21 @@ class _PushListenerState extends State<PushListener> {
       router.push(AppRoutes.chatPath(number));
       return;
     }
-    if (type == 'service_available') {
-      final serviceId = jsonIntOrNull(data['service_id']);
-      if (serviceId == null) return;
+    final location = NotificationLinks.fromPush(data);
+    if (location != null) {
+      router.push(location);
+      return;
+    }
+    // Xizmatga bog'liq push (`service_available`, xizmatli `promo`) —
+    // xizmat sahifasi.
+    final serviceId = jsonIntOrNull(data['service_id']);
+    if (serviceId != null) {
       final result = await sl<GetServiceUseCase>()(serviceId);
       result.fold((_) {}, (service) => router.push(AppRoutes.serviceDetail, extra: service));
       return;
     }
-    final location = NotificationLinks.fromPush(data);
-    if (location != null) router.push(location);
+    // Boshqa sahifasi yo'q push (`system`, oddiy `promo`) — bildirishnomalar.
+    router.push(AppRoutes.notifications);
   }
 
   /// Ilova yopiq holatdan ochilganda splash tugashini kutamiz.

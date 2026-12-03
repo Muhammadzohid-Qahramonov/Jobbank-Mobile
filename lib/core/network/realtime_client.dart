@@ -30,6 +30,10 @@ class RealtimeClient {
   PusherChannelsClient? _client;
   int _listeners = 0;
 
+  /// Ketma-ket ulanish xatolari — qayta urinish oralig'i shunga qarab o'sadi.
+  int _failures = 0;
+  StreamSubscription<void>? _connectedSub;
+
   /// Ochiq kanallar (nomi bo'yicha).
   final Map<String, _SharedChannel> _channels = {};
 
@@ -145,13 +149,20 @@ class RealtimeClient {
     client = PusherChannelsClient.websocket(
       options: options,
       connectionErrorHandler: (exception, trace, refresh) {
-        // Internet yo'qolsa — 3 soniyadan keyin qayta urinadi.
-        Future<void>.delayed(const Duration(seconds: 3), () {
+        // Internet yo'qolsa — qayta urinadi: 3, 6, 12, 24 s ... ko'pi bilan
+        // 60 s. Doimiy 3 soniyalik urinish (ulanib bo'lmayotgan paytda)
+        // radio va protsessorni tinimsiz ishlatib, telefonni qizdirardi.
+        final delay = 3 << (_failures < 5 ? _failures : 5);
+        final seconds = delay > 60 ? 60 : delay;
+        _failures++;
+        Future<void>.delayed(Duration(seconds: seconds), () {
           if (identical(_client, client)) refresh();
         });
       },
     );
     _client = client;
+    // Ulandi — keyingi uzilishda yana 3 soniyadan boshlanadi.
+    _connectedSub = client.onConnectionEstablished.listen((_) => _failures = 0);
     unawaited(client.connect());
     return client;
   }
@@ -164,6 +175,9 @@ class RealtimeClient {
       unawaited(channel.close());
     }
     _channels.clear();
+    unawaited(_connectedSub?.cancel());
+    _connectedSub = null;
+    _failures = 0;
     _client?.dispose();
     _client = null;
   }

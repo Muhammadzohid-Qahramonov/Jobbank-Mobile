@@ -10,4 +10,7 @@ abstract interface class NotificationsRepository {
 
   /// Bittasini o'qilgan deb belgilash.
   Future<Either<Failure, Unit>> markRead(int id);
+
+  /// Real vaqt: yangi / yangilangan bildirishnoma (ulanish bo'lmasa — bo'sh oqim).
+  Stream<({NotificationEntity item, int? unreadCount})> watch();
 }

@@ -352,6 +352,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i529.NotificationsRemoteDataSourceImpl(
         gh<_i503.Dio>(),
         gh<_i503.AuthTokenStore>(),
+        gh<_i503.RealtimeClient>(),
       ),
     );
     gh.lazySingleton<_i503.AuthRepository>(
@@ -576,6 +577,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i503.NotificationsRepository>(),
       ),
     );
+    gh.lazySingleton<_i807.WatchNotificationsUseCase>(
+      () => _i807.WatchNotificationsUseCase(gh<_i503.NotificationsRepository>()),
+    );
     gh.lazySingleton<_i807.MarkNotificationReadUseCase>(
       () => _i807.MarkNotificationReadUseCase(
         gh<_i503.NotificationsRepository>(),
@@ -689,6 +693,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i503.GetNotificationsUseCase>(),
         gh<_i503.MarkNotificationsReadUseCase>(),
         gh<_i503.MarkNotificationReadUseCase>(),
+        gh<_i503.WatchNotificationsUseCase>(),
       ),
     );
     gh.factory<_i784.ProviderSearchBloc>(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../../src.dart';
 
 part 'notifications_event.dart';
@@ -8,6 +10,10 @@ part 'notifications_state.dart';
 /// Ro'yxat `GET /user/notifications` dan: sessiya aniqlanganda (main.dart),
 /// sahifa ochilganda va pull-to-refresh da. Mehmonda — bo'sh.
 ///
+/// Real vaqt (`private-user.{id}`): `notification.created` — ro'yxat
+/// boshiga qo'shiladi, `notification.updated` — o'rnida yangilanadi
+/// (masalan baho berilgach "✓ Baholandi"); 🔔 soni server bo'yicha.
+///
 /// Push kelganda so'rov yuborilmaydi: `notification_id` ro'yxatda bo'lmasa,
 /// 🔔 dagi son 1 ga oshadi ([NotificationPushed]). Sahifa ochilganda
 /// bor ro'yxat darhol ko'rinadi va shu zahoti serverdan yangisi olinadi —
@@ -17,13 +23,21 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   final GetNotificationsUseCase _get;
   final MarkNotificationsReadUseCase _markAll;
   final MarkNotificationReadUseCase _markOne;
+  final WatchNotificationsUseCase _watch;
+
+  StreamSubscription<void>? _live;
+  int _liveGen = 0;
 
   /// Push orqali kelgan, ro'yxatda hali yo'q bildirishnomalar (ID → qachon
   /// keldi). 🔔 soniga qo'shilgan — takroriy push ikki marta sanalmaydi.
   final Map<int, DateTime> _pushed = {};
 
-  NotificationsBloc(this._get, this._markAll, this._markOne)
+  NotificationsBloc(this._get, this._markAll, this._markOne, this._watch)
       : super(const NotificationsState()) {
+    on<_NotificationLive>(_onLive);
+    on<_NotificationsLiveEnded>((event, emit) {
+      if (event.gen == _liveGen) _live = null;
+    });
     on<NotificationsStarted>(_onStarted);
     on<NotificationsAllRead>(_onAllRead);
     on<NotificationRead>(_onRead);
@@ -34,6 +48,12 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     NotificationsStarted event,
     Emitter<NotificationsState> emit,
   ) async {
+    if (event.session) {
+      await _live?.cancel();
+      _live = null;
+      _pushed.clear();
+    }
+    _live ??= _subscribe();
     if (state.status == RequestStatus.loading) return;
     final startedAt = DateTime.now();
     // Bor ro'yxat ko'rinib turadi (skelet faqat ro'yxat bo'sh bo'lsa).
@@ -53,6 +73,47 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
         ));
       },
     );
+  }
+
+  StreamSubscription<void> _subscribe() {
+    final gen = ++_liveGen;
+    return _watch().listen(
+      (e) {
+        if (!isClosed) add(_NotificationLive(e.item, e.unreadCount));
+      },
+      onError: (_) {},
+      onDone: () {
+        if (!isClosed) add(_NotificationsLiveEnded(gen));
+      },
+    );
+  }
+
+  /// Yangi — ro'yxat boshiga, bor bo'lsa — o'rnida yangilanadi.
+  void _onLive(_NotificationLive event, Emitter<NotificationsState> emit) {
+    final item = event.item;
+    final index = state.items.indexWhere((n) => n.id == item.id);
+    final items = index < 0
+        ? [item, ...state.items]
+        : (List.of(state.items)..[index] = item);
+    // Push bilan oldin sanalgan bo'lsa — endi ro'yxatda, qayta sanalmaydi.
+    final wasPushed = _pushed.remove(item.id) != null;
+    final int unread;
+    if (event.unreadCount != null) {
+      unread = event.unreadCount! + _pushed.length;
+    } else if (index < 0) {
+      unread = state.unreadCount + (item.isRead || wasPushed ? 0 : 1);
+    } else {
+      final before = state.items[index].isRead;
+      unread = (state.unreadCount + (before == item.isRead ? 0 : (item.isRead ? -1 : 1)))
+          .clamp(0, 1 << 30);
+    }
+    emit(state.copyWith(status: state.status, items: items, unread: unread));
+  }
+
+  @override
+  Future<void> close() async {
+    await _live?.cancel();
+    return super.close();
   }
 
   /// Push keldi: `id` li bildirishnoma ro'yxatda bo'lmasa — 🔔 soni +1

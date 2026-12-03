@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'src.dart';
 
@@ -8,6 +10,8 @@ Future<void> main() async {
   await Hive.initFlutter();
   // Push (FCM) — config bo'lmasa ham ilova ishlayveradi.
   await PushService.initializeFirebase();
+  // FCM token konsolga — ilova ochilishini kutdirmaydi.
+  unawaited(PushService.fetchToken());
   await configureDependencies();
   // Liquid Glass tab bar shaderlari — bar birinchi kadrdayoq tayyor.
   await JobbankBottomNav.precache();
@@ -108,9 +112,16 @@ class MainApp extends StatelessWidget {
                           context.read<MyOrdersBloc>().add(const MyOrdersRefreshed());
                           context.read<FavoritesBloc>().add(const FavoritesStarted());
                           context.read<AddressesBloc>().add(const AddressesStarted());
-                          context.read<NotificationsBloc>().add(const NotificationsStarted());
+                          context.read<NotificationsBloc>().add(const NotificationsStarted(session: true));
                           context.read<ChatsBloc>().add(const ChatsStarted(session: true));
                         },
+                      ),
+                      // Til o'zgardi — push matnlari shu tilda kelishi uchun
+                      // token yangi `lang` bilan serverga qayta yuboriladi.
+                      BlocListener<LanguageBloc, LanguageState>(
+                        listenWhen: (previous, current) =>
+                            previous.languageCode != current.languageCode,
+                        listener: (_, _) => sl<PushService>().languageChanged(),
                       ),
                       // ♡ so'rovi xato bo'ldi — holat qaytarilgan, xabar.
                       BlocListener<FavoritesBloc, FavoritesState>(
@@ -124,7 +135,8 @@ class MainApp extends StatelessWidget {
                     child: PushListener(
                       child: AppLocaleScope(
                         lang: lang,
-                        child: child ?? const SizedBox.shrink(),
+                        // Matn maydonidan tashqariga bosilsa — klaviatura yopiladi.
+                        child: KeyboardDismisser(child: child ?? const SizedBox.shrink()),
                       ),
                     ),
                   ),

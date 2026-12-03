@@ -63,3 +63,6 @@ android/key.properties
 _backup*/
 *.tar.gz
 *.tgz
+
+# Firebase CLI logi
+firebase-debug.log

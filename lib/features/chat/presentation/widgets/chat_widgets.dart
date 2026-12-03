@@ -84,10 +84,29 @@ class ChatAvatar extends StatelessWidget {
   final String initials;
   final double size;
 
-  const ChatAvatar({super.key, required this.initials, this.size = 52});
+  /// Usta rasmi (bo'lmasa yoki yuklanmasa — bosh harflar).
+  final String? imageUrl;
+
+  const ChatAvatar({super.key, required this.initials, this.size = 52, this.imageUrl});
 
   @override
   Widget build(BuildContext context) {
+    final url = imageUrl;
+    if (url == null || url.isEmpty) return _initials(context);
+    return ClipOval(
+      child: CachedNetworkImage(
+        imageUrl: url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        memCacheWidth: imageDecodeWidth(context, width: size, height: size),
+        placeholder: (context, _) => _initials(context),
+        errorWidget: (context, _, _) => _initials(context),
+      ),
+    );
+  }
+
+  Widget _initials(BuildContext context) {
     final c = context.color;
     return Container(
       width: size,

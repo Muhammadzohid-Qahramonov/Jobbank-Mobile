@@ -24,6 +24,16 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>sms</string>
+		<string>mailto</string>
+		<string>tg</string>
+		<string>https</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
@@ -32,6 +42,8 @@
 	<string>Buyurtma uchun manzilingizni xaritada aniqlash uchun joylashuvingiz kerak.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Chatga video yozib yuborish uchun mikrofon kerak.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Rasm va videolarni galereyaga saqlash uchun ruxsat kerak.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Profil rasmi va ish suratlarini galereyadan tanlash uchun ruxsat kerak.</string>
 	<key>UIApplicationSceneManifest</key>
@@ -58,7 +70,9 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>
-	<array/>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

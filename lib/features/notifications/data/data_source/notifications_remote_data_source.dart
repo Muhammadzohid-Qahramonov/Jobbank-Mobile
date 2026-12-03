@@ -3,6 +3,9 @@ import '../../../../src.dart';
 /// Bildirishnomalar sahifasi natijasi.
 typedef NotificationsResult = ({List<NotificationModel> items, int unreadCount});
 
+/// Real vaqt: yangi yoki yangilangan bildirishnoma va (bo'lsa) o'qilmaganlar soni.
+typedef NotificationLiveEvent = ({NotificationModel item, int? unreadCount});
+
 abstract interface class NotificationsRemoteDataSource {
   /// So'nggi bildirishnomalar (1-sahifa) va o'qilmaganlar soni.
   Future<NotificationsResult> getNotifications();
@@ -10,6 +13,9 @@ abstract interface class NotificationsRemoteDataSource {
   Future<void> markAllRead();
 
   Future<void> markRead(int id);
+
+  /// `private-user.{id}` → `notification.created` / `notification.updated`.
+  Stream<NotificationLiveEvent> watch();
 }
 
 /// Mijoz bildirishnomalari — mobil API (🔒):
@@ -23,8 +29,29 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
 
   final Dio _dio;
   final AuthTokenStore _tokens;
+  final RealtimeClient _realtime;
 
-  NotificationsRemoteDataSourceImpl(this._dio, this._tokens);
+  NotificationsRemoteDataSourceImpl(this._dio, this._tokens, this._realtime);
+
+  @override
+  Stream<NotificationLiveEvent> watch() async* {
+    if (!await _tokens.hasToken()) return;
+    int? me;
+    try {
+      me = jsonIntOrNull((await ProfileCache.user(_dio))['id']);
+    } catch (_) {}
+    if (me == null) return;
+    await for (final event in _realtime.privateEvents(
+      'private-user.$me',
+      const ['notification.created', 'notification.updated'],
+    )) {
+      // `{notification: {...}, unread_count}` yoki bildirishnomaning o'zi.
+      final payload = event.data;
+      final raw = payload['notification'] is Map ? jsonMap(payload['notification']) : payload;
+      if (jsonIntOrNull(raw['id']) == null) continue;
+      yield (item: _parse(raw), unreadCount: jsonIntOrNull(payload['unread_count']));
+    }
+  }
 
   @override
   Future<NotificationsResult> getNotifications() async {
@@ -63,13 +90,20 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
     });
   }
 
-  /// `{id, kind, order_id, title, body, is_read, created_at, data}`. Matn
-  /// serverdan `Accept-Language` bo'yicha bitta tilda keladi.
+  /// `{id, kind, order_id, title, body, is_read, created_at, data,
+  /// rating, action_done, order_status}`. Matn serverdan `Accept-Language`
+  /// bo'yicha bitta tilda keladi. Yangi maydonlar (6-bosqich) element
+  /// ildizida ham, `data` ichida ham qabul qilinadi.
   static NotificationModel _parse(Map<String, dynamic> json) {
     final kind = NotificationModel.kindOf(jsonString(json['kind']));
     final extra = jsonMap(json['data']);
     final master = jsonMap(extra['master']);
     final orderId = jsonIntOrNull(json['order_id'] ?? extra['order_id']);
+    String? url(dynamic value) {
+      final raw = jsonStringOrNull(value)?.trim();
+      return raw == null || raw.isEmpty ? null : ApiConst.imageUrl(raw);
+    }
+
     final title = jsonString(json['title']);
     final body = jsonString(json['body']);
     return NotificationModel(
@@ -98,10 +132,14 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
               rating: jsonDoubleOrNull(master['rating']) ?? 0,
               specialty: jsonString(master['specialty']),
               phone: jsonString(master['phone']),
+              avatar: url(master['avatar'] ?? extra['master_avatar']),
             ),
-      rating: jsonIntOrNull(extra['rating']),
+      rating: jsonIntOrNull(json['rating'] ?? extra['rating']),
       serviceId: jsonIntOrNull(extra['service_id']),
       canceledBy: jsonStringOrNull(extra['canceled_by']),
+      actionDone: jsonBool(json['action_done'] ?? extra['action_done']),
+      orderStatus: jsonStringOrNull(json['order_status'] ?? extra['order_status']),
+      image: url(extra['image'] ?? extra['service_image']),
     );
   }
 

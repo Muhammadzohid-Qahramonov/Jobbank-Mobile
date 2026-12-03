@@ -241,102 +241,106 @@ class _ChatViewState extends State<_ChatView> {
         child: SafeArea(
           top: false,
           minimum: const EdgeInsets.only(bottom: 14),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              12,
-              16,
-              MediaQuery.viewInsetsOf(context).bottom > 0 ? 12 : 16,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_media.isNotEmpty) ...[
-                  ChatMediaPreview(
-                    items: _media,
-                    onRemove: _draft.removeAt,
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                Row(
-                  children: [
-                    Opacity(
-                      opacity: _media.length >= kChatMediaLimit ? 0.4 : 1,
-                      child: Material(
-                        color: c.surfaceSecondary,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: _media.length >= kChatMediaLimit ? null : _pickMedia,
-                          child: SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Center(
-                              child: AppSvgIcon(
-                                context.appSvgs.attach,
-                                size: 22,
-                                color: c.textSecondary,
+          // Yozish paneli (rasm, yuborish tugmalari) matn maydonining bir
+          // qismi: bosilganda klaviatura yopilmaydi (KeyboardDismisser).
+          child: TextFieldTapRegion(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                12,
+                16,
+                MediaQuery.viewInsetsOf(context).bottom > 0 ? 12 : 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_media.isNotEmpty) ...[
+                    ChatMediaPreview(
+                      items: _media,
+                      onRemove: _draft.removeAt,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Row(
+                    children: [
+                      Opacity(
+                        opacity: _media.length >= kChatMediaLimit ? 0.4 : 1,
+                        child: Material(
+                          color: c.surfaceSecondary,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _media.length >= kChatMediaLimit ? null : _pickMedia,
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: AppSvgIcon(
+                                  context.appSvgs.attach,
+                                  size: 22,
+                                  color: c.textSecondary,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Container(
-                        height: 48,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: c.surfaceSecondary,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        alignment: Alignment.center,
-                        child: TextField(
-                          controller: _input,
-                          // Server: matn ≤ 2000 belgi.
-                          maxLength: 2000,
-                          buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
-                              null,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _send(),
-                          style: TextStyle(fontSize: 14, color: c.textPrimary),
-                          decoration: InputDecoration(
-                            isCollapsed: true,
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            hintText: _media.isEmpty ? s.chatInputHint : s.addCaptionHint,
-                            hintStyle: TextStyle(fontSize: 14, color: c.hint),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Material(
-                      color: c.primary,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: _send,
-                        child: SizedBox(
-                          width: 48,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Container(
                           height: 48,
-                          child: Center(
-                            child: AppSvgIcon(
-                              context.appSvgs.sendBold,
-                              size: 20,
-                              color: AppColors.cFFFFFF,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: c.surfaceSecondary,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          alignment: Alignment.center,
+                          child: TextField(
+                            controller: _input,
+                            // Server: matn ≤ 2000 belgi.
+                            maxLength: 2000,
+                            buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
+                                null,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _send(),
+                            style: TextStyle(fontSize: 14, color: c.textPrimary),
+                            decoration: InputDecoration(
+                              isCollapsed: true,
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              hintText: _media.isEmpty ? s.chatInputHint : s.addCaptionHint,
+                              hintStyle: TextStyle(fontSize: 14, color: c.hint),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 10),
+                      Material(
+                        color: c.primary,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _send,
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Center(
+                              child: AppSvgIcon(
+                                context.appSvgs.sendBold,
+                                size: 20,
+                                color: AppColors.cFFFFFF,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -451,7 +455,7 @@ class _ChatHeader extends StatelessWidget implements PreferredSizeWidget {
                         : () => context.push(AppRoutes.providerPath(t!.masterId!)),
                     child: Row(
                       children: [
-                        ChatAvatar(initials: t?.initials ?? '', size: 40),
+                        ChatAvatar(initials: t?.initials ?? '', size: 40, imageUrl: t?.masterAvatar),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(

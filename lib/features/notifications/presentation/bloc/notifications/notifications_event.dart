@@ -9,7 +9,34 @@ sealed class NotificationsEvent extends Equatable {
 
 /// Yuklash / yangilash.
 class NotificationsStarted extends NotificationsEvent {
-  const NotificationsStarted();
+  /// Kirish / chiqish / akkaunt almashdi — real vaqt obunasi qayta ochiladi.
+  final bool session;
+
+  const NotificationsStarted({this.session = false});
+
+  @override
+  List<Object?> get props => [session];
+}
+
+/// Real vaqtda yangi yoki yangilangan bildirishnoma keldi.
+class _NotificationLive extends NotificationsEvent {
+  final NotificationEntity item;
+  final int? unreadCount;
+
+  const _NotificationLive(this.item, this.unreadCount);
+
+  @override
+  List<Object?> get props => [item, unreadCount];
+}
+
+/// Real vaqt obunasi tugadi — keyingi [NotificationsStarted] qayta ochadi.
+class _NotificationsLiveEnded extends NotificationsEvent {
+  final int gen;
+
+  const _NotificationsLiveEnded(this.gen);
+
+  @override
+  List<Object?> get props => [gen];
 }
 
 /// Ilova ochiq paytda push keldi (`notification_id`).

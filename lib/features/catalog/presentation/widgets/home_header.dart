@@ -153,42 +153,50 @@ class _BellButton extends StatelessWidget {
     return BlocBuilder<NotificationsBloc, NotificationsState>(
       buildWhen: (a, b) => a.unreadCount != b.unreadCount,
       // Kattalashtirilgan: 44×44, ikonka 22 (bosish oson).
-      builder: (context, state) => _GlassPill(
-        width: 44,
-        height: 44,
-        onTap: () => context.push(AppRoutes.notifications),
-        child: Stack(
+      builder: (context, state) {
+        final count = state.unreadCount;
+        // Belgi shisha doiradan TASHQARIDA (doira ichini kesadi — ichida
+        // bo'lsa son ko'rinmay qolardi): doiraning o'ng yuqori chetida.
+        return Stack(
           clipBehavior: Clip.none,
           children: [
-            AppSvgIcon(context.appSvgs.notification, size: 22, color: c.textPrimary),
-            if (state.unreadCount > 0)
-              // Dizayn 1.1: 20×20 qizil belgi, oq 2px chegara, soni bilan.
+            _GlassPill(
+              width: 44,
+              height: 44,
+              onTap: () => context.push(AppRoutes.notifications),
+              child: AppSvgIcon(context.appSvgs.notification, size: 22, color: c.textPrimary),
+            ),
+            if (count > 0)
+              // Dizayn 1.1: qizil belgi, oq 2px chegara, soni bilan.
               Positioned(
-                left: 13,
-                top: -13,
-                child: Container(
-                  width: 20,
-                  height: 20,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c.danger,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.surface, width: 2),
-                  ),
-                  child: Text(
-                    state.unreadCount > 9 ? '9+' : '${state.unreadCount}',
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.cFFFFFF,
+                right: -5,
+                top: -5,
+                child: IgnorePointer(
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 20),
+                    height: 20,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.danger,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: c.surface, width: 2),
+                    ),
+                    child: Text(
+                      count > 99 ? '99+' : '$count',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.cFFFFFF,
+                      ),
                     ),
                   ),
                 ),
               ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

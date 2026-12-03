@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import YandexMapsMobile
+import firebase_messaging
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -17,6 +18,11 @@ import YandexMapsMobile
     }
     YMKMapKit.setLocale("uz_UZ")
     YMKMapKit.setApiKey(mapKitKey)
+    // Push: UIScene ilovada plaginlar didFinishLaunching'dan KEYIN ulanadi,
+    // Apple esa bildirishnoma delegatini shu metod tugashidan OLDIN talab
+    // qiladi. Busiz yopiq ilovani push bosib ochganda (getInitialMessage)
+    // va ochiq ilovada push kelganda hodisa yo'qolishi mumkin.
+    FLTFirebaseMessagingPlugin.configureNotificationCenterDelegate()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

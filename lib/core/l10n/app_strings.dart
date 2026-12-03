@@ -393,6 +393,8 @@ class AppStrings {
   String get ordersEmptyHint => tr('ordersEmptyHint');
   String get chooseService => tr('chooseService');
   String get rateTitle => tr('rateTitle');
+  String get newMessage => tr('pushNewMessage');
+  String get youRated => tr('youRated');
   String get rateHint => tr('rateHint');
   String get thanksForRating => tr('thanksForRating');
   String get submit => tr('submit');
@@ -446,7 +448,6 @@ class AppStrings {
   String get notifyMe => tr('notifyMe');
   String get notifyMeDone => tr('notifyMeDone');
   String servicesTotal(int count) => tr('servicesTotal', namedArgs: {'count': '$count'});
-  String unavailableCount(int count) => tr('unavailableCount', namedArgs: {'count': '$count'});
 
   // ==================== XIZMATLAR: FILTR VA SARALASH ====================
   String get filterHint => tr('filterHint');

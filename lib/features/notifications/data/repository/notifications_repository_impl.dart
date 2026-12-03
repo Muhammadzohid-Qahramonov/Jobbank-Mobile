@@ -26,4 +26,8 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
         await _remote.markRead(id);
         return unit;
       });
+
+  @override
+  Stream<({NotificationEntity item, int? unreadCount})> watch() =>
+      _remote.watch().map((e) => (item: e.item, unreadCount: e.unreadCount));
 }

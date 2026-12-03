@@ -350,31 +350,13 @@ class _ServicesViewState extends State<_ServicesView> {
     );
   }
 
-  /// "10 ta xizmat ……… ● 2 tasida hozircha usta yo'q".
+  /// "10 ta xizmat".
   Widget _tabHeader(BuildContext context, ServicesState state) {
     final s = context.s;
-    final c = context.color;
     final total = state.totalCount > 0 ? state.totalCount : state.services.length;
-    final unavailable = state.services.where((e) => !e.isAvailable).length;
     return Row(
       children: [
         Text(s.servicesTotal(total), style: context.textTheme.titleSmall),
-        const Spacer(),
-        if (unavailable > 0) ...[
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: c.warning, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            s.unavailableCount(unavailable),
-            style: context.appTextTheme.labelMedium.copyWith(
-              color: c.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ],
     );
   }

@@ -50,19 +50,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBdFWb_V8kEyAet_OSSiW9gOg94jAWtUBo',
-    appId: '1:1023511213951:android:fed06b09b9369b90958c4a',
-    messagingSenderId: '1023511213951',
-    projectId: 'jobbank-6fd4d',
-    storageBucket: 'jobbank-6fd4d.firebasestorage.app',
+    apiKey: 'AIzaSyDRcaHrrVJHWgUM7euM7h2gTQ12egQ5bWU',
+    appId: '1:749299437654:android:71a55392be0094d0532bf7',
+    messagingSenderId: '749299437654',
+    projectId: 'jobbankmobile-2452a',
+    storageBucket: 'jobbankmobile-2452a.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDEfd7aWUkw7lg8OwSQ79Cff6ddAtl07y8',
-    appId: '1:1023511213951:ios:be573c7fdbad742b958c4a',
-    messagingSenderId: '1023511213951',
-    projectId: 'jobbank-6fd4d',
-    storageBucket: 'jobbank-6fd4d.firebasestorage.app',
+    apiKey: 'AIzaSyDDnjTBPIxY1GDAqnuk2AgUO_riEKw_1hk',
+    appId: '1:749299437654:ios:89b145dd5c784607532bf7',
+    messagingSenderId: '749299437654',
+    projectId: 'jobbankmobile-2452a',
+    storageBucket: 'jobbankmobile-2452a.firebasestorage.app',
     iosBundleId: 'uz.jobbank.mobile',
   );
 }

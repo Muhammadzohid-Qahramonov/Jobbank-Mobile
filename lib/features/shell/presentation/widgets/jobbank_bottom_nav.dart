@@ -1,5 +1,7 @@
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart';
-import 'package:liquidum/liquidum.dart' show GlassTabBar, GlassTabItem;
+import 'package:liquidum/liquidum.dart'
+    show GlassDecoration, GlassFill, GlassTabBar, GlassTabItem;
 
 import '../../../../src.dart';
 
@@ -54,6 +56,11 @@ class _JobbankBottomNavState extends State<JobbankBottomNav> {
   /// siljiydi va bar tortilib buziladi. Shuning uchun o'tish davomida oddiy
   /// shisha bar ko'rsatiladi, tugagach liquid glass bar yangidan quriladi.
   final _settle = RouteSettleCubit();
+
+  /// Barmoq bar bo'ylab surilmoqda (linza harakatda). Shu payt ⚡ doirasi
+  /// yashirinadi — linza o'rtadagi ⚡ tab ustidan o'tadi.
+  final _barDrag = PressCubit();
+  Offset? _dragStart;
   bool get _wasSettled => _settle.state.settled;
   int get _generation => _settle.state.generation;
   Animation<double>? _animation;
@@ -91,7 +98,13 @@ class _JobbankBottomNavState extends State<JobbankBottomNav> {
     _animation?.removeStatusListener(_onStatus);
     _secondary?.removeStatusListener(_onStatus);
     _settle.close();
+    _barDrag.close();
     super.dispose();
+  }
+
+  void _endDrag() {
+    _dragStart = null;
+    _barDrag.set(false);
   }
 
   void _select(int index) {
@@ -134,8 +147,9 @@ class _JobbankBottomNavState extends State<JobbankBottomNav> {
     ];
 
     Widget icon(String path) => AppSvgIcon(path, size: 24);
-    // ⚡ o'rni bar'da bo'sh — ustida katta doira turadi.
-    const blank = SizedBox(width: 24, height: 24);
+    // ⚡ tab: odatda ustini katta doira yopib turadi; linza surilganda
+    // doira yashirinadi va linza shu ikonka ustidan o'tadi.
+    final quickIcon = icon(context.appSvgs.quickBolt);
 
     final bar = !_wasSettled
         ? _StaticGlassBar(items: items, selected: current, selectedColor: c.primary)
@@ -150,11 +164,25 @@ class _JobbankBottomNavState extends State<JobbankBottomNav> {
             adaptive: false,
             selectedColor: c.primary,
             badgeColor: c.danger,
+            // Shisha UIKit'nikidan 50% shaffofroq: o'zining oq/qora pardasi
+            // o'rniga xiralashtirilgan fon ustidan yarim zichlikdagi rang.
+            glass: GlassDecoration(
+              color: (dark ? const Color(0xFF1C1C1E) : AppColors.cFFFFFF)
+                  .withValues(alpha: dark ? 0.25 : 0.30),
+              fill: GlassFill.paint,
+            ),
             labelStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily),
             items: [
               for (var i = 0; i < items.length; i++)
                 i == JobbankBottomNav._quick
-                    ? const GlassTabItem(icon: blank, label: '')
+                    // Rangi doiradagi ⚡ bilan bir xil — linza ostida ham
+                    // o'zgarmaydi.
+                    ? GlassTabItem(
+                        icon: quickIcon,
+                        label: '',
+                        selectedColor: c.primary,
+                        unselectedColor: c.primary,
+                      )
                     : GlassTabItem(
                         icon: icon(items[i].icon),
                         selectedIcon: icon(items[i].selectedIcon),
@@ -163,6 +191,16 @@ class _JobbankBottomNavState extends State<JobbankBottomNav> {
                       ),
             ],
           );
+
+    // Alohida qatlam: bar har kadrda qayta chizilganda doira chizilmaydi.
+    final orb = RepaintBoundary(
+      child: _QuickOrb(
+        label: s.quick,
+        icon: context.appSvgs.quickBolt,
+        color: c.primary,
+        onTap: () => _select(JobbankBottomNav._quick),
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottomGap),
@@ -176,15 +214,33 @@ class _JobbankBottomNavState extends State<JobbankBottomNav> {
               right: 0,
               bottom: 0,
               height: _StaticGlassBar._height,
-              child: bar,
+              child: Listener(
+                onPointerDown: (e) => _dragStart = e.position,
+                onPointerMove: (e) {
+                  final start = _dragStart;
+                  if (start != null && (e.position.dx - start.dx).abs() > kTouchSlop) {
+                    _barDrag.set(true);
+                  }
+                },
+                onPointerUp: (_) => _endDrag(),
+                onPointerCancel: (_) => _endDrag(),
+                child: RepaintBoundary(child: bar),
+              ),
             ),
             Align(
               alignment: Alignment.topCenter,
-              child: _QuickOrb(
-                label: s.quick,
-                icon: context.appSvgs.quickBolt,
-                color: c.primary,
-                onTap: () => _select(JobbankBottomNav._quick),
+              // Linza surilganda doira bir zumda yashirinadi (animatsiyasiz:
+              // liquid glass bar o'zi har kadrda chiziladi, ustiga qo'shimcha
+              // animatsiya qotish berardi). O'lchami saqlanadi — joy siljimaydi.
+              child: BlocBuilder<PressCubit, bool>(
+                bloc: _barDrag,
+                builder: (context, dragging) => Visibility(
+                  visible: !dragging,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  maintainSize: true,
+                  child: orb,
+                ),
               ),
             ),
           ],
@@ -251,10 +307,13 @@ class _QuickOrbState extends State<_QuickOrb> {
           curve: _down ? Curves.easeOutCubic : Curves.easeOutBack,
           child: SizedBox.square(
             dimension: _QuickOrb.size,
+            // Xiralashtirishsiz (BackdropFilter yo'q): doira liquid glass bar
+            // ustida turadi va bar har kadrda qayta chiziladi — blur har
+            // kadrda qayta hisoblanib, qotish berardi.
             child: GlassSurface(
               circle: true,
-              opacity: dark ? 0.55 : 0.72,
-              blur: 12,
+              opacity: dark ? 0.72 : 0.86,
+              blur: 0,
               child: Center(
                 child: AppSvgIcon(widget.icon, size: 30, color: widget.color),
               ),

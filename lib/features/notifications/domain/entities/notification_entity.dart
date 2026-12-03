@@ -45,17 +45,21 @@ class NotificationMaster extends Equatable {
   final String specialty;
   final String phone;
 
+  /// Usta avatari (to'liq URL) — bo'lmasa bosh harf.
+  final String? avatar;
+
   const NotificationMaster({
     required this.name,
     this.rating = 0,
     this.specialty = '',
     this.phone = '',
+    this.avatar,
   });
 
   String get initial => name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
 
   @override
-  List<Object?> get props => [name, rating, specialty, phone];
+  List<Object?> get props => [name, rating, specialty, phone, avatar];
 }
 
 class NotificationEntity extends Equatable {
@@ -86,6 +90,17 @@ class NotificationEntity extends Equatable {
   /// Kim bekor qildi (`order_cancelled`): `client` / `provider` / `admin`.
   final String? canceledBy;
 
+  /// Bog'liq amal bajarilgan (`action_done`): baho berilgan, buyurtma bekor
+  /// qilingan va h.k. — tugmalar ko'rsatilmaydi.
+  final bool actionDone;
+
+  /// Buyurtmaning HOZIRGI holati (`order_status`, `GET /user/orders` dagi
+  /// `status` bilan bir xil).
+  final String? orderStatus;
+
+  /// Xizmat / aksiya rasmi (`data.image`).
+  final String? image;
+
   const NotificationEntity({
     required this.id,
     required this.type,
@@ -103,6 +118,9 @@ class NotificationEntity extends Equatable {
     this.rating,
     this.serviceId,
     this.canceledBy,
+    this.actionDone = false,
+    this.orderStatus,
+    this.image,
   });
 
   String titleOf(String lang) => _pick(lang, titleUz, titleRu, titleEn);
@@ -133,9 +151,15 @@ class NotificationEntity extends Equatable {
         rating: rating,
         serviceId: serviceId,
         canceledBy: canceledBy,
+        actionDone: actionDone,
+        orderStatus: orderStatus,
+        image: image,
       );
 
   @override
   List<Object?> get props =>
-      [id, type, kind, titleUz, bodyUz, createdAt, isRead, orderNumber, master, rating, serviceId, canceledBy];
+      [
+        id, type, kind, titleUz, bodyUz, createdAt, isRead, orderNumber, master, rating,
+        serviceId, canceledBy, actionDone, orderStatus, image,
+      ];
 }

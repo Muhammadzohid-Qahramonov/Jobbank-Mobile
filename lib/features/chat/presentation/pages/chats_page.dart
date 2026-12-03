@@ -160,7 +160,7 @@ class _ChatTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              ChatAvatar(initials: thread.initials),
+              ChatAvatar(initials: thread.initials, imageUrl: thread.masterAvatar),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

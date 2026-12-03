@@ -116,7 +116,7 @@ lokal javob.
 | Chiqish | `POST /auth/logout` | Token serverda ham bekor qilinadi |
 
 ## Hali qolganlar
-- **Push:** ilovada Firebase (FCM) o'rnatilmagan — bildirishnomalar ilova ochilganda / sahifada yangilanadi. "Xabar bering" uchun push triggeri backendda ham hali ulanmagan.
+- **Push (FCM, loyiha `jobbankmobile-2452a`):** ilovada ulangan. Kirgach `POST /auth/device-token {token, platform, lang}`, til o'zgarsa qayta, chiqishda `DELETE /auth/device-token {token}`. Android kanali `jobbank_default`. Backend push'ni shu loyihaning service account kaliti bilan yuborishi kerak; iOS uchun shu loyihaga APNs kaliti yuklanishi kerak.
 - **Chat real vaqtda emas:** Pusher ulanmagan, xabarlar suhbat ochilganda yuklanadi.
 - **`app-config`:** serverda faqat `support_phone` to'ldirilgan; `store_url`, email, Telegram — `null` (ilova standart qiymatlarni ishlatadi).
 - **Mutaxassis portfoliosi** (`portfolio[]`) ilovada hali ko'rsatilmaydi.

@@ -12,23 +12,7 @@ class NotificationTile extends StatefulWidget {
 class _NotificationTileState extends State<NotificationTile> {
   NotificationEntity get item => widget.item;
 
-  (String, Color) _visualOf(BuildContext context) {
-    final svgs = context.appSvgs;
-    final c = context.color;
-    return switch (item.kind) {
-      AppNotificationKind.orderConfirmed => (svgs.calendar, c.primary),
-      AppNotificationKind.masterOnTheWay => (svgs.shieldDoneBold, c.success),
-      AppNotificationKind.rateService => (svgs.starBold, c.warning),
-      AppNotificationKind.promo => (svgs.lightning, c.info),
-      AppNotificationKind.requestAccepted => (svgs.tickSquareBold, c.success),
-      AppNotificationKind.system => (svgs.infoBold, c.primary),
-      AppNotificationKind.rateRequest => (svgs.starBold, c.warning),
-      AppNotificationKind.masterAssigned => (svgs.addUser, c.primary),
-      AppNotificationKind.orderCompleted => (svgs.tickSquareBold, c.success),
-      AppNotificationKind.orderCancelled => (svgs.closeSmall, c.danger),
-      AppNotificationKind.serviceAvailable => (svgs.notificationBold, c.success),
-    };
-  }
+  (String, Color) _visualOf(BuildContext context) => NotificationVisual.of(context, item.kind);
 
   /// "Usta bo'shadi": xizmat serverdan olinadi va uning sahifasi ochiladi.
   Future<void> _openService(int serviceId) async {
@@ -82,9 +66,24 @@ class _NotificationTileState extends State<NotificationTile> {
     final body = text.isNotEmpty ? text : (number == null ? '' : context.s.orderNumber(number));
 
     final extras = <Widget>[];
-    if (item.kind == AppNotificationKind.rateRequest) {
+    // Bog'liq amal bajarilganmi — server (`action_done`, `rating`) yoki
+    // buyurtmalar ro'yxati bo'yicha. Bajarilgan bo'lsa tugmalar o'rniga natija.
+    final order = number == null
+        ? null
+        : context.select<MyOrdersBloc, MyOrderEntity?>((b) => b.state.byNumber(number));
+    final myRating = item.rating ?? order?.myRating;
+    final rateKind = item.kind == AppNotificationKind.rateRequest ||
+        item.kind == AppNotificationKind.rateService ||
+        item.kind == AppNotificationKind.orderCompleted;
+    final rated = myRating != null || (order?.reviewed ?? false) || (rateKind && item.actionDone);
+
+    if (item.kind == AppNotificationKind.rateRequest && rated) {
+      extras.add(_RatedRow(stars: myRating));
+    } else if (item.kind == AppNotificationKind.rateRequest) {
       extras.add(_RateRow(onRate: _rate));
-    } else if (item.kind == AppNotificationKind.orderCancelled && item.canceledBy != 'client') {
+    } else if (item.kind == AppNotificationKind.orderCancelled &&
+        item.canceledBy != 'client' &&
+        !item.actionDone) {
       // Mijozning o'zi bekor qilgan bo'lsa "boshqa usta topish" taklif qilinmaydi.
       // Dizayn 1.5: "🔍 Boshqa mutaxassis topish" tugmasi.
       extras.add(Align(
@@ -100,11 +99,24 @@ class _NotificationTileState extends State<NotificationTile> {
       ));
     } else if (item.kind == AppNotificationKind.masterAssigned && master != null) {
       extras.add(_MasterCard(master: master));
+      // Keyin buyurtma bekor qilingan bo'lsa — hozirgi holat.
+      if (item.actionDone && item.orderStatus != null) {
+        extras.add(_OrderStatusNote(status: item.orderStatus!));
+      }
+    } else if (item.actionDone &&
+        item.orderStatus != null &&
+        (item.kind == AppNotificationKind.masterOnTheWay ||
+            item.kind == AppNotificationKind.orderConfirmed ||
+            item.kind == AppNotificationKind.requestAccepted)) {
+      extras.add(_OrderStatusNote(status: item.orderStatus!));
     } else if (item.rating != null) {
       extras.add(OrderRatingStars(value: item.rating!, size: 14, spacing: 3));
     }
 
-    final link = NotificationLinks.locationOf(item.kind, item.orderNumber);
+    // Baholangan buyurtma — baholash emas, buyurtma tafsiloti ochiladi.
+    final link = rated && rateKind && number != null
+        ? AppRoutes.myOrderDetailPath(number)
+        : NotificationLinks.locationOf(item.kind, item.orderNumber);
     final serviceId = item.kind == AppNotificationKind.serviceAvailable ? item.serviceId : null;
     return Material(
       color: unread ? c.primary.withValues(alpha: 0.05) : c.surface,
@@ -210,15 +222,10 @@ class _MasterCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: c.primaryLight, shape: BoxShape.circle),
-            child: Text(
-              master.initial,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.primary),
-            ),
+          ChatAvatar(
+            initials: master.initial,
+            size: 34,
+            imageUrl: master.avatar,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -294,12 +301,15 @@ class NotificationButton extends StatelessWidget {
       buildWhen: (a, b) => a.unreadCount != b.unreadCount,
       builder: (context, state) {
         final count = state.unreadCount;
+        // Belgi ikonkaning o'ng yuqorisida, lekin tugma chegarasidan
+        // chiqmaydi — shisha kapsula uni kesib qo'ymaydi.
         return IconButton(
           tooltip: context.s.notifications,
           onPressed: () => context.push(AppRoutes.notifications),
           icon: Badge(
             isLabelVisible: count > 0,
-            label: Text(count > 9 ? '9+' : '$count'),
+            offset: const Offset(6, -4),
+            label: Text(count > 99 ? '99+' : '$count'),
             child: AppSvgIcon(context.appSvgs.notification),
           ),
         );
@@ -338,6 +348,73 @@ class _RateRow extends StatelessWidget {
               onPressed: () => onRate(stars),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Baholangan buyurtma: "✓ Baholandi" va qo'yilgan yulduzlar (ma'lum bo'lsa).
+class _RatedRow extends StatelessWidget {
+  final int? stars;
+
+  const _RatedRow({this.stars});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.color;
+    final value = stars;
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: c.success.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppSvgIcon(context.appSvgs.tickSquareBold, size: 14, color: c.success),
+              const SizedBox(width: 6),
+              Text(
+                context.s.youRated,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.success),
+              ),
+            ],
+          ),
+        ),
+        if (value != null) ...[
+          const SizedBox(width: 10),
+          OrderRatingStars(value: value, size: 16, spacing: 3),
+        ],
+      ],
+    );
+  }
+}
+
+/// Amal bajarilgan buyurtma bildirishnomasi: buyurtmaning hozirgi holati
+/// (masalan "Bekor qilingan").
+class _OrderStatusNote extends StatelessWidget {
+  final String status;
+
+  const _OrderStatusNote({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final value = MyOrderApiMapper.statusOf(status);
+    final color = value.colorOf(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          value.labelOf(context.s),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
         ),
       ),
     );

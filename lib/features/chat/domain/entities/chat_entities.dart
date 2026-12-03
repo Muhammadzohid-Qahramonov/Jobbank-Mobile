@@ -130,6 +130,9 @@ class ChatThreadEntity extends Equatable {
 
   /// Usta profili uchun (chat sarlavhasi bosilganda).
   final int? masterId;
+
+  /// Usta avatari (to'liq URL, `peer.avatar`); bo'lmasa — bosh harflar.
+  final String? masterAvatar;
   final String masterPhone;
   final String specialty;
   final bool verified;
@@ -154,6 +157,7 @@ class ChatThreadEntity extends Equatable {
     required this.status,
     required this.masterName,
     this.masterId,
+    this.masterAvatar,
     this.masterPhone = '',
     this.specialty = '',
     this.verified = true,
@@ -193,6 +197,7 @@ class ChatThreadEntity extends Equatable {
       status: status,
       masterName: masterName,
       masterId: masterId,
+      masterAvatar: masterAvatar,
       masterPhone: masterPhone,
       specialty: specialty,
       verified: verified,
@@ -214,6 +219,7 @@ class ChatThreadEntity extends Equatable {
         status,
         masterName,
         masterId,
+        masterAvatar,
         masterPhone,
         specialty,
         verified,

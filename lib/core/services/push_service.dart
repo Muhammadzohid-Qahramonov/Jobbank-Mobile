@@ -21,10 +21,13 @@ class PushMessage {
   const PushMessage({this.title, this.body, this.data = const {}});
 }
 
-/// Push-bildirishnomalar (Firebase Cloud Messaging, loyiha `jobbank-6fd4d`).
+/// Push-bildirishnomalar (Firebase Cloud Messaging, loyiha `jobbankmobile-2452a`).
 ///
 /// * Token: kirgach `POST /auth/device-token {token, platform, lang}`,
-///   chiqishda `DELETE /auth/device-token {token}`.
+///   chiqishda `DELETE /auth/device-token {token}`. Til o'zgarsa token
+///   yangi `lang` bilan qayta yuboriladi (push matni shu tilda keladi).
+///   Yuborilmay qolsa (internet yo'q) — ilova qayta ochilganda yana urinadi.
+/// * Debug rejimda konsolda `[Push]` bilan: token, ruxsat va server javobi.
 /// * Ilova ochiq bo'lsa tizim bildirishnomasi chiqmaydi — [foreground]
 ///   orqali ilova ichida ko'rsatiladi ([PushListener]).
 /// * Bosilgan push — [opened] (`data`: `type`, `order_number`, `service_id`,
@@ -46,6 +49,17 @@ class PushService {
   bool _started = false;
   String? _token;
   StreamSubscription<String>? _refreshSub;
+  AppLifecycleListener? _lifecycle;
+
+  /// Oxirgi muvaffaqiyatli yuborilgan `token|lang` — takror yuborilmaydi.
+  String? _registered;
+
+  /// Joriy FCM token (olingan bo'lsa).
+  String? get token => _token;
+
+  static void _log(String message) {
+    if (kDebugMode) debugPrint('[Push] $message');
+  }
 
   final _foreground = StreamController<PushMessage>.broadcast();
   final _opened = StreamController<Map<String, dynamic>>.broadcast();
@@ -60,8 +74,41 @@ class PushService {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
       FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
       _firebaseReady = true;
-    } catch (_) {
+      _log('Firebase tayyor (${DefaultFirebaseOptions.currentPlatform.projectId})');
+    } catch (e) {
       _firebaseReady = false;
+      _log('Firebase ishga tushmadi: $e');
+    }
+  }
+
+  /// Ilova ishga tushganda FCM tokenni konsolga chiqaradi (`main.dart`):
+  /// test push yuborish va backend bilan solishtirish uchun.
+  ///
+  /// iOS'da token APNs tokeni kelgandan keyingina beriladi — bir necha
+  /// soniya kutiladi. Ruxsat so'ralmaydi (bu [syncToken] ishi).
+  static Future<String?> fetchToken() async {
+    if (!_firebaseReady) {
+      debugPrint('[Push] FCM token: Firebase sozlanmagan');
+      return null;
+    }
+    try {
+      final messaging = FirebaseMessaging.instance;
+      if (Platform.isIOS) {
+        for (var i = 0; i < 10 && await messaging.getAPNSToken() == null; i++) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+        if (await messaging.getAPNSToken() == null) {
+          debugPrint('[Push] FCM token: APNs token yo\'q (APNs kaliti / Push '
+              'Notifications capability / simulyator)');
+          return null;
+        }
+      }
+      final token = await messaging.getToken();
+      debugPrint('[Push] FCM token: $token');
+      return token;
+    } catch (e) {
+      debugPrint('[Push] FCM token olinmadi: $e');
+      return null;
     }
   }
 
@@ -86,10 +133,18 @@ class PushService {
       final initial = await messaging.getInitialMessage();
       if (initial != null) _opened.add(initial.data);
       _refreshSub = messaging.onTokenRefresh.listen((token) {
+        _log('token yangilandi');
         _token = token;
         _register(token);
       });
-    } catch (_) {}
+      // Token serverga yetmay qolgan bo'lsa — ilova qayta ochilganda.
+      _lifecycle = AppLifecycleListener(onResume: () {
+        final token = _token;
+        if (token != null && _registered != _keyOf(token)) _register(token);
+      });
+    } catch (e) {
+      _log('start xato: $e');
+    }
   }
 
   /// Kirgandan keyin: ruxsat so'raladi va token serverga yuboriladi.
@@ -98,43 +153,75 @@ class PushService {
     try {
       final messaging = FirebaseMessaging.instance;
       final settings = await messaging.requestPermission();
+      _log('ruxsat: ${settings.authorizationStatus.name}');
       if (settings.authorizationStatus == AuthorizationStatus.denied) return;
       if (Platform.isIOS) {
         // APNs tokeni kelmaguncha FCM token berilmaydi.
         for (var i = 0; i < 5 && await messaging.getAPNSToken() == null; i++) {
           await Future<void>.delayed(const Duration(seconds: 1));
         }
+        if (await messaging.getAPNSToken() == null) {
+          _log('APNs token yo\'q — Firebase\'ga APNs kaliti yuklanganini va '
+              'Push Notifications capability yoqilganini tekshiring');
+        }
       }
       final token = await messaging.getToken();
+      _log('FCM token: $token');
       if (token == null || token.isEmpty) return;
       _token = token;
       await _register(token);
-    } catch (_) {}
+    } catch (e) {
+      _log('token olinmadi: $e');
+    }
+  }
+
+  /// Til o'zgardi — token yangi `lang` bilan qayta yuboriladi.
+  Future<void> languageChanged() async {
+    final token = _token;
+    if (token != null) await _register(token);
   }
 
   /// Chiqishdan oldin (Bearer token hali bor paytda) chaqiriladi.
   Future<void> unregister() async {
     final token = _token;
+    _registered = null;
     if (!_firebaseReady || token == null) return;
     try {
       await _dio
           .delete(ApiConst.deviceToken, data: {'token': token})
           .timeout(const Duration(seconds: 5));
-    } catch (_) {}
+      _log('token serverdan o\'chirildi');
+    } catch (e) {
+      _log('token o\'chirilmadi: $e');
+    }
   }
 
+  static String get _lang => AppLocale.current == AppLocale.uzCyrl ? 'uz-Cyrl' : AppLocale.current;
+
+  static String _keyOf(String token) => '$token|$_lang';
+
   Future<void> _register(String token) async {
-    if (!await _tokens.hasToken()) return;
+    if (!await _tokens.hasToken()) {
+      _log('kirilmagan — token keyin yuboriladi');
+      return;
+    }
+    final key = _keyOf(token);
+    if (_registered == key) return;
     try {
-      await _dio.post(ApiConst.deviceToken, data: {
+      final response = await _dio.post(ApiConst.deviceToken, data: {
         'token': token,
         'platform': Platform.isIOS ? 'ios' : 'android',
-        'lang': AppLocale.current == AppLocale.uzCyrl ? 'uz-Cyrl' : AppLocale.current,
+        'lang': _lang,
       });
-    } catch (_) {}
+      _registered = key;
+      _log('token serverga yuborildi (${response.statusCode}, lang: $_lang)');
+    } catch (e) {
+      _log('token serverga yuborilmadi: $e');
+    }
   }
 
   Future<void> dispose() async {
+    _lifecycle?.dispose();
     await _refreshSub?.cancel();
     await _foreground.close();
     await _opened.close();

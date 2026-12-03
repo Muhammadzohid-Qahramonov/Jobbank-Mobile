@@ -247,6 +247,7 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
       status: MyOrderApiMapper.statusOf(jsonString(json['status'] ?? order['status'], 'accepted')),
       masterName: jsonString(peer['full_name'] ?? peer['name']),
       masterId: jsonIntOrNull(peer['id']),
+      masterAvatar: _thumb(peer['avatar'] ?? peer['avatar_url'] ?? peer['photo']),
       masterPhone: phone.contains('*') ? '' : phone,
       specialty: jsonString(peer['profession'] ?? jsonMap(json['category'])['title']),
       verified: jsonBool(peer['is_verified'], true),
