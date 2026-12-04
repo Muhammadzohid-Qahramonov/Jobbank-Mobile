@@ -39,11 +39,12 @@ class ChatMediaImage extends StatelessWidget {
         );
     final thumb = a.thumbnail;
     if (a.isVideo && thumb != null && thumb.isNotEmpty) {
-      return Image.network(
-        thumb,
+      return CachedNetworkImage(
+        imageUrl: thumb,
         fit: BoxFit.cover,
-        cacheWidth: 600,
-        errorBuilder: (_, __, ___) => fallback(),
+        memCacheWidth: 300,
+        placeholder: (_, __) => const ColoredBox(color: Color(0xFF1F2937)),
+        errorWidget: (_, __, ___) => fallback(),
       );
     }
     if (a.isVideo && a.isNetwork) return fallback();
@@ -51,12 +52,15 @@ class ChatMediaImage extends StatelessWidget {
       return Image.asset(a.path, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback());
     }
     if (a.isNetwork) {
-      // Suhbatdagi kichik rasm — to'liq o'lchamda emas (ko'rish oynasida asl rasm).
-      return Image.network(
-        a.path,
+      // Suhbatdagi kichik rasm (74 px) — to'liq o'lchamda emas (ko'rish
+      // oynasida asl rasm). Diskda keshlanadi: chat qayta ochilganda yana
+      // yuklanmaydi.
+      return CachedNetworkImage(
+        imageUrl: a.path,
         fit: BoxFit.cover,
-        cacheWidth: 600,
-        errorBuilder: (_, __, ___) => fallback(),
+        memCacheWidth: 300,
+        placeholder: (_, __) => const ColoredBox(color: Color(0xFF1F2937)),
+        errorWidget: (_, __, ___) => fallback(),
       );
     }
     if (a.isVideo) return fallback();

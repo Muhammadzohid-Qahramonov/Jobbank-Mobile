@@ -1,7 +1,5 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/services.dart';
-
 import '../../../../src.dart';
 
 /// Ilova ochiq paytda kelgan push — iOS banneri kabi ekran tepasidan
@@ -41,7 +39,6 @@ abstract final class PushBanner {
       accent: isChat ? context.color.primary : accent,
       dark: context.isDarkMode,
     );
-    HapticFeedback.lightImpact();
     toastification.dismissAll(delayForAnimation: false);
     toastification.showCustom(
       alignment: Alignment.topCenter,
@@ -115,7 +112,7 @@ class _PushBannerCard extends StatelessWidget {
         .withValues(alpha: (dark ? 0.82 : 0.86) * GlassSurface.density);
     final titleColor = dark ? AppColors.cFFFFFF : AppColors.c171F33;
     final bodyColor = dark ? AppColors.cCCD6E5 : AppColors.c6B7280;
-    final top = MediaQuery.of(context).viewPadding.top + 6;
+    final top = MediaQuery.viewPaddingOf(context).top + 6;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(8, top, 8, 0),
@@ -146,6 +143,8 @@ class _PushBannerCard extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(24),
                 child: BackdropFilter(
+                  // Yengil rejimda (emulyator / kuchsiz Android) — xiralashtirishsiz.
+                  enabled: !DevicePerf.lite,
                   filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                   child: DecoratedBox(
                     decoration: BoxDecoration(

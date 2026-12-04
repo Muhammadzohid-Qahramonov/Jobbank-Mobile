@@ -1,19 +1,28 @@
 part of 'quick_order_bloc.dart';
 
-enum QuickOrderStep { form, code, success }
+enum QuickOrderStep { form, success }
 
 class QuickOrderState extends Equatable {
   final QuickOrderStep step;
+
+  /// Ariza yuborish holati.
   final RequestStatus status;
   final RequestStatus categoriesStatus;
   final List<CategoryEntity> categories;
   final CategoryEntity? category;
   final CategoryEntity? subCategory;
-  final String? districtSlug;
-  final QuickOrderParams? params;
 
-  /// Server yaratgan ariza ID (`order_id`).
-  final int? orderId;
+  /// Viloyat / shahar va tumanlar (serverdan).
+  final RequestStatus regionsStatus;
+  final List<QuickOrderPlace> regions;
+  final QuickOrderPlace? region;
+  final RequestStatus districtsStatus;
+  final List<QuickOrderPlace> districts;
+  final QuickOrderPlace? district;
+
+  /// Yuborilgan ariza (muvaffaqiyat ekrani uchun).
+  final QuickOrderParams? params;
+  final QuickOrderResult? result;
   final String? error;
 
   const QuickOrderState({
@@ -23,9 +32,14 @@ class QuickOrderState extends Equatable {
     this.categories = const [],
     this.category,
     this.subCategory,
-    this.districtSlug,
+    this.regionsStatus = RequestStatus.initial,
+    this.regions = const [],
+    this.region,
+    this.districtsStatus = RequestStatus.initial,
+    this.districts = const [],
+    this.district,
     this.params,
-    this.orderId,
+    this.result,
     this.error,
   });
 
@@ -38,6 +52,16 @@ class QuickOrderState extends Equatable {
     return featured.isNotEmpty ? featured : children;
   }
 
+  /// Tuman majburiy — tanlangan viloyatda tumanlar bo'lsa.
+  bool get districtRequired => districts.isNotEmpty;
+
+  /// Barcha tanlovlar qilinganmi (telefon va izohdan tashqari).
+  bool get selectsOk =>
+      category != null &&
+      subCategory != null &&
+      region != null &&
+      (!districtRequired || district != null);
+
   QuickOrderState copyWith({
     QuickOrderStep? step,
     RequestStatus? status,
@@ -46,9 +70,15 @@ class QuickOrderState extends Equatable {
     CategoryEntity? category,
     CategoryEntity? subCategory,
     bool clearSubCategory = false,
-    String? districtSlug,
+    RequestStatus? regionsStatus,
+    List<QuickOrderPlace>? regions,
+    QuickOrderPlace? region,
+    RequestStatus? districtsStatus,
+    List<QuickOrderPlace>? districts,
+    QuickOrderPlace? district,
+    bool clearDistrict = false,
     QuickOrderParams? params,
-    int? orderId,
+    QuickOrderResult? result,
     String? error,
   }) {
     return QuickOrderState(
@@ -58,9 +88,14 @@ class QuickOrderState extends Equatable {
       categories: categories ?? this.categories,
       category: category ?? this.category,
       subCategory: clearSubCategory ? null : (subCategory ?? this.subCategory),
-      districtSlug: districtSlug ?? this.districtSlug,
+      regionsStatus: regionsStatus ?? this.regionsStatus,
+      regions: regions ?? this.regions,
+      region: region ?? this.region,
+      districtsStatus: districtsStatus ?? this.districtsStatus,
+      districts: districts ?? this.districts,
+      district: clearDistrict ? null : (district ?? this.district),
       params: params ?? this.params,
-      orderId: orderId ?? this.orderId,
+      result: result ?? this.result,
       error: error,
     );
   }
@@ -73,9 +108,14 @@ class QuickOrderState extends Equatable {
         categories,
         category,
         subCategory,
-        districtSlug,
+        regionsStatus,
+        regions,
+        region,
+        districtsStatus,
+        districts,
+        district,
         params,
-        orderId,
+        result,
         error,
       ];
 }

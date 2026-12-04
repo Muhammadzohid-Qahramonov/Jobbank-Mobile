@@ -7,7 +7,7 @@ sealed class QuickOrderEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Sahifa ochilganda kategoriyalarni yuklash.
+/// Sahifa ochilganda: kategoriyalar va viloyatlar yuklanadi.
 class QuickOrderStarted extends QuickOrderEvent {
   const QuickOrderStarted();
 }
@@ -30,16 +30,31 @@ class QuickOrderSubCategorySelected extends QuickOrderEvent {
   List<Object?> get props => [subCategory];
 }
 
-class QuickOrderDistrictSelected extends QuickOrderEvent {
-  final String districtSlug;
+/// Viloyat / shahar tanlandi — uning tumanlari yuklanadi.
+class QuickOrderRegionSelected extends QuickOrderEvent {
+  final QuickOrderPlace region;
 
-  const QuickOrderDistrictSelected(this.districtSlug);
+  const QuickOrderRegionSelected(this.region);
 
   @override
-  List<Object?> get props => [districtSlug];
+  List<Object?> get props => [region];
 }
 
-/// "Buyurtmani tasdiqlash" — SMS kod so'raladi.
+class QuickOrderDistrictSelected extends QuickOrderEvent {
+  final QuickOrderPlace district;
+
+  const QuickOrderDistrictSelected(this.district);
+
+  @override
+  List<Object?> get props => [district];
+}
+
+/// Tumanlarni qayta yuklash (internet xatosidan keyin).
+class QuickOrderDistrictsRetried extends QuickOrderEvent {
+  const QuickOrderDistrictsRetried();
+}
+
+/// "Buyurtmani tasdiqlash" — ariza darhol yuboriladi (SMS bosqichi yo'q).
 class QuickOrderSubmitted extends QuickOrderEvent {
   final String phone;
   final String notes;
@@ -48,23 +63,6 @@ class QuickOrderSubmitted extends QuickOrderEvent {
 
   @override
   List<Object?> get props => [phone, notes];
-}
-
-class QuickOrderCodeSubmitted extends QuickOrderEvent {
-  final String code;
-
-  const QuickOrderCodeSubmitted(this.code);
-
-  @override
-  List<Object?> get props => [code];
-}
-
-class QuickOrderCodeResent extends QuickOrderEvent {
-  const QuickOrderCodeResent();
-}
-
-class QuickOrderEditRequested extends QuickOrderEvent {
-  const QuickOrderEditRequested();
 }
 
 /// Muvaffaqiyatdan keyin yangi ariza.

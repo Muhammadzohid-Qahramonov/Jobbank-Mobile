@@ -116,18 +116,7 @@ class _SearchViewState extends State<_SearchView>
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).maybePop(),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: hasQuery ? Colors.transparent : c.surface,
-                            borderRadius: context.radius.iconButton,
-                          ),
-                          child: AppSvgIcon(context.appSvgs.arrowLeft, size: 22, color: c.textPrimary),
-                        ),
-                      ),
+                      const GlassBackButton(),
                       const SizedBox(width: 8),
                       Expanded(
                         child: ListenableBuilder(

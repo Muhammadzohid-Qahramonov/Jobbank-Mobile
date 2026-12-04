@@ -192,7 +192,11 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
         }, ListFormat.multiCompatible);
       }
       final response = await _dio.post(ApiConst.orderMessages(id), data: body);
-      return _message(jsonMap(_data(response.data)));
+      // Javob xabarning o'zi yoki `{message: {...}}` bo'lishi mumkin; o'zimiz
+      // yuborgan xabar — doim bizniki (`is_mine` bo'lmasa ham).
+      final data = jsonMap(_data(response.data));
+      final json = data['message'] is Map ? jsonMap(data['message']) : data;
+      return _message(json, mine: true);
     });
   }
 
@@ -217,20 +221,53 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
       isRead: jsonBool(json['is_read']),
       clientId: jsonStringOrNull(json['client_id']),
       sentAt: jsonDate(json['created_at'])?.toLocal() ?? DateTime.now(),
-      attachments: [
-        for (final f in jsonList(json['files']))
-          ChatAttachment(
-            path: ApiConst.imageUrl(jsonString(jsonMap(f)['url'] ?? jsonMap(f)['path'])),
-            isVideo: jsonString(jsonMap(f)['type']) == 'video',
-            // Video: `thumbnail_url` (480 px JPEG) va `duration` (soniya).
-            thumbnail: _thumb(jsonMap(f)['thumbnail_url']),
-            duration: switch (jsonDoubleOrNull(jsonMap(f)['duration'])) {
-              final sec? when sec > 0 => Duration(milliseconds: (sec * 1000).round()),
-              _ => null,
-            },
-          ),
-      ],
+      attachments: _attachments(json),
     );
+  }
+
+  /// Xabardagi rasm/videolar. Asosiy shakl — `files[] {url, type, thumbnail_url,
+  /// duration}`; boshqa manbalar (veb panel, eski xabarlar) uchun
+  /// `attachments` / `media` / `images`, satr ko'rinishidagi havolalar va
+  /// bitta faylli maydonlar (`file_url`, `image_url`) ham qabul qilinadi.
+  static List<ChatAttachment> _attachments(Map<String, dynamic> json) {
+    final type = jsonString(json['type']);
+    final raw = [
+      ...jsonList(json['files']),
+      ...jsonList(json['attachments']),
+      ...jsonList(json['media']),
+      ...jsonList(json['images']),
+      if (json['file_url'] != null) json['file_url'],
+      if (json['image_url'] != null) json['image_url'],
+      if (json['file'] is String) json['file'],
+    ];
+    final result = <ChatAttachment>[];
+    for (final f in raw) {
+      final map = f is Map ? jsonMap(f) : <String, dynamic>{};
+      final url = (f is String
+              ? f
+              : jsonString(map['url'] ?? map['path'] ?? map['file_url'] ?? map['file'] ?? map['src']))
+          .trim();
+      if (url.isEmpty) continue;
+      final fileType = jsonString(map['type'] ?? map['mime'] ?? (raw.length == 1 ? type : ''));
+      final isVideo = fileType == 'video' ||
+          fileType.startsWith('video/') ||
+          RegExp(r'\.(mp4|mov|m4v|webm)(\?|$)', caseSensitive: false).hasMatch(url);
+      result.add(ChatAttachment(
+        path: url.startsWith('http') ? url : ApiConst.imageUrl(url),
+        isVideo: isVideo,
+        // Video: `thumbnail_url` (480 px JPEG) va `duration` (soniya).
+        thumbnail: _thumb(map['thumbnail_url'] ?? map['thumb_url']),
+        duration: switch (jsonDoubleOrNull(map['duration'])) {
+          final sec? when sec > 0 => Duration(milliseconds: (sec * 1000).round()),
+          _ => null,
+        },
+      ));
+    }
+    // Rasm turidagi xabar, lekin fayl topilmadi — server shaklini ko'rish uchun.
+    if (kDebugMode && result.isEmpty && (raw.isNotEmpty || type == 'image' || type == 'video')) {
+      debugPrint('[chat-media] fayl o\'qilmadi, id=${json['id']}: $json');
+    }
+    return result;
   }
 
   static ChatThreadEntity _thread(Map<String, dynamic> json) {

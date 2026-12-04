@@ -276,7 +276,6 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.s;
     final c = context.color;
     final path = sl<ProfileExtrasStore>().read().avatarPath;
     final localAvatar = path != null && File(path).existsSync() ? path : null;
@@ -336,41 +335,16 @@ class _ProfileHeader extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          PhoneUtils.pretty(user.phone),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: c.primaryLight,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          // Kirill yozuvida ham o'giriladi (katta harfli so'z qisqartma deb qolmaydi).
-                          s.roleClient.toUpperCase(),
-                          style: TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                            color: c.primary,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    PhoneUtils.pretty(user.phone),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppTextStyles.fontFamily,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: c.textSecondary,
+                    ),
                   ),
                 ],
               ),

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'src.dart';
-
+ 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
@@ -13,6 +13,8 @@ Future<void> main() async {
   // FCM token konsolga — ilova ochilishini kutdirmaydi.
   unawaited(PushService.fetchToken());
   await configureDependencies();
+  // Emulyator / kuchsiz Android — liquid glass o'rniga yengil shisha.
+  await DevicePerf.init();
   // Liquid Glass tab bar shaderlari — bar birinchi kadrdayoq tayyor.
   await JobbankBottomNav.precache();
   runApp(

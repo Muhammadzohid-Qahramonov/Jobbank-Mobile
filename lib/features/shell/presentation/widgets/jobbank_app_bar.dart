@@ -83,11 +83,7 @@ class JobbankAppBar extends StatelessWidget implements PreferredSizeWidget {
           : Padding(
               padding: const EdgeInsets.only(left: 12),
               child: Center(
-                child: _GlassCircleButton(
-                  icon: context.appSvgs.arrowLeft,
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onTap: onBack ?? () => Navigator.maybePop(context),
-                ),
+                child: GlassBackButton(onTap: onBack),
               ),
             ),
       title: title == null ? const JobbankLogo() : Text(title!),
@@ -139,22 +135,25 @@ class _GlassBarBackground extends StatelessWidget {
 }
 
 /// Shisha doira tugma (← orqaga).
-class _GlassCircleButton extends StatelessWidget {
-  final String icon;
-  final String tooltip;
-  final VoidCallback onTap;
+/// Ilova bo'ylab yagona "orqaga" tugmasi: 44 px shisha doira, bir xil
+/// shaffoflik (AppBar, chat sarlavhasi, qidiruv, xarita). Boshqa joyda
+/// o'zicha orqaga tugmasi yasalmaydi — shu ishlatiladi.
+class GlassBackButton extends StatelessWidget {
+  /// Bo'lmasa — `Navigator.maybePop`.
+  final VoidCallback? onTap;
 
-  const _GlassCircleButton({required this.icon, required this.tooltip, required this.onTap});
+  const GlassBackButton({super.key, this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final icon = context.appSvgs.arrowLeft;
     return Tooltip(
-      message: tooltip,
+      message: MaterialLocalizations.of(context).backButtonTooltip,
       child: Pressable(
         scale: 0.9,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: onTap,
+          onTap: onTap ?? () => Navigator.maybePop(context),
           child: GlassSurface(
             circle: true,
             opacity: context.isDarkMode ? 0.45 : 0.55,

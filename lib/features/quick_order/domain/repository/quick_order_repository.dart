@@ -2,13 +2,12 @@ import '../../../../src2.dart';
 import '../../../../src.dart';
 
 abstract interface class QuickOrderRepository {
-  /// `/send-sms` — telefon raqamga tasdiqlash kodi yuboradi.
-  /// Ariza yaratadi; natija — server ID (`order_id`).
-  Future<Either<Failure, int?>> sendCode(QuickOrderParams params);
+  /// `POST /tezkor/orders` — ariza yaratadi.
+  Future<Either<Failure, QuickOrderResult>> create(QuickOrderParams params);
 
-  /// `/verify-sms` — kodni tekshiradi.
-  Future<Either<Failure, Unit>> verifyCode(QuickOrderParams params, String code);
+  /// Viloyatlar va shaharlar.
+  Future<Either<Failure, List<QuickOrderPlace>>> getRegions();
 
-  /// `/tezkor/order` — buyurtmani yaratadi.
-  Future<Either<Failure, Unit>> submit(QuickOrderParams params);
+  /// Viloyat tumanlari.
+  Future<Either<Failure, List<QuickOrderPlace>>> getDistricts(int regionId);
 }

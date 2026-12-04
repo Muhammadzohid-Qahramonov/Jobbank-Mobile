@@ -1,47 +1,51 @@
 import '../../../../src.dart';
 
 abstract interface class QuickOrderRemoteDataSource {
-  /// Ariza yaratadi va server ID sini qaytaradi (`data.order_id`).
-  Future<int?> sendCode(QuickOrderParams params);
+  /// `POST /tezkor/orders` — ariza yaratadi.
+  Future<QuickOrderResult> create(QuickOrderParams params);
 
-  Future<void> verifyCode(QuickOrderParams params, String code);
+  /// `GET /public/regions/regions` — viloyatlar va shaharlar.
+  Future<List<QuickOrderPlace>> getRegions();
 
-  Future<void> submit(QuickOrderParams params);
+  /// `GET /public/regions/districts?region_id=` — viloyat tumanlari.
+  Future<List<QuickOrderPlace>> getDistricts(int regionId);
 }
 
-/// Tezkor ariza — `POST /api/mobile/v1/tezkor/orders` (ochiq, token shart
-/// emas; `QUICK_ORDER_FLOW.md`). Mobil API'da SMS tasdiqlash bosqichi yo'q: ariza [sendCode] da
-/// darhol yaratiladi, [verifyCode] / [submit] hech narsa qilmaydi.
+/// Tezkor ariza (mijoz) — `POST /api/mobile/v1/tezkor/orders` (ochiq, token
+/// ixtiyoriy; `QUICK_ORDER_FLOW.md`). SMS tasdiqlash bosqichi yo'q — ariza
+/// darhol yaratilib, mos ustalarga real vaqtda tarqatiladi.
 ///
-/// Majburiy: `phone, category_id, sub_category_id, region_id, notes`.
-/// Tuman slug'i [RegionResolver] orqali `region_id` / `district_id` ga
-/// aylantiriladi. Token bilan yuborilsa ariza "Buyurtmalarim" da ham chiqadi
-/// (token interceptor orqali avtomatik qo'shiladi).
+/// * Majburiy: `phone, category_id, sub_category_id, region_id, notes`;
+///   ixtiyoriy: `district_id, address, price_range` ("100000-200000").
+/// * Token bilan yuborilsa (interceptor qo'shadi) ariza "Buyurtmalarim" da
+///   ham chiqadi.
+/// * Bir mijoz + kategoriya bo'yicha 10 daqiqa ichida takror yuborilsa —
+///   yangisi yaratilmaydi, avvalgisi `data.duplicate = true` bilan qaytadi.
+/// * Limitlar: IP — 5/daqiqa, telefon — 5/kun (429); bloklangan raqam — 403.
 @LazySingleton(as: QuickOrderRemoteDataSource)
 class QuickOrderRemoteDataSourceImpl implements QuickOrderRemoteDataSource {
-  /// `GET /public/regions/regions` da Toshkent shahri.
-  static const int _tashkentRegionId = 2;
-
   final Dio _dio;
 
   QuickOrderRemoteDataSourceImpl(this._dio);
 
+  /// Hududlar kamdan-kam o'zgaradi — ilova ishlab turgan vaqtda bir marta.
+  static List<QuickOrderPlace>? _regions;
+  static final Map<int, List<QuickOrderPlace>> _districts = {};
+
   @override
-  Future<int?> sendCode(QuickOrderParams params) {
+  Future<QuickOrderResult> create(QuickOrderParams params) {
     return dioGuard(() async {
-      final ids = await RegionResolver.resolve(_dio, params.region);
-      final district = RegionResolver.districtOf(params.region);
       final notes = params.notes.trim();
+      final address = params.address.trim();
       final response = await _dio.post(
         ApiConst.quickOrders,
         data: {
           'phone': params.phone,
           'category_id': params.categoryId,
           'sub_category_id': params.subCategoryId,
-          // `region_id` majburiy — topilmasa Toshkent shahri (id 2).
-          'region_id': ids.regionId ?? _tashkentRegionId,
-          if (ids.districtId != null) 'district_id': ids.districtId,
-          if (district != null) 'address': 'Toshkent shahri, ${district.uz}',
+          'region_id': params.regionId,
+          if (params.districtId != null) 'district_id': params.districtId,
+          if (address.isNotEmpty) 'address': address,
           // `notes` majburiy — bo'sh bo'lsa umumiy izoh.
           'notes': notes.isEmpty ? 'Tezkor ariza (mobil ilova)' : notes,
           if (params.priceRange.isNotEmpty) 'price_range': params.priceRange,
@@ -51,13 +55,56 @@ class QuickOrderRemoteDataSourceImpl implements QuickOrderRemoteDataSource {
       if (map['success'] == false) {
         throw ServerException(jsonStringOrNull(map['message']) ?? AppErrors.server);
       }
-      return jsonIntOrNull(jsonMap(map['data'])['order_id']);
+      final data = jsonMap(map['data']);
+      return QuickOrderResult(
+        orderId: jsonIntOrNull(data['order_id'] ?? data['id']),
+        groupKey: jsonStringOrNull(data['group_key']),
+        duplicate: jsonBool(data['duplicate']),
+        message: jsonString(map['message']),
+      );
     });
   }
 
   @override
-  Future<void> verifyCode(QuickOrderParams params, String code) async {}
+  Future<List<QuickOrderPlace>> getRegions() async {
+    final cached = _regions;
+    if (cached != null) return cached;
+    return dioGuard(() async {
+      final response = await _dio.get(ApiConst.publicRegions);
+      final list = _places(response.data);
+      if (list.isNotEmpty) _regions = list;
+      return list;
+    });
+  }
 
   @override
-  Future<void> submit(QuickOrderParams params) async {}
+  Future<List<QuickOrderPlace>> getDistricts(int regionId) async {
+    final cached = _districts[regionId];
+    if (cached != null) return cached;
+    return dioGuard(() async {
+      final response = await _dio.get(
+        ApiConst.publicDistricts,
+        queryParameters: {'region_id': regionId},
+      );
+      final list = _places(response.data);
+      _districts[regionId] = list;
+      return list;
+    });
+  }
+
+  static List<QuickOrderPlace> _places(dynamic body) {
+    final map = jsonMap(body);
+    final data = map['data'];
+    final raw = data is List ? data : jsonList(jsonMap(data)['items'] ?? jsonMap(data)['data']);
+    return [
+      for (final item in raw)
+        if (jsonIntOrNull(jsonMap(item)['id']) case final id?)
+          QuickOrderPlace(
+            id: id,
+            nameUz: jsonString(jsonMap(item)['name_uz'] ?? jsonMap(item)['name']),
+            nameRu: jsonString(jsonMap(item)['name_ru']),
+            nameEn: jsonString(jsonMap(item)['name_en']),
+          ),
+    ];
+  }
 }

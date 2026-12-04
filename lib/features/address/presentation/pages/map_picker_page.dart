@@ -213,11 +213,7 @@ class _MapPickerViewState extends State<_MapPickerView> {
                 top: topInset + 8,
                 child: Row(
                   children: [
-                    _FloatingCircle(
-                      icon: context.appSvgs.arrowLeft,
-                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                      onTap: () => context.pop(),
-                    ),
+                    GlassBackButton(onTap: () => context.pop()),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Container(

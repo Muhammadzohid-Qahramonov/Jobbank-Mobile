@@ -158,7 +158,7 @@ class _AppToastCardState extends State<AppToastCard>
     const textColor = AppColors.cCCD6E5;
 
     // Status bar ostidan, chap/o'ngdan 8 px (dizayn: `TopToasts`).
-    final top = MediaQuery.of(context).viewPadding.top + 6;
+    final top = MediaQuery.viewPaddingOf(context).top + 6;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(8, top, 8, 0),

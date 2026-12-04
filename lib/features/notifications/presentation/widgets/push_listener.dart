@@ -58,15 +58,22 @@ class _PushListenerState extends State<PushListener> {
     _refresh(type);
     final number = jsonStringOrNull(message.data['order_number']);
     if (type == 'chat_message' && number != null && number == PushService.activeChat) return;
+    AppHaptics.notify();
     final data = message.data;
     var title = (message.title ?? '').trim();
-    final body = (message.body ?? '').trim();
+    var body = (message.body ?? '').trim();
     if (title.isEmpty && body.isEmpty) return;
     // Banner navigator ichidagi kontekstdan (mavzu, til) chiziladi.
     final bannerContext = rootNavigatorKey.currentContext;
     if (bannerContext == null) return;
 
     final isChat = type == 'chat_message';
+    // "Ishni boshlash" (`on_the_way`) — "yo'lda" emas, "ishni boshladi".
+    if (type == 'master_on_the_way') {
+      final name = jsonStringOrNull(data['master_name'])?.trim() ?? '';
+      title = bannerContext.s.workStartedTitle;
+      body = name.isNotEmpty ? bannerContext.s.workStartedBody(name) : bannerContext.s.workStartedBodyNoName;
+    }
     String? image = _url(data['sender_avatar'] ?? data['image'] ?? data['master_avatar']);
     String? initials;
     if (isChat) {
@@ -147,5 +154,25 @@ class _PushListenerState extends State<PushListener> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  /// Push kelmay qolgan (yoki kechikkan) holatlar uchun: real vaqtda
+  /// o'qilmagan xabar / bildirishnoma soni oshsa ham kichik tebranish.
+  /// Birinchi yuklanish (0 → N) sanalmaydi.
+  @override
+  Widget build(BuildContext context) => MultiBlocListener(
+        listeners: [
+          BlocListener<ChatsBloc, ChatsState>(
+            listenWhen: (a, b) =>
+                a.status == RequestStatus.success &&
+                b.status == RequestStatus.success &&
+                b.unreadMessages > a.unreadMessages,
+            listener: (_, __) => AppHaptics.notify(),
+          ),
+          BlocListener<NotificationsBloc, NotificationsState>(
+            listenWhen: (a, b) =>
+                a.status == RequestStatus.success && b.unreadCount > a.unreadCount,
+            listener: (_, __) => AppHaptics.notify(),
+          ),
+        ],
+        child: widget.child,
+      );
 }

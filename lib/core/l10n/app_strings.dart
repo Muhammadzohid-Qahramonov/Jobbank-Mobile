@@ -325,6 +325,13 @@ class AppStrings {
   String get chatSendFailed => tr('chatSendFailed');
   String get chatFileTooLarge => tr('chatFileTooLarge');
   String get quickGuestHint => tr('quickGuestHint');
+
+  /// Tezkor ariza: viloyat / shahar tanlash va takroriy ariza.
+  String get quickRegion => tr('quickRegion');
+  String get quickSelectRegion => tr('quickSelectRegion');
+  String get quickPlacesFailed => tr('quickPlacesFailed');
+  String get quickDuplicateTitle => tr('quickDuplicateTitle');
+  String get quickDuplicateHint => tr('quickDuplicateHint');
   String get reviews => tr('reviews');
   String reviewsCount(int count) => tr('reviewsCount', namedArgs: {'count': '$count'});
   String get noReviews => tr('noReviews');
@@ -395,6 +402,12 @@ class AppStrings {
   String get rateTitle => tr('rateTitle');
   String get newMessage => tr('pushNewMessage');
   String get youRated => tr('youRated');
+
+  /// `master_on_the_way` (buyurtma `on_the_way` — usta "Ishni boshlash"ni
+  /// bosdi): ilovada "yo'lda" emas, "ishni boshladi" deb ko'rsatiladi.
+  String get workStartedTitle => tr('workStartedTitle');
+  String workStartedBody(String name) => tr('workStartedBody', namedArgs: {'name': name});
+  String get workStartedBodyNoName => tr('workStartedBodyNoName');
   String get rateHint => tr('rateHint');
   String get thanksForRating => tr('thanksForRating');
   String get submit => tr('submit');
@@ -625,7 +638,6 @@ class AppStrings {
   String get changePhoto => tr('changePhoto');
   String get phoneNumberLabel => tr('phoneNumberLabel');
   String get phoneVerified => tr('phoneVerified');
-  String get phoneChangeHint => tr('phoneChangeHint');
   String get emailOptional => tr('emailOptional');
   String get birthDateOptional => tr('birthDateOptional');
   String get gender => tr('gender');
@@ -890,7 +902,6 @@ class AppStrings {
   String get addAnotherAccountHint => tr('addAnotherAccountHint');
   String get ordersHistory => tr('ordersHistory');
   String get appLanguage => tr('appLanguage');
-  String get roleClient => tr('roleClient');
   String get activeOrders => tr('activeOrders');
   String get quickRequest => tr('quickRequest');
   String get guestLoginTitle => tr('guestLoginTitle');

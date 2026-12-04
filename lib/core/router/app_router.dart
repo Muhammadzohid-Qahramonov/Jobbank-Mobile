@@ -13,9 +13,19 @@ class AppRouter {
     initialLocation: AppRoutes.splash,
     routes: [
       // Pastki navigatsiyali 4 ta tab (o'rtadagi ⚡ — alohida sahifa, pastda).
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, navigationShell) =>
             MainShellPage(navigationShell: navigationShell),
+        // Tablar xotirada saqlanadi (IndexedStack), lekin ko'rinmayotgan
+        // tablarning animatsiyalari (skelet yaltirashi va h.k.) to'xtatiladi —
+        // fonda kadr chizilib, protsessor/GPU ishlamasligi uchun.
+        navigatorContainerBuilder: (context, navigationShell, children) => IndexedStack(
+          index: navigationShell.currentIndex,
+          children: [
+            for (var i = 0; i < children.length; i++)
+              TickerMode(enabled: i == navigationShell.currentIndex, child: children[i]),
+          ],
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

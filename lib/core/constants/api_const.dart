@@ -14,11 +14,6 @@ abstract class ApiConst {
   static String serviceOrder(int serviceId) => "/service/$serviceId/order";
   static const String verifyOrderPhone = "/order/verify-phone";
 
-  // ==================== QUICK ORDER (tezkor) ====================
-  static const String sendSms = "/send-sms";
-  static const String verifySms = "/verify-sms";
-  static const String quickOrder = "/tezkor/order";
-
   // ==================== MOBILE API (Sanctum Bearer token) ====================
   /// Swagger: https://jobbank.uz/swagger/api-docs.json
   static const String mobileApi = "/api/mobile/v1";
@@ -32,7 +27,7 @@ abstract class ApiConst {
   static const String publicDistricts = "$mobileApi/public/regions/districts";
 
   // ==================== BUYURTMA (mobil API) ====================
-  /// Tezkor ariza (ochiq).
+  /// Tezkor ariza (ochiq, token ixtiyoriy) — `POST`.
   static const String quickOrders = "$mobileApi/tezkor/orders";
 
   /// Xizmatga buyurtma (Bearer token).

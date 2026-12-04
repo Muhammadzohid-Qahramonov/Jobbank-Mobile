@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/physics.dart' show SpringDescription, SpringSimulation;
 import 'package:flutter/services.dart';
 import 'package:liquidum/liquidum.dart'
     show GlassDecoration, GlassFill, GlassTabBar, GlassTabItem;
@@ -37,7 +38,14 @@ class JobbankBottomNav extends StatefulWidget {
   static const double _orbRise = 10;
 
   /// Shaderlarni oldindan yuklash — bar birinchi kadrdayoq chiqadi.
+  /// Android (va yengil rejim) — liquidum o'rniga o'zimizning suriladigan
+  /// kapsulali bar ([_DragTabBar]): liquidum linzasi Android'da surilmaydi.
+  static bool get _useDragBar => Platform.isAndroid || DevicePerf.lite;
+
   static Future<void> precache() async {
+    // Yengil rejimda liquid bar ishlatilmaydi — shaderlar kompilyatsiya
+    // qilinmaydi (emulyatorda bu ham ishga tushishni qotirardi).
+    if (_useDragBar) return;
     try {
       await GlassTabBar.precache();
     } catch (_) {
@@ -151,7 +159,19 @@ class _JobbankBottomNavState extends State<JobbankBottomNav> {
     // doira yashirinadi va linza shu ikonka ustidan o'tadi.
     final quickIcon = icon(context.appSvgs.quickBolt);
 
-    final bar = !_wasSettled
+    // Android / yengil rejim — suriladigan kapsulali o'z bar'imiz;
+    // iOS — liquid glass (sahifa o'tishi paytida oddiy shisha bar).
+    final bar = JobbankBottomNav._useDragBar
+        ? _DragTabBar(
+            items: items,
+            selected: current,
+            selectedColor: c.primary,
+            quickIcon: context.appSvgs.quickBolt,
+            onSelected: _select,
+            onReselected: widget.onTap,
+            onDragging: _barDrag.set,
+          )
+        : !_wasSettled
         ? _StaticGlassBar(items: items, selected: current, selectedColor: c.primary)
         : GlassTabBar(
             // O'tish tugagach yangi kalit — bar tablar rasmini qayta oladi.
@@ -164,11 +184,11 @@ class _JobbankBottomNavState extends State<JobbankBottomNav> {
             adaptive: false,
             selectedColor: c.primary,
             badgeColor: c.danger,
-            // Shisha UIKit'nikidan 50% shaffofroq: o'zining oq/qora pardasi
-            // o'rniga xiralashtirilgan fon ustidan yarim zichlikdagi rang.
+            // Shisha: xiralashtirilgan fon ustidan yarim shaffof rang
+            // (ilovadagi boshqa shisha sirtlar kabi zichlik — 0.6).
             glass: GlassDecoration(
               color: (dark ? const Color(0xFF1C1C1E) : AppColors.cFFFFFF)
-                  .withValues(alpha: dark ? 0.25 : 0.30),
+                  .withValues(alpha: dark ? 0.30 : 0.36),
               fill: GlassFill.paint,
             ),
             labelStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily),
@@ -307,12 +327,14 @@ class _QuickOrbState extends State<_QuickOrb> {
           curve: _down ? Curves.easeOutCubic : Curves.easeOutBack,
           child: SizedBox.square(
             dimension: _QuickOrb.size,
-            // Xiralashtirishsiz (BackdropFilter yo'q): doira liquid glass bar
-            // ustida turadi va bar har kadrda qayta chiziladi — blur har
-            // kadrda qayta hisoblanib, qotish berardi.
+            // Ostidagi bar'da xuddi shu ⚡ (linza o'tganda ko'rinishi uchun)
+            // turadi. Umumiy 50% shaffoflik (GlassSurface.density) doirani
+            // ham ochib, pastki ⚡ ko'rinib qolardi — "ustma-ust" effekti.
+            // Doira avvalgi zichligida (72% / 86%) qoladi; blur yo'q —
+            // bar har kadrda chizilganda qotish bermasligi uchun.
             child: GlassSurface(
               circle: true,
-              opacity: dark ? 0.72 : 0.86,
+              opacity: (dark ? 0.72 : 0.86) / GlassSurface.density,
               blur: 0,
               child: Center(
                 child: AppSvgIcon(widget.icon, size: 30, color: widget.color),
@@ -325,7 +347,7 @@ class _QuickOrbState extends State<_QuickOrb> {
   }
 }
 
-/// Sahifa o'tishi paytidagi bar: `GlassTabBar` bilan bir xil o'lchamlar
+/// Sahifa o'tishi paytidagi bar (iOS): `GlassTabBar` bilan bir xil o'lchamlar
 /// (62 pt balandlik, 4 pt ichki chekka, 10 pt yozuvlar), shadersiz — oddiy
 /// shisha.
 class _StaticGlassBar extends StatelessWidget {
@@ -370,41 +392,11 @@ class _StaticGlassBar extends StatelessWidget {
                   ),
                   child: i == JobbankBottomNav._quick
                       ? const SizedBox.shrink()
-                      : Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                AppSvgIcon(
-                                  i == selected ? items[i].selectedIcon : items[i].icon,
-                                  size: 24,
-                                  color: i == selected ? selectedColor : normal,
-                                ),
-                                if (items[i].badge case final badge?)
-                                  // GlassTabBar badge'i bilan bir xil joy va o'lcham.
-                                  Positioned(
-                                    left: 19,
-                                    top: -6,
-                                    child: _Badge(text: badge),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              items[i].label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                fontSize: 10,
-                                height: 1.2,
-                                letterSpacing: 0.1,
-                                fontWeight: i == selected ? FontWeight.w600 : FontWeight.w500,
-                                color: i == selected ? selectedColor : normal,
-                              ),
-                            ),
-                          ],
+                      : _TabContent(
+                          item: items[i],
+                          active: i == selected,
+                          activeColor: selectedColor,
+                          color: normal,
                         ),
                 ),
               ),
@@ -441,6 +433,262 @@ class _Badge extends StatelessWidget {
           height: 1,
           fontWeight: FontWeight.w500,
           color: AppColors.cFFFFFF,
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Tab ichi: ikonka (badge bilan) va yozuv — [_StaticGlassBar] va
+/// [_DragTabBar] uchun umumiy.
+class _TabContent extends StatelessWidget {
+  final _NavItem item;
+  final bool active;
+  final Color activeColor;
+  final Color color;
+
+  const _TabContent({
+    required this.item,
+    required this.active,
+    required this.activeColor,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = active ? activeColor : color;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            AppSvgIcon(active ? item.selectedIcon : item.icon, size: 24, color: tint),
+            if (item.badge case final badge?)
+              // GlassTabBar badge'i bilan bir xil joy va o'lcham.
+              Positioned(left: 19, top: -6, child: _Badge(text: badge)),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          item.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: AppTextStyles.fontFamily,
+            fontSize: 10,
+            height: 1.2,
+            letterSpacing: 0.1,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+            color: tint,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Android (va yengil rejim) pastki menyusi: liquidum'siz, shadersiz.
+///
+/// Tanlangan tab ostida yarim shaffof kapsula. Bosilganda u biroz
+/// kattalashadi; barmoq bilan bar bo'ylab suriladi; qo'yib yuborilganda eng
+/// yaqin tabga prujina bilan o'tiradi va o'sha tab ochiladi. Flutter'ning
+/// oddiy imo-ishoralari — har qanday Android qurilmada ishlaydi.
+class _DragTabBar extends StatefulWidget {
+  final List<_NavItem> items;
+  final int selected;
+  final Color selectedColor;
+
+  /// O'rtadagi ⚡ (ustini katta doira yopadi; surilganda ko'rinadi).
+  final String quickIcon;
+  final ValueChanged<int> onSelected;
+  final ValueChanged<int> onReselected;
+
+  /// Surish boshlandi / tugadi (⚡ doirasini yashirish uchun).
+  final ValueChanged<bool> onDragging;
+
+  const _DragTabBar({
+    required this.items,
+    required this.selected,
+    required this.selectedColor,
+    required this.quickIcon,
+    required this.onSelected,
+    required this.onReselected,
+    required this.onDragging,
+  });
+
+  @override
+  State<_DragTabBar> createState() => _DragTabBarState();
+}
+
+class _DragTabBarState extends State<_DragTabBar> with TickerProviderStateMixin {
+  /// Kapsula joyi — tab indeksi (surilayotganda kasr: tablar orasida).
+  late final AnimationController _pos =
+      AnimationController.unbounded(vsync: this, value: widget.selected.toDouble());
+
+  /// Bosilganlik 0 → 1: kapsula kattalashadi va zichlashadi.
+  late final AnimationController _press = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 140),
+    reverseDuration: const Duration(milliseconds: 220),
+  );
+
+  /// iOS tab bar linzasidek yumshoq, ozgina "sakraydigan" prujina.
+  static const _spring = SpringDescription(mass: 1, stiffness: 520, damping: 30);
+
+  /// Bitta tab kengligi (layoutda hisoblanadi).
+  double _slot = 1;
+
+  /// Barmoq kapsulaning qayeridan ushlagani (tab birligida) — surilganda
+  /// kapsula sakramaydi.
+  double _grab = 0;
+  bool _dragging = false;
+
+  int get _last => widget.items.length - 1;
+
+  @override
+  void didUpdateWidget(covariant _DragTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_dragging && oldWidget.selected != widget.selected) _settle(widget.selected);
+  }
+
+  @override
+  void dispose() {
+    _pos.dispose();
+    _press.dispose();
+    super.dispose();
+  }
+
+  void _settle(int index, [double velocity = 0]) {
+    _pos.animateWith(SpringSimulation(_spring, _pos.value, index.toDouble(), velocity));
+  }
+
+  /// Barmoq ostidagi joy — tab indeksida (kasr).
+  double _at(double dx) => (dx / _slot - 0.5).clamp(0.0, _last.toDouble());
+
+  void _release(int index, [double velocity = 0]) {
+    _press.reverse();
+    _settle(index, velocity);
+    if (index == widget.selected) {
+      widget.onReselected(index);
+      return;
+    }
+    widget.onSelected(index);
+    // Tanlov qabul qilinmasa (⚡ — alohida sahifa ochiladi) — kapsula joyiga
+    // qaytadi.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_dragging && widget.selected != index) _settle(widget.selected);
+    });
+  }
+
+  void _dragStart(DragStartDetails d) {
+    _dragging = true;
+    widget.onDragging(true);
+    _pos.stop();
+    _press.forward();
+    final offset = _at(d.localPosition.dx) - _pos.value;
+    // Kapsuladan ushlansa — o'sha joyidan suriladi; boshqa tabdan
+    // boshlansa — kapsula barmoq ostiga keladi.
+    _grab = offset.abs() <= 0.5 ? offset : 0;
+    _pos.value = (_at(d.localPosition.dx) - _grab).clamp(0.0, _last.toDouble());
+  }
+
+  void _dragUpdate(DragUpdateDetails d) {
+    _pos.value = (_at(d.localPosition.dx) - _grab).clamp(0.0, _last.toDouble());
+  }
+
+  void _dragEnd(double velocityPx) {
+    _dragging = false;
+    widget.onDragging(false);
+    final velocity = velocityPx / _slot;
+    // Tez "otilsa" — harakat yo'nalishidagi tabga.
+    final target = (_pos.value + velocity * 0.06).round().clamp(0, _last);
+    _release(target, velocity);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.isDarkMode;
+    final normal = _StaticGlassBar.unselectedColor(dark);
+    final ink = dark ? AppColors.cFFFFFF : AppColors.c000000;
+    return SizedBox(
+      height: _StaticGlassBar._height,
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(_StaticGlassBar._height / 2),
+        opacity: dark ? 0.55 : 0.72,
+        blur: 12,
+        padding: const EdgeInsets.all(4),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            _slot = box.maxWidth / widget.items.length;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (_) => _press.forward(),
+              onTapUp: (d) => _release(_at(d.localPosition.dx).round()),
+              onTapCancel: () {
+                if (!_dragging) _press.reverse();
+              },
+              onHorizontalDragStart: _dragStart,
+              onHorizontalDragUpdate: _dragUpdate,
+              onHorizontalDragEnd: (d) => _dragEnd(d.primaryVelocity ?? 0),
+              onHorizontalDragCancel: () {
+                if (_dragging) _dragEnd(0);
+              },
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_pos, _press]),
+                builder: (context, _) {
+                  final p = _pos.value;
+                  final pressed = _press.value;
+                  // Kapsula qaysi tab ustida bo'lsa — o'sha rangli.
+                  final active = p.round().clamp(0, _last);
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: p * _slot,
+                        top: 0,
+                        bottom: 0,
+                        width: _slot,
+                        child: Transform.scale(
+                          scaleX: 1 + 0.14 * pressed,
+                          scaleY: 1 + 0.06 * pressed,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: ink.withValues(
+                                alpha: (dark ? 0.12 : 0.06) + (dark ? 0.08 : 0.05) * pressed,
+                              ),
+                              borderRadius: BorderRadius.circular(27),
+                              border: Border.all(
+                                color: AppColors.cFFFFFF.withValues(alpha: (dark ? 0.18 : 0.6) * pressed),
+                                width: 0.8,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          for (var i = 0; i < widget.items.length; i++)
+                            Expanded(
+                              child: i == JobbankBottomNav._quick
+                                  ? Center(
+                                      child: AppSvgIcon(widget.quickIcon, size: 24, color: widget.selectedColor),
+                                    )
+                                  : _TabContent(
+                                      item: widget.items[i],
+                                      active: i == active,
+                                      activeColor: widget.selectedColor,
+                                      color: normal,
+                                    ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+          },
         ),
       ),
     );

@@ -203,9 +203,12 @@ class _FigmaShimmerState extends State<FigmaShimmer> with SingleTickerProviderSt
                   )
                 else
                   widget.child,
+                // Faqat yaltirash qatlami har kadrda chiziladi, ostidagi
+                // skelet shakllari qayta chizilmaydi.
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: AnimatedBuilder(
+                    child: RepaintBoundary(
+                      child: AnimatedBuilder(
                       animation: _ctrl,
                       builder: (context, _) => DecoratedBox(
                         decoration: BoxDecoration(
@@ -224,6 +227,7 @@ class _FigmaShimmerState extends State<FigmaShimmer> with SingleTickerProviderSt
                         ),
                       ),
                     ),
+                  ),
                   ),
                 ),
               ],

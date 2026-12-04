@@ -193,11 +193,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
             FieldLabel(label: s.phoneNumberLabel),
             const SizedBox(height: 8),
             _PhoneRow(phone: _phone.text),
-            const SizedBox(height: 8),
-            Text(
-              s.phoneChangeHint,
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: c.textSecondary),
-            ),
             const SizedBox(height: 14),
             AppTextField(
               controller: _email,

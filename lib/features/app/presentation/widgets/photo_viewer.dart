@@ -36,6 +36,9 @@ class AppPhoto extends StatelessWidget {
     return CachedNetworkImage(
       imageUrl: url,
       fit: fit,
+      // Kichik ko'rinishlar (portfoliyo, baholash, pastki qator) — so'ralgan
+      // kenglikda dekodlanadi; aks holda 4000 px rasm xotiraga to'liq tushardi.
+      memCacheWidth: cacheWidth,
       placeholder: (_, __) => ColoredBox(color: c.surfaceSecondary),
       errorWidget: (_, __, ___) => fallback(),
     );

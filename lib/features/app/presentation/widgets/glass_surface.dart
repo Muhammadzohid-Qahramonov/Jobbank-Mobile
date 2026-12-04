@@ -16,8 +16,8 @@ import '../../../../src.dart';
 /// har bir blur GPU'ni yuklaydi.
 class GlassSurface extends StatelessWidget {
   /// Butun ilovadagi shisha zichligi: har bir sirtning [opacity] si shunga
-  /// ko'paytiriladi. 0.5 — 50% shaffofroq (iOS 26 dagidek ochiq shisha).
-  static const double density = 0.5;
+  /// ko'paytiriladi. 0.6 — ochiq shisha (avvalgi 0.5 dan 20% zichroq).
+  static const double density = 0.6;
 
   final Widget child;
 
@@ -72,7 +72,9 @@ class GlassSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = context.isDarkMode;
     final base = tint ?? context.color.surface;
-    final fill = base.withValues(alpha: (opacity * density).clamp(0.0, 1.0));
+    // Yengil rejimda xiralashtirish yo'q — matn o'qilishi uchun rang zichroq.
+    final lite = DevicePerf.lite;
+    final fill = base.withValues(alpha: (opacity * (lite ? 0.92 : density)).clamp(0.0, 1.0));
     final radius = circle ? null : borderRadius;
     final shape = circle ? BoxShape.circle : BoxShape.rectangle;
 
@@ -85,7 +87,7 @@ class GlassSurface extends StatelessWidget {
         // rang (scroll bilan birga harakatlanadigan elementlar uchun: blur har
         // kadrda qayta hisoblanmaydi).
         Positioned.fill(
-          child: blur <= 0
+          child: blur <= 0 || lite
               ? ColoredBox(color: fill)
               : BackdropFilter(
                   filter: ui.ImageFilter.compose(

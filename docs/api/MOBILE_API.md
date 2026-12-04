@@ -103,7 +103,7 @@ lokal javob.
 | "Xabar bering" | `POST /user/services/{id}/notify` 🔒 | Usta yo'q xizmatda; mehmonga — kirish taklifi |
 | Mutaxassis profili | `GET /public/providers/{id}`, `/services`, `/reviews` | Profil, statistika, reyting taqsimoti, barcha xizmatlar, sharhlar |
 | Buyurtma berish | `POST /user/services/{id}/order` (`preferred_date`, `time_slot`, `lat`, `lng`, `apartment`, `entrance`, `floor`) | Manzil nuqtasi va xonadon yuboriladi; raqam — server `order.id` |
-| Tezkor ariza | `region_id` (Toshkent = 2), `district_id` — `GET /public/regions/by-parent?parent_id=2` | Ariza raqami — server `order_id`; kirganda "Buyurtmalarim" yangilanadi |
+| Tezkor ariza | Viloyat/shahar — `GET /public/regions/regions` (standart: Toshkent shahri), tuman — `GET /public/regions/districts?region_id=`; `address` = "Viloyat, Tuman"; `price_range` = subkategoriya narxi "P-P" | Ariza raqami — server `order_id` (bo'lmasa raqam ko'rsatilmaydi); `data.duplicate=true` — "Arizangiz allaqachon yuborilgan" ekrani; kirganda "Buyurtmalarim" yangilanadi |
 | Buyurtmalarim | `GET /user/orders/{id}` (yangi maydonlar), `POST /user/orders/{id}/cancel` | Bekor qilish tugmasi yoqildi; usta to'liq telefoni (qabul qilingach), reytingi, kasbi; yakuniy narx, chaqiruv haqi; kim / nega bekor qildi |
 | Baholash | `POST /user/reviews` (multipart `images[]`, `tags[]`) | Rasmlar va "Nima yoqdi" teglari |
 | Chat | `GET /user/chats`, `GET|POST /user/orders/{id}/messages`, `POST .../messages/read` | Suhbatlar, xabarlar, matn + rasm/video yuborish |

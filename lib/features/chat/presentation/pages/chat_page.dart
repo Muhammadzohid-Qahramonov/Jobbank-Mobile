@@ -31,6 +31,7 @@ class _ChatViewState extends State<_ChatView> {
   /// Ro'yxatdagi birinchi xabar va soni (yangi xabar / eski sahifa farqi uchun).
   String? _firstId;
   int _count = 0;
+  String? _lastId;
 
   /// Kirish animatsiyasi (iMessage kabi) uchun: ko'rilgan xabarlar kalitlari,
   /// eng yangi xabar vaqti va birinchi yuklash tugaganmi.
@@ -85,24 +86,16 @@ class _ChatViewState extends State<_ChatView> {
     super.dispose();
   }
 
-  /// Tepaga yaqinlashganda eskiroq xabarlar yuklanadi.
+  /// Tepaga yaqinlashganda eskiroq xabarlar yuklanadi. Ro'yxat teskari
+  /// (`reverse: true`): 0 — eng pastki (yangi) xabar, tepa — `maxScrollExtent`.
   void _onScroll() {
-    if (!_scroll.hasClients || _scroll.position.pixels > 240) return;
+    if (!_scroll.hasClients) return;
+    final position = _scroll.position;
+    if (position.pixels < position.maxScrollExtent - 240) return;
     final state = context.read<ChatBloc>().state;
     if (state.hasMore && !state.loadingMore) {
       context.read<ChatBloc>().add(const ChatOlderRequested());
     }
-  }
-
-  /// Eski xabarlar tepaga qo'shilganda ko'rinib turgan joy saqlanadi.
-  void _keepPosition() {
-    if (!_scroll.hasClients) return;
-    final offset = _scroll.offset;
-    final oldMax = _scroll.position.maxScrollExtent;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
-      _scroll.jumpTo(offset + _scroll.position.maxScrollExtent - oldMax);
-    });
   }
 
   void _send([String? text]) {
@@ -124,11 +117,12 @@ class _ChatViewState extends State<_ChatView> {
     if (picked != null && mounted) _draft.set(picked);
   }
 
+  /// Eng pastki (yangi) xabarga — teskari ro'yxatda bu 0.
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
+      if (!_scroll.hasClients || _scroll.offset <= 0) return;
       _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
+        0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
@@ -148,6 +142,7 @@ class _ChatViewState extends State<_ChatView> {
       (bloc) => bloc.state.threadOf(widget.orderNumber),
     );
 
+
     return Scaffold(
       appBar: _ChatHeader(orderNumber: widget.orderNumber, thread: thread),
       body: BlocConsumer<ChatBloc, ChatState>(
@@ -163,16 +158,22 @@ class _ChatViewState extends State<_ChatView> {
           final count = state.messages.length;
           if (count == _count) return;
           final grew = count > _count;
+          final wasLoaded = _count > 0;
           _count = count;
-          // Birinchi xabar o'zgardi — eskilari tepaga qo'shildi (joy saqlanadi);
-          // aks holda yangi xabar — pastga.
+          // Ochiq suhbatga suhbatdoshdan yangi xabar (pastga qo'shilgan) —
+          // kichik tebranish. Tepaga eski xabarlar yuklansa — yo'q.
+          final last = state.messages.isEmpty ? null : state.messages.last;
+          final prevLast = _lastId;
+          _lastId = last?.id;
+          if (grew && wasLoaded && last != null && last.id != prevLast && last.kind == ChatMessageKind.master) {
+            AppHaptics.notify();
+          }
+          // Birinchi xabar o'zgardi — eskilari tepaga qo'shildi (teskari
+          // ro'yxatda ko'rinib turgan joy o'zi saqlanadi); aks holda yangi
+          // xabar — pastga.
           final prevFirst = _firstId;
           _firstId = state.messages.isEmpty ? null : state.messages.first.id;
-          if (grew && prevFirst != null && prevFirst != _firstId) {
-            _keepPosition();
-          } else {
-            _scrollToEnd();
-          }
+          if (!(grew && prevFirst != null && prevFirst != _firstId)) _scrollToEnd();
         },
         builder: (context, state) {
           if (state.status == RequestStatus.loading && state.messages.isEmpty) {
@@ -183,13 +184,37 @@ class _ChatViewState extends State<_ChatView> {
           if (state.status == RequestStatus.success) {
             WidgetsBinding.instance.addPostFrameCallback((_) => _seeded = true);
           }
-          return ListView(
+          // Teskari va dangasa (builder) ro'yxat: faqat ekrandagi xabarlar
+          // quriladi; pastdan tepaga — tezkor javoblar, xabarlar (yangidan
+          // eskiga), eski sahifa yuklanishi.
+          final messages = state.messages;
+          final showQuick = thread == null ||
+              (thread.status != MyOrderStatus.completed && thread.status != MyOrderStatus.cancelled);
+          final head = showQuick ? 1 : 0;
+          final keys = <String, int>{
+            for (var i = 0; i < messages.length; i++) _keyOf(messages[i]): head + messages.length - 1 - i,
+          };
+          return ListView.builder(
             controller: _scroll,
+            reverse: true,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            children: [
-              if (state.loadingMore)
-                const Padding(
+            itemCount: head + messages.length + (state.loadingMore ? 1 : 0),
+            // Yangi xabar qo'shilganda mavjudlari qayta yaratilmaydi.
+            findChildIndexCallback: (key) => key is ValueKey<String> ? keys[key.value] : null,
+            itemBuilder: (context, i) {
+              if (showQuick && i == 0) {
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final q in quick) AppChip(label: q, onTap: () => _send(q)),
+                  ],
+                );
+              }
+              final index = messages.length - 1 - (i - head);
+              if (index < 0) {
+                return const Padding(
                   padding: EdgeInsets.only(bottom: 10),
                   child: Center(
                     child: SizedBox(
@@ -198,33 +223,31 @@ class _ChatViewState extends State<_ChatView> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
+                );
+              }
+              final m = messages[index];
+              return _MessageEntrance(
+                key: ValueKey(_keyOf(m)),
+                animate: _shouldAnimate(m),
+                kind: m.kind,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _MessageView(message: m),
                 ),
-              for (final m in state.messages)
-                _MessageEntrance(
-                  key: ValueKey(_keyOf(m)),
-                  animate: _shouldAnimate(m),
-                  kind: m.kind,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _MessageView(message: m),
-                  ),
-                ),
-              if (thread == null ||
-                  (thread.status != MyOrderStatus.completed &&
-                      thread.status != MyOrderStatus.cancelled))
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final q in quick) AppChip(label: q, onTap: () => _send(q)),
-                  ],
-                ),
-            ],
+              );
+            },
           );
         },
       ),
       // Bekor qilingan / rad etilgan buyurtmada server yozishni rad etadi (409).
-      bottomNavigationBar: thread?.status == MyOrderStatus.cancelled
+      // Scaffold `bottomNavigationBar` ni klaviatura bilan ko'tarmaydi —
+      // yozish paneli klaviatura balandligicha yuqoriga suriladi (body ham
+      // shunga qisqaradi).
+      bottomNavigationBar: _KeyboardLift(
+        // Klaviatura balandligi faqat shu kichik vidjetda o'qiladi — ochilish
+        // animatsiyasining har kadrida butun sahifa qayta qurilmaydi.
+        // Ro'yxat teskari: oxirgi xabarlar o'zi pastda qoladi.
+        child: thread?.status == MyOrderStatus.cancelled
           ? _ChatClosedBar(text: s.chatClosed)
           : Container(
         decoration: BoxDecoration(
@@ -345,6 +368,7 @@ class _ChatViewState extends State<_ChatView> {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -444,8 +468,7 @@ class _ChatHeader extends StatelessWidget implements PreferredSizeWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
             child: Row(
               children: [
-                circle(context.appSvgs.arrowLeft, c.surfaceSecondary, c.textPrimary,
-                    () => context.pop()),
+                GlassBackButton(onTap: () => context.pop()),
                 const SizedBox(width: 10),
                 Expanded(
                   child: GestureDetector(
@@ -621,6 +644,21 @@ class _MessageView extends StatelessWidget {
     );
   }
 
+  /// Rasm — to'liq ekranli ko'rish oynasida (xabardagi barcha rasmlar
+  /// orasida surib), video — telefonning o'z pleyerida.
+  void _openMedia(BuildContext context, List<ChatAttachment> media, ChatAttachment tapped) {
+    if (tapped.isVideo) {
+      if (tapped.isNetwork) sl<UrlLauncherService>().launchDefault(tapped.path);
+      return;
+    }
+    final photos = [
+      for (final a in media)
+        if (!a.isVideo) a.path,
+    ];
+    final index = photos.indexOf(tapped.path);
+    PhotoViewerPage.open(context, photos: photos, initialIndex: index < 0 ? 0 : index);
+  }
+
   Widget _bubble(BuildContext context, String time) {
     final c = context.color;
     final me = message.kind == ChatMessageKind.me;
@@ -656,7 +694,15 @@ class _MessageView extends StatelessWidget {
                 Wrap(
                   spacing: 4,
                   runSpacing: 4,
-                  children: [for (final a in media) ChatMediaTile(attachment: a)],
+                  children: [
+                    for (final a in media)
+                      // Bosilsa — rasm to'liq ekranda, video — tizim pleyerida.
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _openMedia(context, media, a),
+                        child: ChatMediaTile(attachment: a),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Padding(
@@ -722,4 +768,19 @@ class _MessageView extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Bolasini klaviatura balandligicha yuqoriga ko'taradi (`Scaffold`
+/// `bottomNavigationBar` ni o'zi ko'tarmaydi).
+class _KeyboardLift extends StatelessWidget {
+  final Widget child;
+
+  const _KeyboardLift({required this.child});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: child,
+      );
 }

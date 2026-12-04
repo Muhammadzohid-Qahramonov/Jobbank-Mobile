@@ -43,6 +43,13 @@ clean: ## build/ va .dart_tool/ ni tozalab, paketlarni qayta o'rnatish
 	cd ios && pod install --verbose
 	cd ..
 
+buildipa: ## Clean build and build ipa
+	$(FLUTTER) clean
+	$(FLUTTER) pub get
+	cd ios && pod install --verbose
+	cd ..
+	flutter build ipa --release
+
 upgrade: ## Paketlarni pubspec chegarasida yangilash
 	$(FLUTTER) pub upgrade
 

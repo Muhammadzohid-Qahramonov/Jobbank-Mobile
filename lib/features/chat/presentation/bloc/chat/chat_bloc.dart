@@ -149,7 +149,25 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
   }
 
+  /// Vaqtinchalik xabar server nusxasi bilan almashadi. Server nusxasida
+  /// rasm/matn bo'lmasa (masalan real vaqt hodisasi qisqa keldi) — qurilmadagi
+  /// qoladi; o'zimiz yuborgan xabar doim "bizniki" (o'ng tomonda).
   ChatState _replace(String id, ChatMessageEntity next) => state.copyWith(messages: [
-        for (final m in state.messages) m.id == id ? next : m,
+        for (final m in state.messages)
+          if (m.id != id)
+            m
+          else if (m.isLocal)
+            ChatMessageEntity(
+              id: next.id,
+              kind: ChatMessageKind.me,
+              text: next.text.isNotEmpty ? next.text : m.text,
+              sentAt: next.sentAt,
+              attachments: next.attachments.isNotEmpty ? next.attachments : m.attachments,
+              isRead: next.isRead,
+              sendStatus: next.sendStatus,
+              clientId: next.clientId ?? m.id,
+            )
+          else
+            next,
       ]);
 }

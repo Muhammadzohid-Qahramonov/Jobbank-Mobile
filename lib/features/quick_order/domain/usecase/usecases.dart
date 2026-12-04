@@ -1,2 +1,2 @@
-export 'confirm_quick_order_usecase.dart';
-export 'send_quick_order_code_usecase.dart';
+export 'create_quick_order_usecase.dart';
+export 'get_quick_order_places_usecase.dart';

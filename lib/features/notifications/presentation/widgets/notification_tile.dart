@@ -62,7 +62,13 @@ class _NotificationTileState extends State<NotificationTile> {
     final unread = !item.isRead;
     final master = item.master;
     final number = item.orderNumber;
-    final text = item.bodyOf(lang).trim();
+    // "Ishni boshlash" (`on_the_way`) — server matni "yo'lda" bo'lsa ham
+    // ilovada "Usta ishni boshladi".
+    final started = item.kind == AppNotificationKind.masterOnTheWay;
+    final masterName = master?.name.trim() ?? '';
+    final text = started
+        ? (masterName.isNotEmpty ? context.s.workStartedBody(masterName) : context.s.workStartedBodyNoName)
+        : item.bodyOf(lang).trim();
     final body = text.isNotEmpty ? text : (number == null ? '' : context.s.orderNumber(number));
 
     final extras = <Widget>[];
@@ -170,7 +176,7 @@ class _NotificationTileState extends State<NotificationTile> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          item.titleOf(lang),
+                          started ? context.s.workStartedTitle : item.titleOf(lang),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,

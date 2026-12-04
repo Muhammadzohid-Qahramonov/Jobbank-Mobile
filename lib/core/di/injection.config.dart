@@ -17,15 +17,9 @@ import 'package:Jobbank/core/network/auth_token_store.dart' as _i588;
 import 'package:Jobbank/core/network/cookie_store.dart' as _i685;
 import 'package:Jobbank/core/network/dio_client.dart' as _i139;
 import 'package:Jobbank/core/router/app_router.dart' as _i559;
-import 'package:Jobbank/core/services/%20network_info_plus_service.dart'
-    as _i744;
-import 'package:Jobbank/core/services/file_picker_service.dart' as _i447;
 import 'package:Jobbank/core/services/flutter_secure_storage.dart' as _i530;
 import 'package:Jobbank/core/services/geolocator_service.dart' as _i992;
 import 'package:Jobbank/core/services/image_picker_service.dart' as _i714;
-import 'package:Jobbank/core/services/path_provider_service.dart' as _i917;
-import 'package:Jobbank/core/services/permission_handler_service.dart' as _i593;
-import 'package:Jobbank/core/services/phone_caller_service.dart' as _i117;
 import 'package:Jobbank/core/services/shared_preferences_service.dart' as _i312;
 import 'package:Jobbank/core/services/url_launcher_service.dart' as _i60;
 import 'package:Jobbank/features/address/data/data_source/address_local_data_source.dart'
@@ -175,9 +169,9 @@ import 'package:Jobbank/features/quick_order/data/data_source/quick_order_remote
     as _i1033;
 import 'package:Jobbank/features/quick_order/data/repository/quick_order_repository_impl.dart'
     as _i811;
-import 'package:Jobbank/features/quick_order/domain/usecase/confirm_quick_order_usecase.dart'
+import 'package:Jobbank/features/quick_order/domain/usecase/create_quick_order_usecase.dart'
     as _i517;
-import 'package:Jobbank/features/quick_order/domain/usecase/send_quick_order_code_usecase.dart'
+import 'package:Jobbank/features/quick_order/domain/usecase/get_quick_order_places_usecase.dart'
     as _i755;
 import 'package:Jobbank/features/quick_order/presentation/bloc/quick_order/quick_order_bloc.dart'
     as _i728;
@@ -214,23 +208,12 @@ extension GetItInjectableX on _i174.GetIt {
       () => initModels.prefs,
       preResolve: true,
     );
-    gh.lazySingleton<_i503.NetworkInfo>(() => initModels.networkInfo);
-    gh.lazySingleton<_i503.FilePicker>(() => initModels.filePicker);
     gh.lazySingleton<_i503.ImagePicker>(() => initModels.imagePicker);
     gh.lazySingleton<_i559.AppRouter>(() => _i559.AppRouter());
     gh.lazySingleton<_i530.SecureStorageService>(
       () => _i530.SecureStorageService(),
     );
     gh.lazySingleton<_i992.GeolocatorService>(() => _i992.GeolocatorService());
-    gh.lazySingleton<_i917.PathProviderService>(
-      () => _i917.PathProviderService(),
-    );
-    gh.lazySingleton<_i593.PermissionHandlerService>(
-      () => _i593.PermissionHandlerService(),
-    );
-    gh.lazySingleton<_i117.PhoneCallerService>(
-      () => _i117.PhoneCallerService(),
-    );
     gh.lazySingleton<_i60.UrlLauncherService>(() => _i60.UrlLauncherService());
     gh.lazySingleton<_i714.ImagePickerService>(
       () => _i714.ImagePickerService(picker: gh<_i503.ImagePicker>()),
@@ -240,12 +223,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i588.AuthTokenStore>(
       () => _i588.AuthTokenStore(gh<_i503.SecureStorageService>()),
-    );
-    gh.lazySingleton<_i447.FilePickerService>(
-      () => _i447.FilePickerService(picker: gh<_i503.FilePicker>()),
-    );
-    gh.lazySingleton<_i744.NetWorkInfoPlusService>(
-      () => _i744.NetWorkInfoPlusService(info: gh<_i503.NetworkInfo>()),
     );
     gh.lazySingleton<_i916.LocationDataSource>(
       () => _i916.LocationDataSourceImpl(gh<_i503.GeolocatorService>()),
@@ -533,11 +510,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i503.QuickOrderRemoteDataSource>(),
       ),
     );
-    gh.lazySingleton<_i517.ConfirmQuickOrderUseCase>(
-      () => _i517.ConfirmQuickOrderUseCase(gh<_i503.QuickOrderRepository>()),
+    gh.lazySingleton<_i517.CreateQuickOrderUseCase>(
+      () => _i517.CreateQuickOrderUseCase(gh<_i503.QuickOrderRepository>()),
     );
-    gh.lazySingleton<_i755.SendQuickOrderCodeUseCase>(
-      () => _i755.SendQuickOrderCodeUseCase(gh<_i503.QuickOrderRepository>()),
+    gh.lazySingleton<_i755.GetQuickOrderRegionsUseCase>(
+      () => _i755.GetQuickOrderRegionsUseCase(gh<_i503.QuickOrderRepository>()),
+    );
+    gh.lazySingleton<_i755.GetQuickOrderDistrictsUseCase>(
+      () => _i755.GetQuickOrderDistrictsUseCase(gh<_i503.QuickOrderRepository>()),
     );
     gh.lazySingleton<_i503.FavoritesRepository>(
       () => _i401.FavoritesRepositoryImpl(
@@ -627,8 +607,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i728.QuickOrderBloc>(
       () => _i728.QuickOrderBloc(
         gh<_i503.GetCategoriesUseCase>(),
-        gh<_i503.SendQuickOrderCodeUseCase>(),
-        gh<_i503.ConfirmQuickOrderUseCase>(),
+        gh<_i503.GetQuickOrderRegionsUseCase>(),
+        gh<_i503.GetQuickOrderDistrictsUseCase>(),
+        gh<_i503.CreateQuickOrderUseCase>(),
       ),
     );
     gh.lazySingleton<_i937.GetChatThreadsUseCase>(
